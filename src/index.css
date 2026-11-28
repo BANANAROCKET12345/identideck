@@ -192,21 +192,141 @@
 }
 
 /* ==========================================================================
-   Circular-Expanding Theme Switch (View Transitions API + Graceful Fallback)
+   Circular-Expanding Theme Switch (Scoped ONLY to html.theme-circle-transition)
    ========================================================================== */
 
-::view-transition-old(root),
-::view-transition-new(root) {
+html.theme-circle-transition::view-transition-old(root),
+html.theme-circle-transition::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html.theme-circle-transition::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html.theme-circle-transition::view-transition-new(root) {
   z-index: 9999;
+}
+
+html.theme-circle-transition .vt-sidebar-pill-views,
+html.theme-circle-transition .vt-sidebar-pill-identity,
+html.theme-circle-transition .vt-sidebar-pill-bank {
+  view-transition-name: none !important;
+}
+
+/* ==========================================================================
+   Grouped Sidebar Highlight Pill — Native CSS View Transitions API
+   - Same group (shared view-transition-name): 210ms smooth vertical slide
+   - Cross group (:only-child): 180ms pure fade-out / fade-in (no cross-sweep)
+   ========================================================================== */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sidebar-pill-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sidebar-pill-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vt-sidebar-pill-views {
+  view-transition-name: sidebar-pill-views;
+}
+
+.vt-sidebar-pill-identity {
+  view-transition-name: sidebar-pill-identity;
+}
+
+.vt-sidebar-pill-bank {
+  view-transition-name: sidebar-pill-bank;
+}
+
+::view-transition-group(sidebar-pill-views),
+::view-transition-group(sidebar-pill-identity),
+::view-transition-group(sidebar-pill-bank) {
+  animation-duration: 210ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 10000;
+}
+
+::view-transition-image-pair(sidebar-pill-views),
+::view-transition-image-pair(sidebar-pill-identity),
+::view-transition-image-pair(sidebar-pill-bank) {
+  isolation: auto;
+}
+
+::view-transition-old(sidebar-pill-views),
+::view-transition-new(sidebar-pill-views),
+::view-transition-old(sidebar-pill-identity),
+::view-transition-new(sidebar-pill-identity),
+::view-transition-old(sidebar-pill-bank),
+::view-transition-new(sidebar-pill-bank) {
+  height: 100%;
+  width: 100%;
+  mix-blend-mode: normal;
+}
+
+/* Same-group slide: hide duplicate old snapshot so translucent pill never double-stacks */
+::view-transition-old(sidebar-pill-views):not(:only-child),
+::view-transition-old(sidebar-pill-identity):not(:only-child),
+::view-transition-old(sidebar-pill-bank):not(:only-child) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(sidebar-pill-views):not(:only-child),
+::view-transition-new(sidebar-pill-identity):not(:only-child),
+::view-transition-new(sidebar-pill-bank):not(:only-child) {
+  animation: none;
+  opacity: 1;
+}
+
+/* Cross-group switch (:only-child): pure 180ms fade-out / fade-in in place */
+::view-transition-old(sidebar-pill-views):only-child,
+::view-transition-old(sidebar-pill-identity):only-child,
+::view-transition-old(sidebar-pill-bank):only-child {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) both sidebar-pill-fade-out;
+}
+
+::view-transition-new(sidebar-pill-views):only-child,
+::view-transition-new(sidebar-pill-identity):only-child,
+::view-transition-new(sidebar-pill-bank):only-child {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) both sidebar-pill-fade-in;
+}
+
+/* Fallback keyframes when document.startViewTransition is unavailable */
+.sidebar-ghost-fade-out {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards sidebar-pill-fade-out;
+}
+
+.sidebar-ghost-fade-in {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) both sidebar-pill-fade-in;
 }
 
 html.theme-fallback-transition,
@@ -321,6 +441,43 @@ html.theme-fallback-transition section {
     transparent 1px,
     transparent 3px
   );
+}
+
+/* Fine CNC anodized brushed metal texture for Email Identity Cards */
+.email-anodized-brushed {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.032) 0px,
+      rgba(255, 255, 255, 0.032) 1px,
+      transparent 1px,
+      transparent 2.5px
+    ),
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0.055) 68%,
+      rgba(255, 255, 255, 0) 100%
+    );
+}
+
+.email-anodized-brushed-light {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(17, 17, 19, 0.022) 0px,
+      rgba(17, 17, 19, 0.022) 1px,
+      transparent 1px,
+      transparent 2.5px
+    ),
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.08) 42%,
+      rgba(255, 255, 255, 0.45) 75%,
+      rgba(255, 255, 255, 0) 100%
+    );
 }
 
 /* Physical Nano-SIM top-right chamfered notch */

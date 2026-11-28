@@ -142,7 +142,15 @@ export function IdentityEditorModal({
       setCardKind(target.cardKind || 'debit');
       setCardExpiry(target.cardExpiry || '');
       const preset = getBankPresetById(target.bankId);
-      setBankRegion(preset ? preset.region : target.type === 'bank' ? 'custom' : 'malaysia');
+      setBankRegion(
+        preset
+          ? preset.isDigitalBank
+            ? 'digital'
+            : preset.region
+          : target.type === 'bank'
+            ? 'custom'
+            : 'malaysia',
+      );
     } else {
       const initType: IdentityType = defaultType ?? 'email';
       const defaultBank = BANK_CATALOG[0];
@@ -427,7 +435,7 @@ export function IdentityEditorModal({
           className="thin-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-4"
         >
           {/* Live 1:1 Physical Card Preview Stage */}
-          <div className="flex justify-center rounded-2xl bg-[#F5F5F7] px-3 py-4 dark:bg-[#050507]">
+          <div className="flex justify-center rounded-[20px] bg-[#F5F5F7] px-3 py-4 dark:bg-[#050507]">
             <IdentityCardVisual
               identity={previewCard}
               boundCount={0}
@@ -489,16 +497,36 @@ export function IdentityEditorModal({
                   />
                 </div>
 
-                {/* Bank Region Filter Chips */}
+                {/* Bank Region Filter Chips w/ Live Counts (52 Banks · 18 Digital Banks) */}
                 <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
                   {(
                     [
-                      { id: 'malaysia', label: t('bankRegionMalaysia') },
-                      { id: 'digital', label: t('bankRegionDigital') },
-                      { id: 'global', label: t('bankRegionGlobal') },
-                      { id: 'china', label: t('bankRegionChina') },
-                      { id: 'all', label: t('filterTypeAll') },
-                      { id: 'custom', label: t('bankRegionCustom') },
+                      {
+                        id: 'malaysia',
+                        label: t('bankRegionMalaysia'),
+                        count: BANK_CATALOG.filter((b) => b.region === 'malaysia').length,
+                      },
+                      {
+                        id: 'digital',
+                        label: t('bankRegionDigital'),
+                        count: BANK_CATALOG.filter((b) => b.isDigitalBank).length,
+                      },
+                      {
+                        id: 'global',
+                        label: t('bankRegionGlobal'),
+                        count: BANK_CATALOG.filter((b) => b.region === 'global').length,
+                      },
+                      {
+                        id: 'china',
+                        label: t('bankRegionChina'),
+                        count: BANK_CATALOG.filter((b) => b.region === 'china').length,
+                      },
+                      {
+                        id: 'all',
+                        label: t('filterTypeAll'),
+                        count: BANK_CATALOG.length,
+                      },
+                      { id: 'custom', label: t('bankRegionCustom'), count: null },
                     ] as const
                   ).map((reg) => {
                     const active = bankRegion === reg.id;
@@ -506,6 +534,7 @@ export function IdentityEditorModal({
                       <button
                         key={reg.id}
                         type="button"
+                        data-testid={`bank-region-${reg.id}`}
                         onClick={() => {
                           setBankRegion(reg.id);
                           if (reg.id === 'custom') {
@@ -513,21 +542,26 @@ export function IdentityEditorModal({
                             setProvider('custom');
                           }
                         }}
-                        className={`shrink-0 rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                           active
                             ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
                             : 'bg-black/[0.045] text-[#52525B] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
                         }`}
                       >
-                        {reg.label}
+                        <span>{reg.label}</span>
+                        {reg.count !== null && (
+                          <span className="font-mono text-[10px] opacity-70">
+                            {reg.count}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
                 </div>
 
-                {/* 26-Bank Official Logo Preset Grid */}
+                {/* 52-Bank Official Logo Preset Grid */}
                 {bankRegion !== 'custom' && (
-                  <div className="thin-scrollbar grid max-h-[184px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+                  <div className="thin-scrollbar grid max-h-[228px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
                     {filteredBanks.map((bank) => {
                       const active = bankId === bank.id;
                       return (
@@ -548,9 +582,16 @@ export function IdentityEditorModal({
                             serviceDomain={bank.domain}
                             size="xs"
                           />
-                          <span className="min-w-0 flex-1 truncate text-[11.5px] font-semibold text-[#111113] dark:text-[#FAFAFA]">
-                            {language === 'zh' ? bank.nameZh : bank.nameEn}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="block truncate text-[11.5px] font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                              {language === 'zh' ? bank.nameZh : bank.nameEn}
+                            </span>
+                            {bank.isDigitalBank && bankRegion !== 'digital' && (
+                              <span className="block text-[9.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                                {t('bankRegionDigital')}
+                              </span>
+                            )}
+                          </div>
                         </button>
                       );
                     })}

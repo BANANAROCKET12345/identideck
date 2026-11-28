@@ -2,19 +2,17 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Cloud,
-  CloudAlert,
   Database,
   Eye,
   EyeOff,
   Globe,
+  Menu,
   Moon,
   Network,
-  RefreshCw,
   RotateCcw,
   Search,
   Settings,
-  ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
   WalletCards,
@@ -28,10 +26,15 @@ import { usePrefersReducedMotion } from './MotionPrimitives';
 export interface TopBarProps {
   onOpenSearch: () => void;
   onOpenSync: () => void;
+  onOpenMobileSidebar: () => void;
+  onReplayIntro?: () => void;
+  isOffline?: boolean;
+  offlineReady?: boolean;
 }
 
 interface ViewTransitionLike {
   ready: Promise<void>;
+  finished?: Promise<void>;
 }
 
 type DocumentWithTransition = Document & {
@@ -44,7 +47,14 @@ const SPRING_TAB = {
   damping: 32,
 };
 
-export function TopBar({ onOpenSearch, onOpenSync }: TopBarProps) {
+export function TopBar({
+  onOpenSearch,
+  onOpenSync,
+  onOpenMobileSidebar,
+  onReplayIntro,
+  isOffline = false,
+  offlineReady = false,
+}: TopBarProps) {
   const { t, language } = useT();
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -54,7 +64,6 @@ export function TopBar({ onOpenSearch, onOpenSync }: TopBarProps) {
   const togglePrivacyMode = useVaultStore((s) => s.togglePrivacyMode);
   const theme = useVaultStore((s) => s.theme);
   const setTheme = useVaultStore((s) => s.setTheme);
-  const toggleLanguage = useVaultStore((s) => s.toggleLanguage);
   const setLanguage = useVaultStore((s) => s.setLanguage);
   const isDemoData = useVaultStore((s) => s.isDemoData);
   const clearDemoData = useVaultStore((s) => s.clearDemoData);
@@ -110,15 +119,20 @@ export function TopBar({ onOpenSearch, onOpenSync }: TopBarProps) {
       Math.max(y, window.innerHeight - y),
     );
 
+    document.documentElement.classList.add('theme-circle-transition');
     const transition = doc.startViewTransition(() => {
       flushSync(() => {
         setTheme(nextTheme);
       });
     });
 
+    const cleanupThemeClass = () => {
+      document.documentElement.classList.remove('theme-circle-transition');
+    };
+
     transition.ready
       .then(() => {
-        document.documentElement.animate(
+        const anim = document.documentElement.animate(
           {
             clipPath: [
               `circle(0px at ${x}px ${y}px)`,
@@ -126,15 +140,16 @@ export function TopBar({ onOpenSearch, onOpenSync }: TopBarProps) {
             ],
           },
           {
-            duration: 450,
+            duration: 380,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             pseudoElement: '::view-transition-new(root)',
           },
         );
+        anim.finished.finally(cleanupThemeClass);
       })
-      .catch(() => {
-        // Fallback already applied inside callback
-      });
+      .catch(cleanupThemeClass);
+
+    transition.finished?.finally(cleanupThemeClass);
   };
 
   const handleThemeToggle = (e: MouseEvent<HTMLButtonElement>) => {
@@ -143,55 +158,60 @@ export function TopBar({ onOpenSearch, onOpenSync }: TopBarProps) {
   };
 
   const hasCloudConfig = Boolean(syncConfig.token.trim());
-  const syncMeta = (() => {
-    if (syncStatus === 'syncing') {
+  const statusDot = (() => {
+    if (isOffline) {
       return {
-        label: t('syncSyncing'),
-        dotClass: 'bg-zinc-900 dark:bg-zinc-100 animate-pulse',
-        icon: (
-          <RefreshCw className="h-4 w-4 animate-spin text-[#111113] dark:text-[#FAFAFA]" />
-        ),
-      };
-    }
-    if (
-      syncStatus === 'synced' ||
-      (syncStatus === 'idle' && hasCloudConfig && syncConfig.lastSyncedAt)
-    ) {
-      return {
-        label: t('syncSynced'),
-        dotClass: 'bg-emerald-500',
-        icon: (
-          <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-        ),
+        dotClass: 'bg-amber-500',
+        title: language === 'zh' ? '离线运行中 · 本地存储可用' : 'Offline · Local Vault Active',
       };
     }
     if (syncStatus === 'conflict' || syncStatus === 'error') {
       return {
-        label: syncStatus === 'conflict' ? t('syncConflict') : t('syncError'),
         dotClass: 'bg-amber-500',
-        icon: <CloudAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />,
+        title: syncStatus === 'conflict' ? t('syncConflict') : t('syncError'),
+      };
+    }
+    if (syncStatus === 'syncing') {
+      return {
+        dotClass: 'bg-[#111113] dark:bg-[#FAFAFA] animate-pulse',
+        title: t('syncSyncing'),
+      };
+    }
+    if (syncStatus === 'synced' || (hasCloudConfig && syncConfig.lastSyncedAt)) {
+      return {
+        dotClass: 'bg-emerald-500',
+        title: t('syncSynced'),
       };
     }
     return {
-      label: hasCloudConfig ? t('syncCenter') : t('syncLocalOnly'),
-      dotClass: 'bg-zinc-400 dark:bg-zinc-500',
-      icon: <Cloud className="h-4 w-4 text-[#52525B] dark:text-[#A1A1AA]" />,
+      dotClass: offlineReady ? 'bg-emerald-500' : 'bg-emerald-500/75',
+      title: language === 'zh' ? '本地离线可用 · 点击配置加密同步' : 'Offline Ready · Click for E2EE Sync',
     };
   })();
 
   return (
     <>
-      {/* Top Floating Liquid Glass Island (1 ultra-compact row on Mobile & Desktop) */}
-      <header className="pointer-events-none sticky top-0 z-40 safe-pt">
-        <div className="mx-auto max-w-5xl px-3.5 pt-2.5 sm:px-6 sm:pt-4">
-          <div className="pointer-events-auto liquid-glass flex h-12 sm:h-[54px] items-center justify-between gap-2 rounded-full px-2.5 sm:px-3.5">
-            {/* Left: Minimalist Brand Emblem + Wordmark */}
-            <div className="flex min-w-0 items-center gap-2.5 pl-0.5">
-              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111113] text-white shadow-xs ring-1 ring-inset ring-white/15 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:ring-black/10">
+      {/* Ultra-Quiet Single-Row Native Header (Zero Floating Demo Banner Row) */}
+      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-[#F5F5F7]/85 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#050507]/85 safe-pt">
+        <div className="flex h-13 sm:h-14 items-center justify-between gap-2 px-2.5 sm:px-5">
+          {/* Left: Mobile Drawer Trigger + Minimalist Brand Emblem + Quiet Inline Demo Badge */}
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenMobileSidebar}
+              aria-label={language === 'zh' ? '打开导航侧边栏' : 'Open sidebar navigation'}
+              data-testid="mobile-menu-trigger"
+              className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#52525B] transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+            >
+              <Menu className="h-4.5 w-4.5" />
+            </button>
+
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <div className="relative flex h-7 w-7 sm:h-7.5 sm:w-7.5 shrink-0 items-center justify-center rounded-[26%] bg-[#111113] text-white shadow-2xs ring-1 ring-inset ring-white/15 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:ring-black/10">
                 <svg
                   viewBox="0 0 28 28"
                   fill="none"
-                  className="h-4.5 w-4.5"
+                  className="h-4 w-4"
                   aria-hidden="true"
                 >
                   <rect
@@ -217,384 +237,321 @@ export function TopBar({ onOpenSearch, onOpenSync }: TopBarProps) {
                   />
                 </svg>
               </div>
-              <span className="truncate text-[15px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+              <span className="shrink-0 whitespace-nowrap text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
                 {t('appName')}
               </span>
-            </div>
 
-            {/* Center: Spring-Sliding Monochrome Segmented Control (Desktop >= sm) */}
-            <nav
-              aria-label="Primary View"
-              className="hidden sm:inline-flex items-center rounded-full bg-black/[0.045] p-1 dark:bg-white/[0.06]"
-            >
-              {(
-                [
-                  { id: 'wallet', label: t('viewWallet'), Icon: WalletCards },
-                  { id: 'graph', label: t('viewGraph'), Icon: Network },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const active = activeView === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveView(id)}
-                    aria-pressed={active}
-                    className={`relative inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors duration-200 ${
-                      active
-                        ? 'text-[#111113] dark:text-[#FAFAFA]'
-                        : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="topbar-tab-pill"
-                        transition={SPRING_TAB}
-                        className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.05] dark:bg-white/[0.13] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] dark:ring-white/[0.08]"
-                      />
-                    )}
-                    <Icon className="relative z-10 h-3.5 w-3.5" />
-                    <span className="relative z-10">{label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Right: Compact Monochrome Circular Controls */}
-            <div className="flex items-center gap-1 sm:gap-1.5">
-              {/* Desktop Cmd+K Search Pill */}
-              <button
-                type="button"
-                onClick={onOpenSearch}
-                aria-label={t('searchShortcut')}
-                className="hidden sm:inline-flex h-8.5 items-center gap-2 rounded-full bg-black/[0.045] px-2.5 md:px-3 text-xs font-medium text-[#52525B] transition-colors hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.11] dark:hover:text-[#FAFAFA]"
-              >
-                <Search className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">{t('searchShortcut')}</span>
-                <kbd className="hidden md:inline-block rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#52525B] ring-1 ring-black/[0.06] dark:bg-white/[0.08] dark:text-[#A1A1AA] dark:ring-white/[0.08]">
-                  ⌘K
-                </kbd>
-              </button>
-
-              {/* Privacy Mask Toggle */}
-              <button
-                type="button"
-                onClick={togglePrivacyMode}
-                aria-pressed={privacyMode}
-                aria-label={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
-                title={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
-                data-testid="privacy-toggle"
-                className={`tactile-press inline-flex h-8.5 w-8.5 items-center justify-center rounded-full transition-colors duration-200 ${
-                  privacyMode
-                    ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-inset ring-emerald-500/30 dark:bg-emerald-500/18 dark:text-emerald-300 dark:ring-emerald-400/30'
-                    : 'bg-black/[0.045] text-[#52525B] hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.11] dark:hover:text-[#FAFAFA]'
-                }`}
-              >
-                {prefersReducedMotion ? (
-                  privacyMode ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )
-                ) : (
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
-                      key={privacyMode ? 'privacy-on' : 'privacy-off'}
-                      initial={{ opacity: 0, scale: 0.78 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.78 }}
-                      transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                      className="inline-flex items-center justify-center"
-                    >
-                      {privacyMode ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </motion.span>
-                  </AnimatePresence>
-                )}
-              </button>
-
-              {/* Circular-Expanding Dark/Light Switch */}
-              <button
-                type="button"
-                onClick={handleThemeToggle}
-                aria-label={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
-                title={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
-                data-testid="theme-toggle"
-                className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full bg-black/[0.045] text-[#52525B] transition-colors hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.11]"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </button>
-
-              {/* Sync Cloud Button w/ Subtle Status Dot */}
-              <button
-                type="button"
-                onClick={onOpenSync}
-                aria-label={t('syncCenter')}
-                title={syncMeta.label}
-                data-testid="sync-trigger"
-                className="relative inline-flex h-8.5 w-8.5 items-center justify-center rounded-full bg-black/[0.045] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.11]"
-              >
-                {syncMeta.icon}
-                <span
-                  className={`absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full ${syncMeta.dotClass}`}
-                />
-              </button>
-
-              {/* ZH / EN Compact Mono Pill (Desktop; on mobile accessible inside Settings) */}
-              <button
-                type="button"
-                onClick={toggleLanguage}
-                aria-label={language === 'zh' ? 'Switch to English' : '切换为简体中文'}
-                data-testid="lang-toggle"
-                className="hidden sm:inline-flex h-8.5 min-w-[36px] items-center justify-center rounded-full bg-black/[0.045] px-2.5 font-mono text-[11px] font-semibold tracking-tight text-[#111113] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.11]"
-              >
-                {language === 'zh' ? 'EN' : '中'}
-              </button>
-
-              {/* Top-Right Settings Gear Icon + Liquid Glass Control Popover */}
-              <div ref={settingsRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen((prev) => !prev)}
-                  aria-haspopup="menu"
-                  aria-expanded={isSettingsOpen}
-                  aria-label={language === 'zh' ? '设置' : 'Settings'}
-                  title={language === 'zh' ? '设置' : 'Settings'}
-                  data-testid="settings-trigger"
-                  className={`inline-flex h-8.5 w-8.5 items-center justify-center rounded-full transition-all duration-200 ${
-                    isSettingsOpen
-                      ? 'bg-[#111113] text-white shadow-xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                      : 'bg-black/[0.045] text-[#52525B] hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.11] dark:hover:text-[#FAFAFA]'
-                  }`}
-                >
-                  <Settings
-                    className={`h-4 w-4 transition-transform duration-300 ${
-                      isSettingsOpen ? 'rotate-45' : 'hover:rotate-45'
-                    }`}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {isSettingsOpen && (
-                    <motion.div
-                      role="menu"
-                      aria-label={language === 'zh' ? '应用设置' : 'App Settings'}
-                      data-testid="settings-popover"
-                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                      className="liquid-glass absolute right-0 top-11 z-50 w-[280px] origin-top-right overflow-hidden rounded-2xl !bg-white/95 p-3 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.28)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
-                    >
-                      {/* Popover Header */}
-                      <div className="mb-2.5 flex items-center justify-between px-1">
-                        <span className="text-xs font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
-                          {language === 'zh' ? '偏好与数据设置' : 'Preferences & Data'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setIsSettingsOpen(false)}
-                          aria-label={language === 'zh' ? '关闭设置' : 'Close settings'}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-
-                      <div className="space-y-2.5">
-                        {/* Appearance Theme Switch */}
-                        <div className="rounded-xl bg-black/[0.03] p-2 dark:bg-white/[0.04]">
-                          <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-[11px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
-                            {theme === 'dark' ? (
-                              <Moon className="h-3 w-3" />
-                            ) : (
-                              <Sun className="h-3 w-3" />
-                            )}
-                            <span>{language === 'zh' ? '外观模式' : 'Appearance'}</span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-1 rounded-lg bg-black/[0.045] p-0.5 dark:bg-white/[0.05]">
-                            {(
-                              [
-                                { id: 'light', label: language === 'zh' ? '浅色陶瓷' : 'Light', Icon: Sun },
-                                { id: 'dark', label: language === 'zh' ? '黑曜深色' : 'Dark', Icon: Moon },
-                              ] as const
-                            ).map(({ id, label, Icon }) => {
-                              const active = theme === id;
-                              return (
-                                <button
-                                  key={id}
-                                  type="button"
-                                  onClick={(ev) => applyThemeWithTransition(id, ev)}
-                                  className={`inline-flex h-7 items-center justify-center gap-1.5 rounded-md text-[11.5px] font-medium transition-all ${
-                                    active
-                                      ? 'bg-white text-[#111113] shadow-2xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                                      : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-                                  }`}
-                                >
-                                  <Icon className="h-3 w-3" />
-                                  <span>{label}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Language Switch */}
-                        <div className="rounded-xl bg-black/[0.03] p-2 dark:bg-white/[0.04]">
-                          <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-[11px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
-                            <Globe className="h-3 w-3" />
-                            <span>{language === 'zh' ? '界面语言' : 'Language'}</span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-1 rounded-lg bg-black/[0.045] p-0.5 dark:bg-white/[0.05]">
-                            {(
-                              [
-                                { id: 'zh', label: '简体中文' },
-                                { id: 'en', label: 'English' },
-                              ] as const
-                            ).map(({ id, label }) => {
-                              const active = language === id;
-                              return (
-                                <button
-                                  key={id}
-                                  type="button"
-                                  onClick={() => setLanguage(id)}
-                                  className={`inline-flex h-7 items-center justify-center rounded-md text-[11.5px] font-medium transition-all ${
-                                    active
-                                      ? 'bg-white text-[#111113] shadow-2xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                                      : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-                                  }`}
-                                >
-                                  {label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Privacy Mode Quick Toggle */}
-                        <button
-                          type="button"
-                          onClick={togglePrivacyMode}
-                          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            {privacyMode ? (
-                              <EyeOff className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                            ) : (
-                              <Eye className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
-                            )}
-                            <span>{language === 'zh' ? '隐私打码模式' : 'Privacy Mask'}</span>
-                          </span>
-                          <span
-                            className={`inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${
-                              privacyMode
-                                ? 'bg-emerald-500 justify-end'
-                                : 'bg-black/15 justify-start dark:bg-white/15'
-                            }`}
-                          >
-                            <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
-                          </span>
-                        </button>
-
-                        {/* Encrypted Sync & JSON Backup */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsSettingsOpen(false);
-                            onOpenSync();
-                          }}
-                          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <Database className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
-                            <span>
-                              {language === 'zh' ? '加密同步与 JSON 备份' : 'Encrypted Sync & Backup'}
-                            </span>
-                          </span>
-                          <span className={`h-2 w-2 rounded-full ${syncMeta.dotClass}`} />
-                        </button>
-
-                        {/* Demo Data Action */}
-                        <div className="border-t border-black/[0.06] pt-2 dark:border-white/[0.07]">
-                          {isDemoData ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                clearDemoData();
-                                setIsSettingsOpen(false);
-                              }}
-                              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/12"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              <span>{language === 'zh' ? '清空示例数据，开始记录' : 'Clear demo data'}</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                resetDemoData();
-                                setIsSettingsOpen(false);
-                              }}
-                              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#52525B] transition-colors hover:bg-black/[0.04] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" />
-                              <span>{language === 'zh' ? '载入示例数据预览' : 'Load demo dataset'}</span>
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Compact Keyboard Shortcuts Strip */}
-                        <div className="flex items-center justify-between border-t border-black/[0.06] px-1 pt-2 text-[10.5px] text-zinc-500 dark:border-white/[0.07] dark:text-zinc-400">
-                          <span>⌘K {language === 'zh' ? '搜索' : 'Search'}</span>
-                          <span>←/→ {language === 'zh' ? '切卡' : 'Cards'}</span>
-                          <span>P {language === 'zh' ? '隐私' : 'Mask'}</span>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-
-          {/* Delicate Centered Floating Demo Data Pill */}
-          {isDemoData && (
-            <div className="mt-2 flex justify-center">
-              <div className="pointer-events-auto liquid-glass inline-flex items-center gap-2 rounded-full py-1 pl-3 pr-1.5 text-[11.5px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                <span className="whitespace-nowrap">
-                  {language === 'zh' ? '演示数据' : 'Demo dataset'}
-                </span>
-                <span className="text-black/20 dark:text-white/20">·</span>
+              {/* Quiet Lightweight Inline Demo Badge (replaces entire floating demo bar!) */}
+              {isDemoData && (
                 <button
                   type="button"
                   onClick={clearDemoData}
                   data-testid="clear-demo-btn"
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[11px] font-semibold text-[#111113] transition-colors hover:bg-black/[0.1] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:hover:bg-white/[0.15]"
+                  title={t('demoBannerText')}
+                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-black/[0.08] bg-black/[0.035] px-1.5 sm:px-2 text-xs font-medium text-[#52525B] transition-colors hover:border-black/18 hover:bg-black/[0.07] hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#A1A1AA] dark:hover:border-white/20 dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
                 >
-                  <span>{language === 'zh' ? '一键清空' : t('demoClearAction')}</span>
-                  <X className="h-3 w-3 opacity-70" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  <span>{t('demoBadgeShort')}</span>
+                  <X className="h-3 w-3 opacity-60" />
                 </button>
-              </div>
+              )}
             </div>
-          )}
+          </div>
+
+          {/* Right: Quiet Cmd+K Search + Privacy Mask + Offline/Sync Status Dot + Theme & Settings */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {/* Quiet Cmd+K Search Trigger */}
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              aria-label={t('searchShortcut')}
+              data-testid="topbar-search-trigger"
+              className="inline-flex h-8 w-8 sm:h-8.5 sm:w-auto items-center justify-center sm:gap-2 rounded-lg border border-black/[0.08] bg-white/75 sm:px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/15 hover:bg-white hover:text-[#111113] dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/18 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t('searchShortcut')}</span>
+              <kbd className="hidden md:inline-block rounded border border-black/[0.08] bg-black/[0.03] px-1.5 py-0.5 font-mono text-xs leading-none font-medium text-[#52525B] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#A1A1AA]">
+                ⌘K
+              </kbd>
+            </button>
+
+            {/* Privacy Mask Toggle */}
+            <button
+              type="button"
+              onClick={togglePrivacyMode}
+              aria-pressed={privacyMode}
+              aria-label={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
+              title={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
+              data-testid="privacy-toggle"
+              className={`tactile-press inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 items-center justify-center rounded-lg border transition-colors ${
+                privacyMode
+                  ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/16 dark:text-emerald-300'
+                  : 'border-transparent text-[#52525B] hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]'
+              }`}
+            >
+              {prefersReducedMotion ? (
+                privacyMode ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )
+              ) : (
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={privacyMode ? 'privacy-on' : 'privacy-off'}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-flex items-center justify-center"
+                  >
+                    {privacyMode ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </motion.span>
+                </AnimatePresence>
+              )}
+            </button>
+
+            {/* Offline / E2EE Sync Status Dot */}
+            <button
+              type="button"
+              onClick={onOpenSync}
+              aria-label={statusDot.title}
+              title={statusDot.title}
+              data-testid="sync-trigger"
+              className="inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 items-center justify-center rounded-lg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
+            >
+              <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                <span
+                  className={`h-2 w-2 rounded-full ${statusDot.dotClass} ring-2 ring-black/[0.06] dark:ring-white/[0.12]`}
+                />
+              </span>
+            </button>
+
+            {/* Quiet Theme Toggle (hidden on narrow mobile, always inside Settings) */}
+            <button
+              type="button"
+              onClick={handleThemeToggle}
+              aria-label={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
+              title={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
+              data-testid="theme-toggle"
+              className="hidden sm:inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg text-[#52525B] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+
+            {/* Quiet Settings Gear Popover */}
+            <div ref={settingsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsSettingsOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={isSettingsOpen}
+                aria-label={language === 'zh' ? '设置' : 'Settings'}
+                title={language === 'zh' ? '设置' : 'Settings'}
+                data-testid="settings-trigger"
+                className={`inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 items-center justify-center rounded-lg transition-colors ${
+                  isSettingsOpen
+                    ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
+                    : 'text-[#52525B] hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                <Settings
+                  className={`h-4 w-4 transition-transform duration-300 ${
+                    isSettingsOpen ? 'rotate-45' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence>
+                {isSettingsOpen && (
+                  <motion.div
+                    role="menu"
+                    aria-label={language === 'zh' ? '应用设置' : 'App Settings'}
+                    data-testid="settings-popover"
+                    initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    className="liquid-glass absolute right-0 top-10.5 z-50 w-[276px] origin-top-right overflow-hidden rounded-2xl !bg-white/95 p-3 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.28)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
+                  >
+                    <div className="mb-2.5 flex items-center justify-between px-1">
+                      <span className="text-xs font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                        {language === 'zh' ? '偏好与数据设置' : 'Preferences & Data'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsSettingsOpen(false)}
+                        aria-label={language === 'zh' ? '关闭设置' : 'Close settings'}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {/* Appearance Theme Switch */}
+                      <div className="rounded-xl bg-black/[0.03] p-2 dark:bg-white/[0.04]">
+                        <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                          {theme === 'dark' ? (
+                            <Moon className="h-3.5 w-3.5" />
+                          ) : (
+                            <Sun className="h-3.5 w-3.5" />
+                          )}
+                          <span>{language === 'zh' ? '外观模式' : 'Appearance'}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1 rounded-lg bg-black/[0.045] p-0.5 dark:bg-white/[0.05]">
+                          {(
+                            [
+                              { id: 'light', label: language === 'zh' ? '浅色陶瓷' : 'Light', Icon: Sun },
+                              { id: 'dark', label: language === 'zh' ? '黑曜深色' : 'Dark', Icon: Moon },
+                            ] as const
+                          ).map(({ id, label, Icon }) => {
+                            const active = theme === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                onClick={(ev) => applyThemeWithTransition(id, ev)}
+                                className={`inline-flex h-7.5 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-all ${
+                                  active
+                                    ? 'bg-white text-[#111113] shadow-2xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
+                                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                                }`}
+                              >
+                                <Icon className="h-3.5 w-3.5" />
+                                <span>{label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Language Switch */}
+                      <div className="rounded-xl bg-black/[0.03] p-2 dark:bg-white/[0.04]">
+                        <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                          <Globe className="h-3.5 w-3.5" />
+                          <span>{language === 'zh' ? '界面语言' : 'Language'}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1 rounded-lg bg-black/[0.045] p-0.5 dark:bg-white/[0.05]">
+                          {(
+                            [
+                              { id: 'zh', label: '简体中文' },
+                              { id: 'en', label: 'English' },
+                            ] as const
+                          ).map(({ id, label }) => {
+                            const active = language === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                data-testid={id === 'en' ? 'lang-toggle' : undefined}
+                                onClick={() => setLanguage(id)}
+                                className={`inline-flex h-7.5 items-center justify-center rounded-md text-xs font-medium transition-all ${
+                                  active
+                                    ? 'bg-white text-[#111113] shadow-2xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
+                                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Encrypted Sync & JSON Backup */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSettingsOpen(false);
+                          onOpenSync();
+                        }}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Database className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                          <span>
+                            {language === 'zh' ? '加密同步与 JSON 备份' : 'Encrypted Sync & Backup'}
+                          </span>
+                        </span>
+                        <span className={`h-2 w-2 rounded-full ${statusDot.dotClass}`} />
+                      </button>
+
+                      {/* Replay Vibe Coding Intro */}
+                      {onReplayIntro && (
+                        <button
+                          type="button"
+                          data-testid="replay-intro-btn"
+                          onClick={() => {
+                            setIsSettingsOpen(false);
+                            onReplayIntro();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>{t('replayVibeIntro')}</span>
+                        </button>
+                      )}
+
+                      {/* Demo Data Action */}
+                      <div className="border-t border-black/[0.06] pt-2 dark:border-white/[0.07]">
+                        {isDemoData ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              clearDemoData();
+                              setIsSettingsOpen(false);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/12"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>{language === 'zh' ? '清空示例数据，开始记录' : 'Clear demo data'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetDemoData();
+                              setIsSettingsOpen(false);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#52525B] transition-colors hover:bg-black/[0.04] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>{language === 'zh' ? '载入示例数据预览' : 'Load demo dataset'}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Compact Keyboard Shortcuts Strip */}
+                      <div className="flex items-center justify-between border-t border-black/[0.06] px-1 pt-2 text-xs text-zinc-500 dark:border-white/[0.07] dark:text-zinc-400">
+                        <span>⌘K {language === 'zh' ? '搜索' : 'Search'}</span>
+                        <span>↑/↓ {language === 'zh' ? '切卡' : 'Cards'}</span>
+                        <span>P {language === 'zh' ? '隐私' : 'Mask'}</span>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
       </header>
 
-      {/* iOS 26 Soft Bottom Gradient Fade Scrim behind Floating Bottom Tab Bar (< sm) */}
+      {/* Soft Bottom Gradient Fade Scrim behind Floating Mobile Bottom Tab Bar (< sm) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-24 sm:hidden bg-gradient-to-t from-[#F5F5F7] via-[#F5F5F7]/75 to-transparent dark:from-[#050507] dark:via-[#050507]/75 dark:to-transparent"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-22 sm:hidden bg-gradient-to-t from-[#F5F5F7] via-[#F5F5F7]/80 to-transparent dark:from-[#050507] dark:via-[#050507]/80 dark:to-transparent"
       />
 
-      {/* iPhone 17 Pro Max Thumb-First iOS 26 Floating Liquid Glass Bottom Dock (< sm) */}
+      {/* iPhone 17 Pro Max Thumb-First Floating Liquid Glass Bottom Dock (< sm) */}
       <nav
         aria-label="Mobile Bottom Navigation"
         data-testid="mobile-bottom-dock"

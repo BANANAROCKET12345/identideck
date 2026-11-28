@@ -86,8 +86,8 @@ export interface BankCardSkin {
 }
 
 /**
- * Verified 46 real official physical bank card face images bundled under /public/bank-cards/<bankId>.webp
- * (sourced from official Malaysia RinggitPlus, Apple Wallet official artwork, and bank CDNs — 520x328 ISO 1.585:1).
+ * Verified 52/52 (100%) real official physical bank card face images bundled under /public/bank-cards/<bankId>.webp
+ * (sourced from official bank App Store listings, RinggitPlus, Apple Wallet official artwork, and bank CDNs — 520x328 ISO 1.585:1).
  */
 export const REAL_BANK_CARD_IMAGE_IDS: ReadonlySet<string> = new Set([
   'abc',
@@ -116,26 +116,32 @@ export const REAL_BANK_CARD_IMAGE_IDS: ReadonlySet<string> = new Set([
   'dbs',
   'enrichmoney',
   'gxbank',
+  'gxs',
   'hlb',
   'hsbc',
   'icbc',
+  'kafbank',
   'kfh',
   'maribank',
   'maybank',
   'mbsb',
   'merchantrade',
   'monzo',
+  'muamalat',
   'ocbc',
   'pingan',
   'psbc',
   'publicbank',
   'revolut',
   'rhb',
+  'rize',
   'rytbank',
   'sc',
+  'tng-visa',
   'trustbank',
   'uob',
   'wise',
+  'youtrip',
 ]);
 
 export function getBankCardImageUrl(bankIdOrProvider?: string): string | undefined {

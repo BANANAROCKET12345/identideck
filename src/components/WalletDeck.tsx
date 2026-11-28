@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -11,21 +11,21 @@ import {
 import {
   SortableContext,
   arrayMove,
-  horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowRight,
   ArrowRightLeft,
   ArrowUpRight,
   Check,
-  ChevronLeft,
+  ChevronDown,
   ChevronRight,
   Copy,
   CreditCard,
-  KeyRound,
   Mail,
   Pencil,
   Plus,
@@ -34,9 +34,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { getBankPresetById } from '../data/bankCatalog';
 import { resolveIdentityAuraHex } from '../data/bankCardSkins';
-import { getBankLogoDomain } from '../data/brandIcons';
 import { getServiceById } from '../data/serviceCatalog';
 import {
   getAuthMethodLabel,
@@ -51,8 +49,7 @@ import {
 } from '../store/useVaultStore';
 import type {
   AppBinding,
-  AuthMethod,
-  CurrencySubtotal,
+  CurrencyCode,
   IdentityCard,
   IdentityType,
 } from '../types/vault';
@@ -65,7 +62,6 @@ import {
 import { IdentityCardVisual } from './IdentityCardVisual';
 import {
   AnimatedNumber,
-  MagneticButtonWrapper,
   ScrambleText,
   usePrefersReducedMotion,
 } from './MotionPrimitives';
@@ -79,50 +75,56 @@ export interface WalletDeckProps {
   onEditBinding: (binding: AppBinding) => void;
   onOpenMigration: (identityId: string) => void;
   onOpenSubOverview?: () => void;
+  onSelectCard?: (cardId: string) => void;
   highlightedBindingId?: string | null;
 }
+
+const SPEND_SEGMENT_COLORS = [
+  '#10B981', // Emerald
+  '#3B82F6', // Apple Blue
+  '#F59E0B', // Amber
+  '#8B5CF6', // Indigo/Violet
+  '#EC4899', // Rose Pink
+  '#14B8A6', // Teal
+  '#6366F1', // Periwinkle
+];
+
+// Approximate FX weights used strictly for visual proportion bar widths when multiple currencies mix on one card
+const CURRENCY_WEIGHT_MYR: Record<CurrencyCode, number> = {
+  MYR: 1,
+  USD: 4.45,
+  SGD: 3.32,
+  CNY: 0.62,
+  EUR: 4.82,
+  GBP: 5.65,
+  JPY: 0.03,
+  HKD: 0.57,
+};
 
 function getRenewalTone(urgency: RenewalUrgency): {
   text: string;
   bar: string;
+  dot: string;
 } {
   switch (urgency) {
     case 'urgent':
       return {
         text: 'text-rose-600 dark:text-rose-400',
-        bar: 'bg-rose-500/80 dark:bg-rose-400/85',
+        bar: 'bg-rose-500 dark:bg-rose-400',
+        dot: 'bg-rose-500',
       };
     case 'soon':
       return {
         text: 'text-amber-700 dark:text-amber-300',
-        bar: 'bg-amber-500/80 dark:bg-amber-400/85',
+        bar: 'bg-amber-500 dark:bg-amber-400',
+        dot: 'bg-amber-500',
       };
     default:
       return {
         text: 'text-[#71717A] dark:text-[#8E8E98]',
-        bar: 'bg-emerald-500/55 dark:bg-emerald-400/55',
+        bar: 'bg-emerald-500/75 dark:bg-emerald-400/75',
+        dot: 'bg-emerald-500',
       };
-  }
-}
-
-type CardTypeFilter = 'all' | IdentityType;
-
-const SPRING_PILL = {
-  type: 'spring' as const,
-  stiffness: 420,
-  damping: 32,
-};
-
-function getAuthBadgeStyle(method: AuthMethod): string {
-  switch (method) {
-    case 'google':
-    case 'apple':
-    case 'github':
-    case 'wechat':
-    case 'phone_otp':
-      return 'bg-black/[0.045] text-[#3F3F46] ring-black/[0.06] dark:bg-white/[0.065] dark:text-[#D4D4D8] dark:ring-white/[0.08]';
-    default:
-      return 'bg-black/[0.035] text-[#52525B] ring-black/[0.05] dark:bg-white/[0.045] dark:text-[#A1A1AA] dark:ring-white/[0.06]';
   }
 }
 
@@ -130,25 +132,44 @@ function formatPriceAmount(amount: number): string {
   return Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
 }
 
-function SortableIdentityItem({
-  identity,
-  boundCount,
-  previewBindings,
-  totals,
-  privacyMode,
-  isActive,
-  onSelect,
-  registerNode,
-}: {
+function useIsDesktopLg(): boolean {
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isDesktop;
+}
+
+interface SortableStackedCardProps {
   identity: IdentityCard;
-  boundCount: number;
-  previewBindings: AppBinding[];
-  totals: CurrencySubtotal[];
   privacyMode: boolean;
   isActive: boolean;
+  topPx: number;
+  scale: number;
+  zIndex: number;
+  prefersReducedMotion: boolean;
   onSelect: () => void;
-  registerNode: (el: HTMLDivElement | null) => void;
-}) {
+}
+
+function SortableStackedCard({
+  identity,
+  privacyMode,
+  isActive,
+  topPx,
+  scale,
+  zIndex,
+  prefersReducedMotion,
+  onSelect,
+}: SortableStackedCardProps) {
   const {
     attributes,
     listeners,
@@ -158,37 +179,45 @@ function SortableIdentityItem({
     isDragging,
   } = useSortable({ id: identity.id });
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 30 : isActive ? 10 : 1,
-  };
+  const dndTransform = CSS.Transform.toString(transform);
 
   return (
     <div
-      ref={(el) => {
-        setNodeRef(el);
-        registerNode(el);
+      ref={setNodeRef}
+      style={{
+        top: `${topPx}px`,
+        zIndex: isDragging ? 50 : zIndex,
+        transform: dndTransform
+          ? `${dndTransform} scale(${scale})`
+          : `scale(${scale})`,
+        transformOrigin: 'top center',
+        transition: isDragging
+          ? transition
+          : prefersReducedMotion
+            ? 'none'
+            : 'top 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      style={style}
-      className={`shrink-0 snap-center transition-all duration-300 ease-out ${
-        isDragging
-          ? 'scale-[1.03] opacity-95'
-          : isActive
-            ? 'scale-100 opacity-100'
-            : 'scale-[0.95] opacity-80 hover:scale-[0.98] hover:opacity-100'
-      }`}
+      className="absolute inset-x-0"
     >
-      <IdentityCardVisual
-        identity={identity}
-        boundCount={boundCount}
-        previewBindings={previewBindings}
-        subscriptionTotals={totals}
-        privacyMode={privacyMode}
-        isActive={isActive}
-        onClick={onSelect}
-        dragHandleProps={{ ...attributes, ...listeners }}
-      />
+      <div
+        className={
+          isActive
+            ? 'shadow-[0_18px_42px_-16px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_54px_-16px_rgba(0,0,0,0.88)] rounded-[20px] sm:rounded-[22px]'
+            : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.94] hover:brightness-100 ${
+                prefersReducedMotion
+                  ? ''
+                  : 'transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2.5'
+              }`
+        }
+      >
+        <IdentityCardVisual
+          identity={identity}
+          privacyMode={privacyMode}
+          isActive={isActive}
+          onClick={onSelect}
+          dragHandleProps={{ ...attributes, ...listeners }}
+        />
+      </div>
     </div>
   );
 }
@@ -201,10 +230,12 @@ export function WalletDeck({
   onEditBinding,
   onOpenMigration,
   onOpenSubOverview,
+  onSelectCard,
   highlightedBindingId,
 }: WalletDeckProps) {
   const { t, language } = useT();
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isDesktop = useIsDesktopLg();
 
   const identities = useVaultStore((s) => s.identities);
   const bindings = useVaultStore((s) => s.bindings);
@@ -216,12 +247,10 @@ export function WalletDeck({
   const deleteBinding = useVaultStore((s) => s.deleteBinding);
   const resetDemoData = useVaultStore((s) => s.resetDemoData);
 
-  const [typeFilter, setTypeFilter] = useState<CardTypeFilter>('all');
   const [filterMode, setFilterMode] = useState<'all' | 'paid'>('all');
+  const [expandedBindingId, setExpandedBindingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedBindingId, setCopiedBindingId] = useState<string | null>(null);
-  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const didMountRef = useRef(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -232,43 +261,29 @@ export function WalletDeck({
     }),
   );
 
-  const typeCounts = useMemo(
-    () => ({
-      all: identities.length,
-      email: identities.filter((c) => c.type === 'email').length,
-      phone: identities.filter((c) => c.type === 'phone').length,
-      bank: identities.filter((c) => c.type === 'bank').length,
-    }),
-    [identities],
+  const selectCard = useCallback(
+    (cardId: string) => {
+      if (onSelectCard) {
+        onSelectCard(cardId);
+      } else {
+        setSelectedIdentityId(cardId);
+      }
+    },
+    [onSelectCard, setSelectedIdentityId],
   );
 
-  const visibleIdentities = useMemo(() => {
-    if (typeFilter === 'all') return identities;
-    return identities.filter((c) => c.type === typeFilter);
-  }, [identities, typeFilter]);
-
   const activeIdentity = useMemo(() => {
-    if (visibleIdentities.length === 0) return null;
+    if (identities.length === 0) return null;
     return (
-      visibleIdentities.find((card) => card.id === selectedIdentityId) ??
-      visibleIdentities[0]
+      identities.find((card) => card.id === selectedIdentityId) ?? identities[0]
     );
-  }, [visibleIdentities, selectedIdentityId]);
-
-  // If external jump (Cmd+K / Graph) selects a card outside current typeFilter, reset typeFilter to 'all'
-  useEffect(() => {
-    if (!selectedIdentityId || typeFilter === 'all') return;
-    const selectedCard = identities.find((c) => c.id === selectedIdentityId);
-    if (selectedCard && selectedCard.type !== typeFilter) {
-      setTypeFilter('all');
-    }
-  }, [selectedIdentityId, identities, typeFilter]);
+  }, [identities, selectedIdentityId]);
 
   const activeIndex = useMemo(() => {
     if (!activeIdentity) return 0;
-    const idx = visibleIdentities.findIndex((c) => c.id === activeIdentity.id);
+    const idx = identities.findIndex((c) => c.id === activeIdentity.id);
     return idx === -1 ? 0 : idx;
-  }, [visibleIdentities, activeIdentity]);
+  }, [identities, activeIdentity]);
 
   const identityById = useMemo(
     () => new Map(identities.map((c) => [c.id, c])),
@@ -286,20 +301,6 @@ export function WalletDeck({
       ),
     [globalSubscriptionTotals],
   );
-
-  const perIdentityMeta = useMemo(() => {
-    const map = new Map<
-      string,
-      { count: number; cardBindings: AppBinding[]; totals: CurrencySubtotal[] }
-    >();
-    for (const card of identities) {
-      const links = getBindingsForIdentity(bindings, card);
-      const cardBindings = links.map((l) => l.binding);
-      const totals = computeSubscriptionTotals(bindings, card.id, identities);
-      map.set(card.id, { count: cardBindings.length, cardBindings, totals });
-    }
-    return map;
-  }, [identities, bindings]);
 
   const activeBindingLinks = useMemo(() => {
     if (!activeIdentity) return [];
@@ -321,7 +322,9 @@ export function WalletDeck({
   const activeTotals = useMemo(
     () =>
       activeIdentity
-        ? computeSubscriptionTotals(bindings, activeIdentity.id, identities)
+        ? computeSubscriptionTotals(bindings, activeIdentity.id, identities).filter(
+            (item) => item.monthlyTotal > 0 || item.lifetimeTotal > 0,
+          )
         : [],
     [bindings, activeIdentity, identities],
   );
@@ -334,32 +337,117 @@ export function WalletDeck({
     [bindings, activeIdentity],
   );
 
+  // Nearest upcoming renewal hint for the active card's detail header
+  const nearestRenewal = useMemo(() => {
+    let best: {
+      serviceName: string;
+      info: NonNullable<ReturnType<typeof getRenewalCountdown>>;
+    } | null = null;
+
+    for (const { binding } of activeBindingLinks) {
+      const sub = binding.subscription;
+      if (!sub?.isPaid || sub.cycle === 'lifetime' || !sub.renewalDay) continue;
+      const info = getRenewalCountdown(sub.renewalDay);
+      if (!info) continue;
+      if (!best || info.daysUntil < best.info.daysUntil) {
+        const catalog = getServiceById(
+          binding.serviceId,
+          binding.serviceName,
+          binding.serviceDomain,
+        );
+        best = {
+          serviceName:
+            language === 'zh'
+              ? catalog.nameZh || binding.serviceName
+              : catalog.name || binding.serviceName,
+          info,
+        };
+      }
+    }
+    return best;
+  }, [activeBindingLinks, language]);
+
+  // 6px Segmented Spend Proportion Bar items for active card
+  const spendBreakdown = useMemo(() => {
+    const raw: Array<{
+      id: string;
+      name: string;
+      currency: CurrencyCode;
+      monthlyAmount: number;
+      isLifetime: boolean;
+      displayAmount: string;
+      weightMyr: number;
+    }> = [];
+
+    for (const { binding } of activeBindingLinks) {
+      const sub = binding.subscription;
+      if (!sub?.isPaid || typeof sub.price !== 'number' || sub.price <= 0) continue;
+      const currency = (sub.currency ?? 'MYR') as CurrencyCode;
+      const isLifetime = sub.cycle === 'lifetime';
+      const monthlyAmount =
+        sub.cycle === 'yearly'
+          ? sub.price / 12
+          : sub.cycle === 'quarterly'
+            ? sub.price / 3
+            : sub.price;
+      const catalog = getServiceById(
+        binding.serviceId,
+        binding.serviceName,
+        binding.serviceDomain,
+      );
+      const name =
+        language === 'zh'
+          ? catalog.nameZh || binding.serviceName
+          : catalog.name || binding.serviceName;
+      const weightMyr = monthlyAmount * (CURRENCY_WEIGHT_MYR[currency] ?? 1);
+      const displayAmount = `${currency} ${formatPriceAmount(monthlyAmount)}${
+        isLifetime ? '' : language === 'zh' ? '/月' : '/mo'
+      }`;
+      raw.push({
+        id: binding.id,
+        name,
+        currency,
+        monthlyAmount,
+        isLifetime,
+        displayAmount,
+        weightMyr,
+      });
+    }
+
+    if (raw.length === 0) return [];
+    raw.sort((a, b) => b.weightMyr - a.weightMyr);
+    const totalWeight = raw.reduce((acc, item) => acc + item.weightMyr, 0);
+    if (totalWeight <= 0) return [];
+
+    return raw.map((item, idx) => ({
+      ...item,
+      color: SPEND_SEGMENT_COLORS[idx % SPEND_SEGMENT_COLORS.length],
+      percent: Math.max(2, Math.round((item.weightMyr / totalWeight) * 100)),
+      rawPercent: (item.weightMyr / totalWeight) * 100,
+    }));
+  }, [activeBindingLinks, language]);
+
   const handleStepCard = useCallback(
     (dir: -1 | 1) => {
-      if (visibleIdentities.length <= 1) return;
-      const nextIdx =
-        (activeIndex + dir + visibleIdentities.length) % visibleIdentities.length;
-      setSelectedIdentityId(visibleIdentities[nextIdx].id);
+      if (identities.length <= 1) return;
+      const nextIdx = (activeIndex + dir + identities.length) % identities.length;
+      selectCard(identities[nextIdx].id);
     },
-    [visibleIdentities, activeIndex, setSelectedIdentityId],
+    [identities, activeIndex, selectCard],
   );
 
-  const handleJumpToIdentity = useCallback(
-    (targetId: string) => {
-      const targetCard = identityById.get(targetId);
-      if (!targetCard) return;
-      if (typeFilter !== 'all' && targetCard.type !== typeFilter) {
-        setTypeFilter('all');
-      }
-      setSelectedIdentityId(targetId);
-    },
-    [identityById, typeFilter, setSelectedIdentityId],
-  );
-
+  // Keyboard navigation: Up/Down or Left/Right steps through the card stack
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (
+        e.key !== 'ArrowLeft' &&
+        e.key !== 'ArrowRight' &&
+        e.key !== 'ArrowUp' &&
+        e.key !== 'ArrowDown'
+      ) {
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -371,36 +459,24 @@ export function WalletDeck({
         return;
       }
       if (document.querySelector('[role="dialog"]')) return;
-      if (visibleIdentities.length <= 1) return;
+      if (identities.length <= 1) return;
       e.preventDefault();
-      handleStepCard(e.key === 'ArrowRight' ? 1 : -1);
+      handleStepCard(e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visibleIdentities.length, handleStepCard]);
+  }, [identities.length, handleStepCard]);
 
+  // Reset filter & expanded row when switching cards
   useEffect(() => {
     setFilterMode('all');
+    setExpandedBindingId(null);
   }, [activeIdentity?.id]);
 
-  useEffect(() => {
-    if (!didMountRef.current) {
-      didMountRef.current = true;
-      return;
-    }
-    if (!activeIdentity) return;
-    const el = cardRefs.current.get(activeIdentity.id);
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({
-        behavior: 'smooth',
-        inline: 'center',
-        block: 'nearest',
-      });
-    }
-  }, [activeIdentity?.id]);
-
+  // Auto-expand & scroll to highlighted binding (from Cmd+K or Relationship Graph)
   useEffect(() => {
     if (!highlightedBindingId) return;
+    setExpandedBindingId(highlightedBindingId);
     const escaped =
       typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
         ? CSS.escape(highlightedBindingId)
@@ -452,14 +528,14 @@ export function WalletDeck({
   };
 
   // ======================== EMPTY WALLET STATE ========================
-  if (identities.length === 0) {
+  if (identities.length === 0 || !activeIdentity) {
     const triggerAddType = (kind: IdentityType) => {
       if (onAddIdentityWithType) onAddIdentityWithType(kind);
       else onAddIdentity();
     };
 
     return (
-      <section className="mx-auto max-w-2xl px-4 pb-28 pt-12 sm:px-6 sm:py-18">
+      <section className="mx-auto max-w-2xl px-4 pb-28 pt-10 sm:px-6 sm:py-16">
         <div className="liquid-glass rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-12">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[26%] bg-black/[0.05] text-[#111113] dark:bg-white/[0.08] dark:text-[#FAFAFA]">
             <CreditCard className="h-7 w-7" />
@@ -471,25 +547,12 @@ export function WalletDeck({
             {t('emptyWalletDesc')}
           </p>
 
-          {/* 3-Shortcut Actionable Apple Card Launcher */}
           <div className="mt-7 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {(
               [
-                {
-                  kind: 'email' as const,
-                  label: t('emptyAddEmail'),
-                  Icon: Mail,
-                },
-                {
-                  kind: 'phone' as const,
-                  label: t('emptyAddPhone'),
-                  Icon: Smartphone,
-                },
-                {
-                  kind: 'bank' as const,
-                  label: t('emptyAddBank'),
-                  Icon: CreditCard,
-                },
+                { kind: 'email' as const, label: t('emptyAddEmail'), Icon: Mail },
+                { kind: 'phone' as const, label: t('emptyAddPhone'), Icon: Smartphone },
+                { kind: 'bank' as const, label: t('emptyAddBank'), Icon: CreditCard },
               ] as const
             ).map(({ kind, label, Icon }) => (
               <button
@@ -522,278 +585,272 @@ export function WalletDeck({
     );
   }
 
+  // Compute 3D vertical Apple Wallet depth stack geometry
+  const allBackgroundCards = identities.filter((c) => c.id !== activeIdentity.id);
+  const displayedBackCards = (() => {
+    if (isDesktop || allBackgroundCards.length <= 2) {
+      return allBackgroundCards;
+    }
+    // On iPhone/mobile (< lg), keep at most 2 compact peeking lips (prev & next card) so 2–3+ App rows show above the fold!
+    const prevIdx = (activeIndex - 1 + identities.length) % identities.length;
+    const nextIdx = (activeIndex + 1) % identities.length;
+    const picks: IdentityCard[] = [];
+    if (identities[prevIdx] && identities[prevIdx].id !== activeIdentity.id) {
+      picks.push(identities[prevIdx]);
+    }
+    if (
+      identities[nextIdx] &&
+      identities[nextIdx].id !== activeIdentity.id &&
+      !picks.some((c) => c.id === identities[nextIdx].id)
+    ) {
+      picks.push(identities[nextIdx]);
+    }
+    return picks;
+  })();
+
+  const backCount = displayedBackCards.length;
+  const peekStep = isDesktop
+    ? backCount <= 3
+      ? 48
+      : backCount === 4
+        ? 42
+        : Math.max(28, Math.floor(180 / Math.max(1, backCount)))
+    : 12;
+  const activeCardHeight = isDesktop ? 208 : 168;
+  const stackHeightPx = backCount * peekStep + activeCardHeight;
   const auraHex = resolveIdentityAuraHex(activeIdentity);
-  const fitsThreeCardsCentered = visibleIdentities.length <= 3;
-  const isBankActive = activeIdentity?.type === 'bank';
+  const isBankActive = activeIdentity.type === 'bank';
 
-  return (
-    <div className="space-y-6 pb-28 pt-5 sm:pb-14 sm:pt-7">
-      {/* Minimalist Editorial Stage Header + Global Spend Summary Pill + Card Type Filter */}
-      <section className="mx-auto max-w-5xl space-y-4 px-4 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.03em] text-[#111113] dark:text-[#FAFAFA]">
-                {t('walletTitle')}
-              </h1>
-              {activeGlobalTotals.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onOpenSubOverview?.()}
-                  data-testid="global-spend-pill"
-                  title={t('subOverviewTitle')}
-                  className="tactile-press group liquid-glass inline-flex items-center gap-1.5 rounded-full py-1 pl-3 pr-2 font-mono text-[11px] font-semibold text-[#111113] transition-all hover:-translate-y-px hover:border-black/15 dark:text-[#FAFAFA] dark:hover:border-white/18"
-                >
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                  <span className="font-sans text-[#52525B] dark:text-[#A1A1AA]">
-                    {t('globalSpendLabel')}:
-                  </span>
-                  <span className="tabular-nums">
-                    {activeGlobalTotals.map((item, idx) => {
-                      const val =
-                        item.monthlyTotal > 0
-                          ? item.monthlyTotal
-                          : item.lifetimeTotal;
-                      return (
-                        <span key={item.currency}>
-                          {idx > 0 && ' + '}
-                          {item.currency}{' '}
-                          <AnimatedNumber
-                            value={val}
-                            decimals={Number.isInteger(val) ? 0 : 2}
-                          />
-                        </span>
-                      );
-                    })}
-                    {activeGlobalTotals.some((item) => item.monthlyTotal > 0)
-                      ? language === 'zh'
-                        ? '/月'
-                        : '/mo'
-                      : ''}
-                  </span>
-                  <ChevronRight className="h-3 w-3 text-[#71717A] transition-transform group-hover:translate-x-0.5 dark:text-[#8E8E98]" />
-                </button>
-              )}
-            </div>
-            <p className="text-xs sm:text-[13px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
-              {t('walletSummary', {
-                identities: identities.length,
-                bindings: bindings.length,
-              })}
-            </p>
-          </div>
-
-          <MagneticButtonWrapper className="shrink-0">
-            <button
-              type="button"
-              onClick={onAddIdentity}
-              data-testid="add-identity-btn"
-              className="tactile-press inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#111113] px-4 text-xs sm:text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{t('addIdentityCard')}</span>
-            </button>
-          </MagneticButtonWrapper>
+  const globalSpendSummaryButton =
+    activeGlobalTotals.length > 0 ? (
+      <button
+        type="button"
+        onClick={() => onOpenSubOverview?.()}
+        data-testid="global-spend-pill"
+        title={t('subOverviewTitle')}
+        className="group flex w-full items-center justify-between gap-2 rounded-2xl border border-black/[0.07] bg-white/65 px-3.5 py-2.5 text-left transition-colors hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/16 dark:hover:bg-white/[0.06]"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+          <span className="truncate text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+            {t('totalSpendSummary')}
+          </span>
         </div>
-
-        {/* Clean 3-in-1 Card Type Filter Pills (All / Email / SIM / Bank) */}
-        <div className="flex items-center justify-between gap-2">
-          <div
-            role="tablist"
-            aria-label="Filter cards by type"
-            className="no-scrollbar inline-flex max-w-full items-center overflow-x-auto rounded-full bg-black/[0.045] p-1 dark:bg-white/[0.06]"
-          >
-            {(
-              [
-                { id: 'all', label: t('filterTypeAll'), count: typeCounts.all },
-                { id: 'email', label: t('filterTypeEmail'), count: typeCounts.email },
-                { id: 'phone', label: t('filterTypePhone'), count: typeCounts.phone },
-                { id: 'bank', label: t('filterTypeBank'), count: typeCounts.bank },
-              ] as const
-            ).map(({ id, label, count }) => {
-              const active = typeFilter === id;
+        <div className="flex shrink-0 items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+          <span>
+            {activeGlobalTotals.map((item, idx) => {
+              const val =
+                item.monthlyTotal > 0 ? item.monthlyTotal : item.lifetimeTotal;
               return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  data-testid={`deck-filter-${id}`}
-                  onClick={() => {
-                    setTypeFilter(id);
-                    if (id !== 'all') {
-                      const firstMatch = identities.find((c) => c.type === id);
-                      if (firstMatch) setSelectedIdentityId(firstMatch.id);
-                    }
-                  }}
-                  className={`relative inline-flex h-7.5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
-                    active
-                      ? 'text-[#111113] dark:text-[#FAFAFA]'
-                      : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="wallet-type-filter-pill"
-                      transition={SPRING_PILL}
-                      className="absolute inset-0 rounded-full bg-white shadow-2xs ring-1 ring-black/[0.05] dark:bg-white/[0.13] dark:ring-white/[0.08]"
-                    />
-                  )}
-                  <span className="relative z-10">{label}</span>
-                  <span className="relative z-10 font-mono text-[10.5px] opacity-65">
-                    {count}
-                  </span>
-                </button>
+                <span key={item.currency}>
+                  {idx > 0 && ' + '}
+                  {item.currency}{' '}
+                  <AnimatedNumber
+                    value={val}
+                    decimals={Number.isInteger(val) ? 0 : 2}
+                  />
+                </span>
               );
             })}
-          </div>
+            {activeGlobalTotals.some((item) => item.monthlyTotal > 0)
+              ? language === 'zh'
+                ? '/月'
+                : '/mo'
+              : ''}
+          </span>
+          <ChevronRight className="h-3.5 w-3.5 text-[#71717A] transition-transform group-hover:translate-x-0.5 dark:text-[#8E8E98]" />
         </div>
-      </section>
+      </button>
+    ) : null;
 
-      {/* Tactile Card Stage (max-w-6xl) */}
-      <section
-        aria-label={t('walletTitle')}
-        className="relative mx-auto w-full max-w-6xl px-4 sm:px-6"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-56 w-[520px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-colors duration-700 opacity-[0.09] dark:opacity-[0.17]"
-          style={{ backgroundColor: auraHex }}
-        />
+  return (
+    <div className="mx-auto w-full max-w-[1120px] px-4 pb-32 pt-2.5 sm:px-6 sm:pb-12 sm:pt-6">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[336px_minmax(0,1fr)] xl:grid-cols-[352px_minmax(0,1fr)] lg:gap-8 xl:gap-10">
+        {/* ======================== CENTER-LEFT: APPLE WALLET 3D VERTICAL STACK ======================== */}
+        <section
+          aria-label={t('walletTitle')}
+          className="mx-auto w-full max-w-[344px] lg:mx-0 lg:max-w-none lg:sticky lg:top-20"
+        >
+          <div className="relative">
+            {/* Soft Brand Ambient Aura behind Active Foreground Card */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-4 bottom-2 -z-10 h-44 rounded-full blur-3xl transition-colors duration-700 opacity-[0.14] dark:opacity-[0.22]"
+              style={{ backgroundColor: auraHex }}
+            />
 
-        {visibleIdentities.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={() => handleStepCard(-1)}
-              aria-label={language === 'zh' ? '上一张卡片' : 'Previous card'}
-              className={`liquid-glass hidden md:inline-flex ${
-                fitsThreeCardsCentered ? 'xl:hidden' : ''
-              } absolute left-1 top-[104px] z-20 h-9 w-9 items-center justify-center rounded-full text-[#52525B] transition-all hover:scale-105 hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]`}
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
             >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleStepCard(1)}
-              aria-label={language === 'zh' ? '下一张卡片' : 'Next card'}
-              className={`liquid-glass hidden md:inline-flex ${
-                fitsThreeCardsCentered ? 'xl:hidden' : ''
-              } absolute right-1 top-[104px] z-20 h-9 w-9 items-center justify-center rounded-full text-[#52525B] transition-all hover:scale-105 hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]`}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </>
-        )}
-
-        <div className="w-full overflow-hidden">
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={visibleIdentities.map((c) => c.id)}
-              strategy={horizontalListSortingStrategy}
-            >
-              <div
-                className={`no-scrollbar flex items-center gap-4 sm:gap-5 overflow-x-auto px-1 pb-6 pt-3 snap-x snap-mandatory sm:snap-none ${
-                  fitsThreeCardsCentered ? 'xl:justify-center' : ''
-                }`}
+              <SortableContext
+                items={[
+                  ...displayedBackCards.map((c) => c.id),
+                  activeIdentity.id,
+                ]}
+                strategy={verticalListSortingStrategy}
               >
-                {visibleIdentities.map((card) => {
-                  const meta = perIdentityMeta.get(card.id) ?? {
-                    count: 0,
-                    cardBindings: [],
-                    totals: [],
-                  };
-                  return (
-                    <SortableIdentityItem
-                      key={card.id}
-                      identity={card}
-                      boundCount={meta.count}
-                      previewBindings={meta.cardBindings}
-                      totals={meta.totals}
-                      privacyMode={privacyMode}
-                      isActive={activeIdentity?.id === card.id}
-                      onSelect={() => setSelectedIdentityId(card.id)}
-                      registerNode={(el) => {
-                        if (el) cardRefs.current.set(card.id, el);
-                        else cardRefs.current.delete(card.id);
-                      }}
-                    />
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={onAddIdentity}
-                  aria-label={t('addIdentityCard')}
-                  title={t('addIdentityCard')}
-                  className={`group flex h-[204px] shrink-0 snap-center flex-col items-center justify-center gap-2.5 rounded-[22px] border border-dashed border-black/15 bg-white/45 text-center transition-all duration-200 hover:border-black/30 hover:bg-white/80 dark:border-white/14 dark:bg-white/[0.025] dark:hover:border-white/28 dark:hover:bg-white/[0.055] ${
-                    fitsThreeCardsCentered
-                      ? 'w-[180px] px-4 xl:w-[64px] xl:px-0'
-                      : 'w-[180px] sm:w-[196px] px-4'
-                  }`}
+                <div
+                  key={isDesktop ? 'stack-desktop' : 'stack-mobile'}
+                  data-testid="wallet-3d-stack"
+                  className="relative w-full"
+                  style={{ height: `${stackHeightPx}px` }}
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.05] text-[#111113] transition-transform duration-200 group-hover:scale-105 group-hover:bg-[#111113] group-hover:text-white dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:group-hover:bg-[#FAFAFA] dark:group-hover:text-[#09090B]">
-                    <Plus className="h-5 w-5" />
-                  </span>
-                  <div className={fitsThreeCardsCentered ? 'xl:hidden' : ''}>
-                    <span className="block text-[13px] font-semibold text-[#111113] dark:text-[#FAFAFA]">
-                      {t('addIdentityCard')}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] text-[#52525B] dark:text-[#A1A1AA]">
-                      {language === 'zh'
-                        ? '邮箱 / SIM / 银行卡'
-                        : 'Email / SIM / Bank'}
-                    </span>
-                  </div>
-                </button>
-              </div>
-            </SortableContext>
-          </DndContext>
-        </div>
+                  {/* Unselected Cards Stacked Upward with Progressive 3D Depth Scale (0.91–0.976) */}
+                  {displayedBackCards.map((card, idx) => {
+                    const depthFromFront = backCount - idx;
+                    const scale = Math.max(
+                      0.91,
+                      Number((1 - depthFromFront * 0.024).toFixed(3)),
+                    );
+                    return (
+                      <SortableStackedCard
+                        key={card.id}
+                        identity={card}
+                        privacyMode={privacyMode}
+                        isActive={false}
+                        topPx={idx * peekStep}
+                        scale={scale}
+                        zIndex={idx + 1}
+                        prefersReducedMotion={prefersReducedMotion}
+                        onSelect={() => selectCard(card.id)}
+                      />
+                    );
+                  })}
 
-        {/* Crisp Quick Card Selector Pills showing Email / SIM / Bank ••Last4 */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
-          {visibleIdentities.map((card) => {
-            const selected = activeIdentity?.id === card.id;
-            const bankShortLast4 =
-              card.type === 'bank' && card.cardLast4
-                ? privacyMode
-                  ? '••••'
-                  : `••${card.cardLast4}`
-                : null;
-            return (
+                  {/* Active Foreground Hero Card */}
+                  <SortableStackedCard
+                    key={activeIdentity.id}
+                    identity={activeIdentity}
+                    privacyMode={privacyMode}
+                    isActive={true}
+                    topPx={backCount * peekStep}
+                    scale={1}
+                    zIndex={30}
+                    prefersReducedMotion={prefersReducedMotion}
+                    onSelect={() => undefined}
+                  />
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
+
+          {/* 1px Hairline 3-Cell Metric Strip (Bindings / Paid / 1-Click Copy or Edit) */}
+          <div
+            data-testid="card-metrics-bar"
+            className="mt-2.5 sm:mt-3 grid grid-cols-3 divide-x divide-black/[0.07] overflow-hidden rounded-2xl border border-black/[0.07] bg-white/75 dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#111116]/75"
+          >
+            <div className="flex flex-col items-center justify-center px-2 py-1.5 sm:py-2">
+              <span className="font-mono text-sm font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                {activeBindingLinks.length}
+              </span>
+              <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
+                {t('metricBound')}
+              </span>
+            </div>
+
+            <div className="flex flex-col items-center justify-center px-2 py-1.5 sm:py-2">
+              <span className="font-mono text-sm font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                {paidBindingsCount}
+              </span>
+              <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
+                {t('metricPaid')}
+              </span>
+            </div>
+
+            {!isBankActive && !privacyMode ? (
               <button
-                key={card.id}
                 type="button"
-                onClick={() => setSelectedIdentityId(card.id)}
-                data-testid={`card-pill-${card.id}`}
-                className={`inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-xs font-medium transition-all duration-200 ${
-                  selected
-                    ? 'bg-[#111113] text-white shadow-2xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                    : 'bg-black/[0.045] text-[#52525B] hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.11] dark:hover:text-[#FAFAFA]'
-                }`}
+                onClick={() => void handleCopyIdentifier(activeIdentity)}
+                className="flex flex-col items-center justify-center px-2 py-1.5 sm:py-2 text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.05]"
               >
-                <IdentityLogoBadge identity={card} size="micro" />
-                <span className="max-w-[120px] truncate">{card.label}</span>
-                {bankShortLast4 && (
-                  <span className="font-mono text-[10.5px] opacity-75">
-                    {bankShortLast4}
-                  </span>
+                {copiedId === activeIdentity.id ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="mt-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      {t('copied')}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 text-[#52525B] dark:text-[#A1A1AA]" />
+                    <span className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                      {t('metricCopy')}
+                    </span>
+                  </>
                 )}
               </button>
-            );
-          })}
-        </div>
-      </section>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onEditIdentity(activeIdentity)}
+                className="flex flex-col items-center justify-center px-2 py-1.5 sm:py-2 text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.05]"
+              >
+                <Pencil className="h-4 w-4 text-[#52525B] dark:text-[#A1A1AA]" />
+                <span className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                  {t('metricEdit')}
+                </span>
+              </button>
+            )}
+          </div>
 
-      {/* Airy Editorial Active Identity Section w/ Smooth 160ms Card-Switch Fade */}
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <AnimatePresence mode="wait">
-          {activeIdentity && (
+          {/* Subtle Hardware Identifier & Quiet Card Controls (anchored to physical card, NOT duplicated in detail header) */}
+          <div className="mt-2 flex items-center justify-between gap-2 px-1">
+            <div className="flex min-w-0 items-center gap-1.5 text-xs text-[#71717A] dark:text-[#8E8E98]">
+              <span className="truncate font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                {activeIdentity.label}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span
+                data-testid="active-identity-identifier"
+                className={`truncate font-mono ${
+                  privacyMode ? 'privacy-masked-text' : ''
+                }`}
+              >
+                <ScrambleText
+                  text={formatIdentityIdentifier(
+                    activeIdentity.identifier,
+                    activeIdentity.type,
+                    privacyMode,
+                    { last4: activeIdentity.cardLast4, compact: true },
+                  )}
+                  triggerKey={privacyMode}
+                />
+              </span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => onEditIdentity(activeIdentity)}
+                aria-label={t('editCard')}
+                title={t('editCard')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteIdentity(activeIdentity.id)}
+                aria-label={t('deleteCard')}
+                title={t('deleteCard')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-[#8E8E98] dark:hover:bg-red-500/15 dark:hover:text-red-400"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom Quiet Total Subscriptions Summary (Desktop Left Column) */}
+          {isDesktop && globalSpendSummaryButton && (
+            <div className="mt-3">{globalSpendSummaryButton}</div>
+          )}
+        </section>
+
+        {/* ======================== RIGHT: DE-PILLIFIED DETAIL CANVAS & GROUPED LIST ======================== */}
+        <div className="min-w-0">
+          <AnimatePresence mode="wait">
             <motion.section
               key={activeIdentity.id}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
@@ -804,111 +861,90 @@ export function WalletDeck({
                   ? { duration: 0 }
                   : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
               }
-              className="space-y-5 pt-2"
+              className="space-y-3 sm:space-y-4"
             >
-              {/* Editorial Active Card Header Bar */}
-              <div className="flex flex-col gap-4 border-b border-black/[0.07] pb-5 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between">
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] py-0.5 pl-1 pr-2.5 text-[11px] font-medium text-[#52525B] dark:bg-white/[0.07] dark:text-[#A1A1AA]">
-                      <IdentityLogoBadge identity={activeIdentity} size="micro" />
-                      <span>
-                        {activeIdentity.type === 'phone'
-                          ? activeIdentity.simCarrier || t('phoneCardType')
-                          : activeIdentity.type === 'bank'
-                            ? `${activeIdentity.bankName || t('bankCardType')}${
-                                activeIdentity.cardKind
-                                  ? ` · ${activeIdentity.cardKind.toUpperCase()}`
-                                  : ''
-                              }`
-                            : activeIdentity.provider &&
-                                activeIdentity.provider !== 'custom'
-                              ? `${activeIdentity.provider.toUpperCase()} · ${t('emailCardType')}`
-                              : t('emailCardType')}
-                      </span>
-                    </span>
+              {/* Clean Detail Header: Large Tabular Spend + Nearest Renewal + Primary/Secondary CTAs */}
+              <div className="flex flex-col gap-2.5 sm:gap-3 border-b border-black/[0.07] pb-3 sm:pb-4 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    {activeTotals.length > 0 ? (
+                      <h2 className="font-mono text-2xl sm:text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                        {activeTotals.map((sub, idx) => {
+                          const val =
+                            sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
+                          return (
+                            <span key={sub.currency}>
+                              {idx > 0 && (
+                                <span className="mx-1.5 font-sans text-lg font-normal text-[#A1A1AA]">
+                                  +
+                                </span>
+                              )}
+                              <span>{sub.currency} </span>
+                              <AnimatedNumber
+                                value={val}
+                                decimals={Number.isInteger(val) ? 0 : 2}
+                              />
+                              {sub.monthlyTotal > 0 && idx === activeTotals.length - 1 && (
+                                <span className="ml-0.5 font-sans text-sm font-normal text-[#71717A] dark:text-[#8E8E98]">
+                                  {language === 'zh' ? '/月' : '/mo'}
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })}
+                      </h2>
+                    ) : (
+                      <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                        {t('noSpendMonthly')}
+                      </h2>
+                    )}
+                  </div>
 
-                    {activeTotals.map((sub) => {
-                      const val =
-                        sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
-                      return (
+                  {/* Single-Line Nearest Renewal Hint */}
+                  <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+                    {nearestRenewal ? (
+                      <>
                         <span
-                          key={sub.currency}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 dark:bg-emerald-500/14 dark:text-emerald-300 dark:ring-emerald-400/20"
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          <span>
-                            {isBankActive && `${t('bankMonthlyAutoDebit')}: `}
-                            {sub.currency}{' '}
-                            <AnimatedNumber
-                              value={val}
-                              decimals={Number.isInteger(val) ? 0 : 2}
-                            />
-                            {sub.monthlyTotal > 0
-                              ? language === 'zh'
-                                ? '/月'
-                                : '/mo'
-                              : ''}
-                          </span>
-                        </span>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h2 className="truncate text-xl font-semibold tracking-[-0.02em] text-[#111113] dark:text-[#FAFAFA]">
-                      {activeIdentity.label}
-                    </h2>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        data-testid="active-identity-identifier"
-                        className={`font-mono text-[13px] font-medium text-[#52525B] dark:text-[#A1A1AA] ${
-                          privacyMode ? 'privacy-masked-text' : ''
-                        }`}
-                      >
-                        <ScrambleText
-                          text={formatIdentityIdentifier(
-                            activeIdentity.identifier,
-                            activeIdentity.type,
-                            privacyMode,
-                            { last4: activeIdentity.cardLast4, compact: true },
-                          )}
-                          triggerKey={privacyMode}
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            getRenewalTone(nearestRenewal.info.urgency).dot
+                          }`}
                         />
+                        <span className="truncate">
+                          {t('nearestRenewalPrefix')}：{nearestRenewal.serviceName} ·{' '}
+                          <span
+                            className={`font-medium ${
+                              getRenewalTone(nearestRenewal.info.urgency).text
+                            }`}
+                          >
+                            {formatRenewalRelative(nearestRenewal.info, language)}
+                          </span>
+                          {' '}
+                          ({language === 'zh'
+                            ? `每月 ${nearestRenewal.info.renewalDay} 日`
+                            : `Day ${nearestRenewal.info.renewalDay}`})
+                        </span>
+                      </>
+                    ) : (
+                      <span>
+                        {isBankActive
+                          ? t('bankBoundSubsCount', { count: activeBindingLinks.length })
+                          : t('appsBoundCount', { count: activeBindingLinks.length })}
+                        {' · '}
+                        {t('noUpcomingRenewals')}
                       </span>
-                      {!privacyMode && activeIdentity.type !== 'bank' && (
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyIdentifier(activeIdentity)}
-                          aria-label={language === 'zh' ? '复制标识' : 'Copy identifier'}
-                          className="inline-flex h-6 items-center gap-1 rounded-full bg-black/[0.045] px-2 text-[10.5px] font-medium text-[#52525B] transition-colors hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.11] dark:hover:text-[#FAFAFA]"
-                        >
-                          {copiedId === activeIdentity.id ? (
-                            <>
-                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                              <span>{t('copied')}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              <span>{language === 'zh' ? '复制' : 'Copy'}</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                    )}
+                  </p>
                 </div>
 
-                {/* Action Strip — Strictly whitespace-nowrap h-10 on mobile 430px */}
-                <div className="flex flex-wrap items-center gap-2">
+                {/* Primary + Secondary CTAs */}
+                <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenQuickPick(activeIdentity.id)}
                     data-testid="quick-pick-btn"
-                    className="tactile-press inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#111113] px-4 text-xs sm:text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+                    className="tactile-press inline-flex h-9 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-3.5 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
                   >
-                    <Plus className="h-4 w-4 shrink-0" />
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
                     <span>{t('quickPickAddApp')}</span>
                   </button>
 
@@ -916,73 +952,91 @@ export function WalletDeck({
                     type="button"
                     onClick={() => onOpenMigration(activeIdentity.id)}
                     data-testid="migration-btn"
-                    className="tactile-press liquid-glass inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 sm:px-3.5 text-xs sm:text-[13px] font-medium text-[#111113] transition-colors hover:bg-white dark:text-[#FAFAFA] dark:hover:bg-white/[0.1]"
+                    className="tactile-press inline-flex h-9 flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-black/[0.09] bg-white/80 px-3 text-xs font-medium text-[#111113] transition-colors hover:border-black/18 hover:bg-white dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
                   >
-                    <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
-                    {isBankActive ? (
-                      <>
-                        <span className="sm:hidden">
-                          {language === 'zh' ? '换卡解绑清单' : 'Card Checklist'}
-                        </span>
-                        <span className="hidden sm:inline">
-                          {t('bankMigrationTitle')}
-                        </span>
-                      </>
-                    ) : (
-                      <span>{t('migrationChecklist')}</span>
-                    )}
+                    <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                    <span>
+                      {isBankActive
+                        ? language === 'zh'
+                          ? '换卡迁移清单'
+                          : 'Card Migration'
+                        : t('migrationChecklist')}
+                    </span>
                     {activeMigrationStats && activeMigrationStats.migrated > 0 && (
-                      <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300">
+                      <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                         {activeMigrationStats.migrated}/{activeMigrationStats.total}
                       </span>
                     )}
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onEditIdentity(activeIdentity)}
-                    aria-label={t('editCard')}
-                    title={t('editCard')}
-                    className="liquid-glass inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#52525B] transition-colors hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => deleteIdentity(activeIdentity.id)}
-                    aria-label={t('deleteCard')}
-                    title={t('deleteCard')}
-                    className="liquid-glass inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#52525B] transition-colors hover:border-red-500/30 hover:bg-red-50 hover:text-red-600 dark:text-[#A1A1AA] dark:hover:border-red-400/30 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
                 </div>
               </div>
 
-              {/* Quiet Filter Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* 6px Rounded Segmented Spend Proportion Bar + Concise Legend */}
+              {spendBreakdown.length > 0 && (
+                <div
+                  data-testid="spend-proportion-bar"
+                  className="space-y-2"
+                >
+                  <div
+                    role="img"
+                    aria-label={t('spendBreakdownTitle')}
+                    className="flex h-1.5 w-full gap-[2px] overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]"
+                  >
+                    {spendBreakdown.map((seg) => (
+                      <div
+                        key={seg.id}
+                        title={`${seg.name}: ${seg.displayAmount} (${seg.percent}%)`}
+                        style={{
+                          width: `${Math.max(3, seg.rawPercent)}%`,
+                          backgroundColor: seg.color,
+                        }}
+                        className="h-full first:rounded-l-full last:rounded-r-full transition-[width] duration-300"
+                      />
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                    {spendBreakdown.map((seg) => (
+                      <span
+                        key={seg.id}
+                        className="inline-flex items-center gap-1.5 text-[#52525B] dark:text-[#A1A1AA]"
+                      >
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: seg.color }}
+                        />
+                        <span className="font-medium text-[#111113] dark:text-[#FAFAFA]">
+                          {seg.name}
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          {seg.displayAmount}
+                        </span>
+                        <span className="font-mono tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                          {seg.percent}%
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Quiet Section Header + Minimal Text Filter */}
+              <div className="flex items-center justify-between gap-2 pt-0.5">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                  <h3 className="text-xs font-semibold tracking-wide text-[#52525B] uppercase dark:text-[#A1A1AA]">
                     {isBankActive ? t('bankBoundSubsSection') : t('boundAppsSection')}
                   </h3>
-                  <span className="rounded-full bg-black/[0.05] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#52525B] dark:bg-white/[0.07] dark:text-[#A1A1AA]">
-                    {activeBindingLinks.length}
+                  <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                    {filteredBindingLinks.length}
                   </span>
                 </div>
 
-                {!isBankActive && (
-                  <div className="inline-flex items-center rounded-full bg-black/[0.045] p-1 dark:bg-white/[0.06]">
+                {!isBankActive && paidBindingsCount > 0 && (
+                  <div className="flex items-center gap-3 text-xs">
                     {(
                       [
-                        {
-                          id: 'all',
-                          label: `${t('filterAll')} (${activeBindingLinks.length})`,
-                        },
-                        {
-                          id: 'paid',
-                          label: `${t('filterPaidOnly')} (${paidBindingsCount})`,
-                        },
+                        { id: 'all', label: `${t('filterAll')} (${activeBindingLinks.length})` },
+                        { id: 'paid', label: `${t('filterPaidOnly')} (${paidBindingsCount})` },
                       ] as const
                     ).map(({ id, label }) => {
                       const active = filterMode === id;
@@ -991,20 +1045,13 @@ export function WalletDeck({
                           key={id}
                           type="button"
                           onClick={() => setFilterMode(id)}
-                          className={`relative rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                          className={`pb-0.5 font-medium transition-colors ${
                             active
-                              ? 'text-[#111113] dark:text-[#FAFAFA]'
-                              : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                              ? 'border-b-[1.5px] border-[#111113] text-[#111113] dark:border-[#FAFAFA] dark:text-[#FAFAFA]'
+                              : 'text-[#71717A] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:text-[#FAFAFA]'
                           }`}
                         >
-                          {active && (
-                            <motion.span
-                              layoutId="wallet-filter-pill"
-                              transition={SPRING_PILL}
-                              className="absolute inset-0 rounded-full bg-white shadow-2xs ring-1 ring-black/[0.05] dark:bg-white/[0.13] dark:ring-white/[0.08]"
-                            />
-                          )}
-                          <span className="relative z-10">{label}</span>
+                          {label}
                         </button>
                       );
                     })}
@@ -1012,9 +1059,9 @@ export function WalletDeck({
                 )}
               </div>
 
-              {/* Floating iOS Bento App Cards Grid */}
+              {/* Apple Grouped List (1px Hairline Dividers, Zero Colored Capsules, Expandable Micro-Drawer) */}
               {filteredBindingLinks.length === 0 ? (
-                <div className="liquid-glass rounded-[24px] px-6 py-12 text-center">
+                <div className="rounded-2xl border border-black/[0.07] bg-white/75 px-6 py-10 text-center dark:border-white/[0.08] dark:bg-[#111116]/75">
                   <p className="text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
                     {isBankActive
                       ? t('bankEmptyBindingsTitle')
@@ -1030,15 +1077,18 @@ export function WalletDeck({
                   <button
                     type="button"
                     onClick={() => onOpenQuickPick(activeIdentity.id)}
-                    className="mt-5 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#111113] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+                    className="mt-4 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{t('quickPickAddApp')}</span>
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredBindingLinks.map(({ binding, linkKind }, idx) => {
+                <div
+                  data-testid="apple-grouped-list"
+                  className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white/85 divide-y divide-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/[0.09] dark:bg-[#111116]/85 dark:divide-white/[0.07]"
+                >
+                  {filteredBindingLinks.map(({ binding }) => {
                     const catalog = getServiceById(
                       binding.serviceId,
                       binding.serviceName,
@@ -1048,22 +1098,10 @@ export function WalletDeck({
                       language === 'zh'
                         ? catalog.nameZh || binding.serviceName
                         : catalog.name || binding.serviceName;
-                    const linkedOAuthCard =
-                      binding.oauthProviderId &&
-                      binding.oauthProviderId !== binding.identityId
-                        ? identityById.get(binding.oauthProviderId)
-                        : undefined;
                     const originIdentity = identityById.get(binding.identityId);
                     const billingBankCard = binding.subscription?.paymentCardId
                       ? identityById.get(binding.subscription.paymentCardId)
                       : undefined;
-                    const billingBankPreset = billingBankCard
-                      ? getBankPresetById(
-                          billingBankCard.bankId || billingBankCard.provider,
-                        )
-                      : undefined;
-
-                    const isHighlighted = highlightedBindingId === binding.id;
                     const sub = binding.subscription;
                     const renewalInfo =
                       sub?.isPaid && sub.cycle !== 'lifetime'
@@ -1076,324 +1114,328 @@ export function WalletDeck({
                       binding.accountName,
                       privacyMode,
                     );
+                    const isExpanded = expandedBindingId === binding.id;
+                    const isHighlighted = highlightedBindingId === binding.id;
                     const isCopied = copiedBindingId === binding.id;
-                    const isImmediateBento = idx < 6;
+
+                    // Quiet single-line metadata: Auth · Linked Card · Renewal Day
+                    const metaSegments: string[] = [
+                      getAuthMethodLabel(language, binding.authMethod),
+                    ];
+                    if (isBankActive && originIdentity) {
+                      metaSegments.push(originIdentity.label);
+                    } else if (!isBankActive && billingBankCard) {
+                      const shortBankId = formatIdentityIdentifier(
+                        billingBankCard.identifier,
+                        'bank',
+                        privacyMode,
+                        { last4: billingBankCard.cardLast4, compact: true },
+                      );
+                      metaSegments.push(
+                        `${billingBankCard.bankName || billingBankCard.label} ${shortBankId}`,
+                      );
+                    }
+                    if (renewalInfo) {
+                      metaSegments.push(
+                        language === 'zh'
+                          ? `每月 ${renewalInfo.renewalDay} 日`
+                          : `Day ${renewalInfo.renewalDay}`,
+                      );
+                    } else if (sub?.isPaid && sub.cycle === 'lifetime') {
+                      metaSegments.push(language === 'zh' ? '买断' : 'Lifetime');
+                    }
+
+                    const rightPriceDisplay =
+                      sub?.isPaid && typeof sub.price === 'number' && sub.price > 0
+                        ? `${sub.currency ?? 'MYR'} ${formatPriceAmount(sub.price)}${getBillingCycleLabel(
+                            language,
+                            sub.cycle ?? 'monthly',
+                            true,
+                          )}`
+                        : sub?.isPaid
+                          ? sub.planName || t('paidBadge')
+                          : null;
 
                     return (
-                      <motion.article
+                      <div
                         key={binding.id}
                         data-binding-id={binding.id}
-                        role="button"
-                        tabIndex={0}
-                        initial={
-                          prefersReducedMotion
-                            ? false
-                            : { opacity: 0, y: isImmediateBento ? 6 : 8 }
-                        }
-                        animate={
-                          prefersReducedMotion || isImmediateBento
-                            ? { opacity: 1, y: 0 }
-                            : undefined
-                        }
-                        whileInView={
-                          !prefersReducedMotion && !isImmediateBento
-                            ? { opacity: 1, y: 0 }
-                            : undefined
-                        }
-                        viewport={
-                          !prefersReducedMotion && !isImmediateBento
-                            ? { once: true, margin: '-24px' }
-                            : undefined
-                        }
-                        transition={
-                          prefersReducedMotion
-                            ? { duration: 0 }
-                            : isImmediateBento
-                              ? {
-                                  duration: 0.16,
-                                  delay: idx * 0.028,
-                                  ease: [0.22, 1, 0.36, 1],
-                                }
-                              : {
-                                  duration: 0.18,
-                                  ease: [0.22, 1, 0.36, 1],
-                                }
-                        }
-                        whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                        onClick={() => onEditBinding(binding)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            onEditBinding(binding);
-                          }
-                        }}
-                        className={`group liquid-glass relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] p-4 transition-[border-color,box-shadow] duration-200 ${
+                        className={`transition-colors ${
                           isHighlighted
-                            ? 'ring-2 ring-[#111113] dark:ring-[#FAFAFA]'
+                            ? 'bg-black/[0.04] dark:bg-white/[0.06]'
                             : ''
                         }`}
                       >
-                        {renewalInfo?.urgency === 'urgent' && (
-                          <span aria-hidden="true" className="urgent-border-beam z-20" />
-                        )}
-                        <div>
-                          {/* Top Row: Real Official Logo Squircle + Name + 1-Click Copy/Edit/Delete */}
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-3">
-                              <ServiceBadge
-                                service={catalog}
-                                serviceId={binding.serviceId}
-                                serviceName={binding.serviceName}
-                                serviceDomain={binding.serviceDomain}
-                                size="md"
-                              />
-                              <div className="min-w-0">
-                                <h4
-                                  title={displayName}
-                                  className="truncate text-[13.5px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]"
-                                >
-                                  {displayName}
-                                </h4>
-                                {(binding.serviceDomain || catalog.domain) && (
-                                  <p className="truncate font-mono text-[11px] text-[#71717A] dark:text-[#8E8E98]">
-                                    {binding.serviceDomain || catalog.domain}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
+                        {/* Clean Grouped List Row */}
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          data-testid={`binding-row-${binding.id}`}
+                          onClick={() =>
+                            setExpandedBindingId((prev) =>
+                              prev === binding.id ? null : binding.id,
+                            )
+                          }
+                          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
+                        >
+                          <ServiceBadge
+                            service={catalog}
+                            serviceId={binding.serviceId}
+                            serviceName={binding.serviceName}
+                            serviceDomain={binding.serviceDomain}
+                            size="sm"
+                          />
 
-                            <div
-                              className="flex shrink-0 items-center gap-0.5 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {!privacyMode && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void handleCopyBinding(
-                                      binding,
-                                      originIdentity?.identifier ??
-                                        activeIdentity.identifier,
-                                    )
-                                  }
-                                  aria-label={isCopied ? t('copied') : t('copyAccount')}
-                                  title={isCopied ? t('copied') : t('copyAccount')}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
-                                >
-                                  {isCopied ? (
-                                    <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                  ) : (
-                                    <Copy className="h-3.5 w-3.5" />
-                                  )}
-                                </button>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-[14px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                                {displayName}
+                              </span>
+                              {renewalInfo?.urgency === 'urgent' && (
+                                <span
+                                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"
+                                  title={formatRenewalRelative(renewalInfo, language)}
+                                />
                               )}
-                              <button
-                                type="button"
-                                onClick={() => onEditBinding(binding)}
-                                aria-label={t('editBinding')}
-                                title={t('editBinding')}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => deleteBinding(binding.id)}
-                                aria-label={t('deleteBinding')}
-                                title={t('deleteBinding')}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#52525B] transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-[#A1A1AA] dark:hover:bg-red-500/15 dark:hover:text-red-400"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
                             </div>
+                            <p className="mt-0.5 truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+                              {metaSegments.join(' · ')}
+                            </p>
                           </div>
 
-                          {/* Quiet OAuth Pill + Emerald Paid Pill */}
-                          <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${getAuthBadgeStyle(
-                                binding.authMethod,
-                              )}`}
-                            >
-                              <KeyRound className="h-3 w-3 shrink-0 opacity-70" />
-                              <span>
-                                {getAuthMethodLabel(language, binding.authMethod)}
+                          <div className="flex shrink-0 items-center gap-2">
+                            {rightPriceDisplay ? (
+                              <span className="font-mono text-[13px] font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                                {rightPriceDisplay}
                               </span>
-                              {linkedOAuthCard && (
-                                <span className="opacity-70">
-                                  · {linkedOAuthCard.label}
-                                </span>
-                              )}
-                            </span>
-
-                            {sub?.isPaid && (
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 dark:bg-emerald-500/14 dark:text-emerald-300 dark:ring-emerald-400/20">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                <span>{sub.planName || t('paidBadge')}</span>
-                                {typeof sub.price === 'number' && sub.price > 0 && (
-                                  <span>
-                                    · {sub.currency ?? 'MYR'}{' '}
-                                    {formatPriceAmount(sub.price)}
-                                    {getBillingCycleLabel(
-                                      language,
-                                      sub.cycle ?? 'monthly',
-                                      true,
-                                    )}
-                                  </span>
-                                )}
+                            ) : (
+                              <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
+                                {t('freeLabel')}
                               </span>
                             )}
+                            <ChevronDown
+                              className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
+                                isExpanded ? 'rotate-180 text-[#111113] dark:text-[#FAFAFA]' : ''
+                              }`}
+                            />
                           </div>
+                        </button>
 
-                          {/* Dual-Link Cross-Card Interactive Chip */}
-                          {isBankActive && linkKind === 'billing' && originIdentity && (
-                            <div className="mt-2.5">
-                              <button
-                                type="button"
-                                data-testid={`origin-jump-${binding.id}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleJumpToIdentity(originIdentity.id);
-                                }}
-                                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/[0.045] py-0.5 pl-1 pr-2.5 text-[11px] font-medium text-[#111113] ring-1 ring-inset ring-black/[0.07] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:ring-white/[0.1] dark:hover:bg-white/[0.13]"
-                              >
-                                <IdentityLogoBadge identity={originIdentity} size="micro" />
-                                <span className="shrink-0 opacity-70">
-                                  {t('accountOriginPrefix')}:
-                                </span>
-                                <span className="truncate font-semibold">
-                                  {originIdentity.label}
-                                </span>
-                                <span className="hidden sm:inline truncate font-mono text-[10px] opacity-65">
-                                  ·{' '}
-                                  {formatIdentityIdentifier(
-                                    originIdentity.identifier,
-                                    originIdentity.type,
-                                    privacyMode,
-                                  )}
-                                </span>
-                                <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60" />
-                              </button>
-                            </div>
-                          )}
-
-                          {!isBankActive && billingBankCard && (
-                            <div className="mt-2.5">
-                              <button
-                                type="button"
-                                data-testid={`billing-jump-${binding.id}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleJumpToIdentity(billingBankCard.id);
-                                }}
-                                className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-amber-500/[0.09] py-0.5 pl-1 pr-2.5 text-[11px] font-medium text-amber-900 ring-1 ring-inset ring-amber-500/25 transition-colors hover:bg-amber-500/[0.16] dark:bg-amber-400/[0.11] dark:text-amber-200 dark:ring-amber-400/25 dark:hover:bg-amber-400/[0.18]"
-                              >
-                                <ServiceBadge
-                                  serviceId={
-                                    billingBankCard.bankId ||
-                                    billingBankCard.provider ||
-                                    'custom:bank'
-                                  }
-                                  serviceName={
-                                    billingBankCard.bankName || billingBankCard.label
-                                  }
-                                  serviceDomain={
-                                    getBankLogoDomain(
-                                      billingBankCard.bankId ||
-                                        billingBankCard.provider,
-                                    ) ?? billingBankPreset?.domain
-                                  }
-                                  size="xxs"
-                                />
-                                <span className="shrink-0 opacity-80">
-                                  {t('billingChipPrefix')}:
-                                </span>
-                                <span className="truncate font-semibold">
-                                  {billingBankCard.bankName || billingBankCard.label}
-                                </span>
-                                <span className="shrink-0 font-mono text-[10.5px] opacity-80">
-                                  {formatIdentityIdentifier(
-                                    billingBankCard.identifier,
-                                    'bank',
-                                    privacyMode,
-                                    {
-                                      last4: billingBankCard.cardLast4,
-                                      compact: true,
-                                    },
-                                  )}
-                                </span>
-                                <ArrowUpRight className="h-3 w-3 shrink-0 opacity-70" />
-                              </button>
-                            </div>
-                          )}
-
-                          {/* Multi-Account Handle (Auto-masked in Privacy Mode) */}
-                          {maskedAccount && (
-                            <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
-                              <User className="h-3.5 w-3.5 shrink-0 opacity-60" />
-                              <span className="opacity-80">{t('accountLabel')}:</span>
-                              <span
-                                data-testid="binding-account-name"
-                                className={`truncate font-mono font-medium ${
-                                  privacyMode
-                                    ? 'rounded-md bg-black/[0.06] px-1.5 py-0.5 text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA] privacy-masked-text'
-                                    : 'text-[#111113] dark:text-[#FAFAFA]'
-                                }`}
-                              >
-                                <ScrambleText
-                                  text={maskedAccount}
-                                  triggerKey={privacyMode}
-                                />
-                              </span>
-                            </div>
-                          )}
-
-                          {binding.note && (
-                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
-                              {binding.note}
-                            </p>
-                          )}
-                        </div>
-
-                        {renewalInfo && renewalTone && (
-                          <>
-                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-2 text-[11px] font-medium dark:border-white/[0.06]">
-                              <span className={`font-semibold ${renewalTone.text}`}>
-                                {formatRenewalRelative(renewalInfo, language)}
-                              </span>
-                              <span className="font-mono text-[10.5px] text-[#71717A] dark:text-[#8E8E98]">
-                                {language === 'zh'
-                                  ? `每月 ${renewalInfo.renewalDay} 日`
-                                  : `Day ${renewalInfo.renewalDay}`}
-                              </span>
-                            </div>
-
-                            {/* Whisper-thin 2px billing cycle progress rail along bottom edge */}
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-black/[0.05] dark:bg-white/[0.06]"
+                        {/* Smooth Expandable In-Place Micro-Drawer */}
+                        <AnimatePresence initial={false}>
+                          {isExpanded && (
+                            <motion.div
+                              key={`drawer-${binding.id}`}
+                              data-testid={`binding-drawer-${binding.id}`}
+                              initial={
+                                prefersReducedMotion
+                                  ? false
+                                  : { height: 0, opacity: 0 }
+                              }
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={
+                                prefersReducedMotion
+                                  ? { opacity: 0 }
+                                  : { height: 0, opacity: 0 }
+                              }
+                              transition={
+                                prefersReducedMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.19, ease: [0.22, 1, 0.36, 1] }
+                              }
+                              className="overflow-hidden border-t border-black/[0.05] bg-black/[0.018] dark:border-white/[0.06] dark:bg-white/[0.025]"
                             >
-                              <div
-                                className={`h-full transition-[width] duration-300 ${renewalTone.bar}`}
-                                style={{
-                                  width: `${Math.max(
-                                    4,
-                                    Math.round(renewalInfo.cycleProgress * 100),
-                                  )}%`,
-                                }}
-                              />
-                            </div>
-                          </>
-                        )}
-                      </motion.article>
+                              <div className="space-y-3 px-4 py-3.5 pl-4 sm:pl-[62px]">
+                                {/* 1. Clickable Dual-Link Path (Origin Identity -> Auth -> Billing Card) */}
+                                <div className="space-y-1.5">
+                                  <span className="block text-xs font-medium text-[#71717A] dark:text-[#8E8E98]">
+                                    {t('dualLinkPathLabel')}
+                                  </span>
+                                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                    {originIdentity && (
+                                      <button
+                                        type="button"
+                                        data-testid={`origin-jump-${binding.id}`}
+                                        disabled={originIdentity.id === activeIdentity.id}
+                                        onClick={() => selectCard(originIdentity.id)}
+                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-medium transition-colors ${
+                                          originIdentity.id === activeIdentity.id
+                                            ? 'border-black/[0.08] bg-white/80 text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#FAFAFA]'
+                                            : 'border-black/[0.1] bg-white text-[#111113] hover:border-black/25 dark:border-white/[0.12] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:border-white/28'
+                                        }`}
+                                      >
+                                        <IdentityLogoBadge identity={originIdentity} size="micro" />
+                                        <span className="max-w-[140px] truncate">
+                                          {originIdentity.label}
+                                        </span>
+                                        {originIdentity.id !== activeIdentity.id && (
+                                          <ArrowUpRight className="h-3 w-3 opacity-65" />
+                                        )}
+                                      </button>
+                                    )}
+
+                                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" />
+
+                                    <span className="rounded-lg border border-black/[0.07] bg-black/[0.03] px-2 py-1 font-medium text-[#52525B] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#A1A1AA]">
+                                      {getAuthMethodLabel(language, binding.authMethod)}
+                                    </span>
+
+                                    {billingBankCard && (
+                                      <>
+                                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" />
+                                        <button
+                                          type="button"
+                                          data-testid={`billing-jump-${binding.id}`}
+                                          disabled={billingBankCard.id === activeIdentity.id}
+                                          onClick={() => selectCard(billingBankCard.id)}
+                                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-medium transition-colors ${
+                                            billingBankCard.id === activeIdentity.id
+                                              ? 'border-black/[0.08] bg-white/80 text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#FAFAFA]'
+                                              : 'border-amber-500/30 bg-amber-500/[0.07] text-amber-900 hover:bg-amber-500/[0.14] dark:border-amber-400/30 dark:bg-amber-400/[0.1] dark:text-amber-200 dark:hover:bg-amber-400/[0.18]'
+                                          }`}
+                                        >
+                                          <IdentityLogoBadge identity={billingBankCard} size="micro" />
+                                          <span className="max-w-[140px] truncate">
+                                            {billingBankCard.bankName || billingBankCard.label}
+                                          </span>
+                                          <span className="font-mono text-xs opacity-75">
+                                            {formatIdentityIdentifier(
+                                              billingBankCard.identifier,
+                                              'bank',
+                                              privacyMode,
+                                              { last4: billingBankCard.cardLast4, compact: true },
+                                            )}
+                                          </span>
+                                          {billingBankCard.id !== activeIdentity.id && (
+                                            <ArrowUpRight className="h-3 w-3 opacity-65" />
+                                          )}
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* 2. Monthly Renewal Cycle Progress Bar */}
+                                {renewalInfo && renewalTone && (
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between gap-2 text-xs">
+                                      <span className="text-[#71717A] dark:text-[#8E8E98]">
+                                        {t('renewalProgressLabel')}
+                                      </span>
+                                      <span className={`font-medium ${renewalTone.text}`}>
+                                        {formatRenewalRelative(renewalInfo, language)} ·{' '}
+                                        {language === 'zh'
+                                          ? `每月 ${renewalInfo.renewalDay} 日`
+                                          : `Day ${renewalInfo.renewalDay}`}
+                                      </span>
+                                    </div>
+                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/[0.08]">
+                                      <div
+                                        className={`h-full rounded-full transition-[width] duration-300 ${renewalTone.bar}`}
+                                        style={{
+                                          width: `${Math.max(
+                                            6,
+                                            Math.round(renewalInfo.cycleProgress * 100),
+                                          )}%`,
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* 3. Account Handle & Note */}
+                                {(maskedAccount || binding.note) && (
+                                  <div className="space-y-1 text-xs">
+                                    {maskedAccount && (
+                                      <div className="flex items-center gap-1.5 text-[#52525B] dark:text-[#A1A1AA]">
+                                        <User className="h-3.5 w-3.5 shrink-0 opacity-65" />
+                                        <span>{t('accountLabel')}:</span>
+                                        <span
+                                          data-testid="binding-account-name"
+                                          className={`truncate font-mono font-medium text-[#111113] dark:text-[#FAFAFA] ${
+                                            privacyMode ? 'privacy-masked-text' : ''
+                                          }`}
+                                        >
+                                          <ScrambleText
+                                            text={maskedAccount}
+                                            triggerKey={privacyMode}
+                                          />
+                                        </span>
+                                      </div>
+                                    )}
+                                    {binding.note && (
+                                      <p className="leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
+                                        {binding.note}
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* 4. Quiet Inline Actions */}
+                                <div className="flex flex-wrap items-center gap-2 border-t border-black/[0.05] pt-2.5 dark:border-white/[0.06]">
+                                  {!privacyMode && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void handleCopyBinding(
+                                          binding,
+                                          originIdentity?.identifier ??
+                                            activeIdentity.identifier,
+                                        )
+                                      }
+                                      className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/18 hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/20 dark:hover:text-[#FAFAFA]"
+                                    >
+                                      {isCopied ? (
+                                        <>
+                                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                          <span className="text-emerald-600 dark:text-emerald-400">
+                                            {t('copied')}
+                                          </span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="h-3.5 w-3.5" />
+                                          <span>{t('copyAccount')}</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => onEditBinding(binding)}
+                                    className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/18 hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/20 dark:hover:text-[#FAFAFA]"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    <span>{t('editBinding')}</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteBinding(binding.id)}
+                                    className="ml-auto inline-flex h-7.5 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#71717A] transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-[#8E8E98] dark:hover:bg-red-500/15 dark:hover:text-red-400"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <span>{t('deleteBinding')}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     );
                   })}
                 </div>
               )}
+
+              {/* Bottom Quiet Total Subscriptions Summary (Mobile Only — keeps iPhone above-the-fold focused on App rows) */}
+              {!isDesktop && globalSpendSummaryButton && (
+                <div className="pt-1">{globalSpendSummaryButton}</div>
+              )}
             </motion.section>
-          )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

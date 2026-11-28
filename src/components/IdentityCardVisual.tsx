@@ -30,7 +30,7 @@ import { SimCardArtwork } from './SimCardArtwork';
 
 export interface IdentityCardVisualProps {
   identity: IdentityCard;
-  boundCount: number;
+  boundCount?: number;
   previewBindings?: AppBinding[];
   subscriptionTotals?: CurrencySubtotal[];
   privacyMode: boolean;
@@ -48,29 +48,6 @@ const SURFACE_GRADIENTS: Record<CardTheme, string> = {
   silver: 'linear-gradient(142deg, #FFFFFF 0%, #ECEEF2 52%, #D4D7DF 100%)',
   amber: 'linear-gradient(142deg, #5C431C 0%, #3A2910 54%, #1D1306 100%)',
 };
-
-function formatMonthlySummary(
-  totals: CurrencySubtotal[] | undefined,
-  lang: 'zh' | 'en',
-): string | null {
-  if (!totals || totals.length === 0) return null;
-  const parts = totals
-    .filter((item) => item.monthlyTotal > 0 || item.lifetimeTotal > 0)
-    .slice(0, 2)
-    .map((item) => {
-      if (item.monthlyTotal > 0) {
-        const amt = Number.isInteger(item.monthlyTotal)
-          ? item.monthlyTotal.toString()
-          : item.monthlyTotal.toFixed(2);
-        return `${item.currency} ${amt}${lang === 'zh' ? '/月' : '/mo'}`;
-      }
-      return `${item.currency} ${item.lifetimeTotal}`;
-    });
-  if (parts.length === 0) return null;
-  return totals.length > 2
-    ? `${parts.join(' · ')} +${totals.length - 2}`
-    : parts.join(' · ');
-}
 
 /**
  * Real Official Mail Provider Mark using local 128x128 App Store icons first,
@@ -188,7 +165,7 @@ function SimGoldChip({ compact }: { compact?: boolean }) {
     <svg
       viewBox="0 0 64 48"
       fill="none"
-      className={compact ? 'h-8 w-11 shrink-0' : 'h-[42px] w-[55px] shrink-0'}
+      className={compact ? 'h-8 w-11 shrink-0' : 'h-[40px] w-[52px] shrink-0'}
       aria-hidden="true"
     >
       <defs>
@@ -352,7 +329,7 @@ function CardNetworkLogo({
   if (resolved === 'mastercard') {
     return (
       <span className="inline-flex flex-col items-center leading-none shrink-0">
-        <svg viewBox="0 0 36 22" fill="none" className="h-[19px] w-[31px]" aria-hidden="true">
+        <svg viewBox="0 0 36 22" fill="none" className="h-[20px] w-[32px]" aria-hidden="true">
           <circle cx="13" cy="11" r="8.5" fill="#EB001B" fillOpacity="0.96" />
           <circle cx="23" cy="11" r="8.5" fill="#F79E1B" fillOpacity="0.96" />
           <path
@@ -360,12 +337,6 @@ function CardNetworkLogo({
             fill="#FF5F00"
           />
         </svg>
-        <span
-          className="mt-[1px] text-[6px] font-semibold tracking-[0.04em] lowercase opacity-85"
-          style={{ color: ink }}
-        >
-          mastercard
-        </span>
       </span>
     );
   }
@@ -401,7 +372,7 @@ function CardNetworkLogo({
     }
     return (
       <span
-        className={`rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-wider ring-1 ring-inset ${
+        className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider ring-1 ring-inset ${
           isLight ? 'ring-black/25 text-[#111113]' : 'ring-white/30 text-white'
         }`}
       >
@@ -412,15 +383,12 @@ function CardNetworkLogo({
 
   if (resolved === 'unionpay') {
     return (
-      <span className="inline-flex h-[19px] items-center overflow-hidden rounded-[4px] bg-[#007B84] ring-1 ring-inset ring-white/25 shadow-2xs">
-        <span className="flex h-full items-center bg-[#D91F26] px-1 text-[7.5px] font-bold italic text-white">
+      <span className="inline-flex h-5 items-center overflow-hidden rounded-[4px] bg-[#007B84] ring-1 ring-inset ring-white/25 shadow-2xs">
+        <span className="flex h-full items-center bg-[#D91F26] px-1 text-xs font-bold italic text-white">
           Union
         </span>
-        <span className="flex h-full items-center bg-[#00447C] px-1 text-[7.5px] font-bold italic text-white">
+        <span className="flex h-full items-center bg-[#00447C] px-1 text-xs font-bold italic text-white">
           Pay
-        </span>
-        <span className="flex h-full items-center bg-[#007B84] px-0.5 text-[7px] font-bold text-white">
-          银联
         </span>
       </span>
     );
@@ -428,7 +396,7 @@ function CardNetworkLogo({
 
   if (resolved === 'mydebit') {
     return (
-      <span className="inline-flex h-[19px] items-center gap-0.5 rounded-[4px] bg-white/95 px-1.5 font-sans text-[8.5px] font-extrabold tracking-tight text-[#00338D] ring-1 ring-inset ring-black/15 shadow-2xs">
+      <span className="inline-flex h-5 items-center gap-0.5 rounded-[4px] bg-white/95 px-1.5 font-sans text-xs font-extrabold tracking-tight text-[#00338D] ring-1 ring-inset ring-black/15 shadow-2xs">
         <span>My</span>
         <span className="text-[#E31837]">Debit</span>
       </span>
@@ -437,7 +405,7 @@ function CardNetworkLogo({
 
   return (
     <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-tight ring-1 ring-inset ${
+      className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-xs font-bold tracking-tight ring-1 ring-inset ${
         isLight
           ? 'bg-black/[0.08] text-[#111113] ring-black/15'
           : 'bg-white/[0.14] text-white ring-white/22'
@@ -460,54 +428,8 @@ function Signal5GBars({ isLight }: { isLight: boolean }) {
   );
 }
 
-/**
- * Overlapping Apple-style mini iOS Squircle App Icon Dock on the card face
- */
-function CardMiniAppDock({
-  bindings,
-  isLight,
-}: {
-  bindings: AppBinding[];
-  isLight: boolean;
-}) {
-  const visible = bindings.slice(0, 5);
-  const extra = bindings.length - visible.length;
-  const ringClass = isLight
-    ? 'ring-[1.5px] ring-[#E8EAEE]'
-    : 'ring-[1.5px] ring-black/55';
-
-  return (
-    <div className="flex items-center -space-x-1.5">
-      {visible.map((b) => (
-        <ServiceBadge
-          key={b.id}
-          serviceId={b.serviceId}
-          serviceName={b.serviceName}
-          serviceDomain={b.serviceDomain}
-          size="xxs"
-          className={ringClass}
-        />
-      ))}
-      {extra > 0 && (
-        <span
-          className={`inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-[26%] px-1 font-mono text-[9.5px] font-bold ${ringClass} ${
-            isLight
-              ? 'bg-black/10 text-[#111113]'
-              : 'bg-white/16 text-white backdrop-blur-xs'
-          }`}
-        >
-          +{extra}
-        </span>
-      )}
-    </div>
-  );
-}
-
 export function IdentityCardVisual({
   identity,
-  boundCount,
-  previewBindings,
-  subscriptionTotals,
   privacyMode,
   isActive = false,
   compact = false,
@@ -544,10 +466,9 @@ export function IdentityCardVisual({
     privacyMode,
     { last4: identity.cardLast4 },
   );
-  const spendSummary = formatMonthlySummary(subscriptionTotals, language);
 
   const canTilt = () => {
-    if (compact || typeof window === 'undefined') return false;
+    if (compact || !isActive || typeof window === 'undefined') return false;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
     if (window.matchMedia?.('(pointer: coarse)').matches) return false;
     return true;
@@ -559,8 +480,8 @@ export function IdentityCardVisual({
     if (rect.width === 0 || rect.height === 0) return;
     const nx = (e.clientX - rect.left) / rect.width;
     const ny = (e.clientY - rect.top) / rect.height;
-    const rx = (0.5 - ny) * 11;
-    const ry = (nx - 0.5) * 11;
+    const rx = (0.5 - ny) * 10;
+    const ry = (nx - 0.5) * 10;
     setTilt({
       rx,
       ry,
@@ -586,17 +507,9 @@ export function IdentityCardVisual({
   };
 
   const primaryText = isLight ? 'text-[#111113]' : 'text-[#FAFAFA]';
-  const secondaryText = isLight ? 'text-[#52525B]' : 'text-white/70';
-  const chipBg = isLight
-    ? 'bg-black/[0.06] text-[#111113] ring-black/10'
-    : 'bg-white/[0.11] text-white/95 ring-white/14';
-  const spendBg = isLight
-    ? 'bg-emerald-600/12 text-emerald-900 ring-emerald-700/20'
-    : 'bg-emerald-400/14 text-emerald-200 ring-emerald-300/22';
+  const secondaryText = isLight ? 'text-[#52525B]' : 'text-white/75';
 
-  const hasMiniDock = Boolean(previewBindings && previewBindings.length > 0 && !compact);
-
-  // ======================== 1:1 PHYSICAL AUTHENTIC BANK CARD ========================
+  // ======================== 1:1 PURE PHYSICAL BANK CARD ========================
   if (identity.type === 'bank') {
     const bankPreset = getBankPresetById(identity.bankId || identity.provider);
     const wantsAuthentic = identity.useAuthenticSkin !== false;
@@ -620,54 +533,30 @@ export function IdentityCardVisual({
     const cardMutedInk = bankSkin
       ? bankSkin.mutedInkColor
       : cardIsLight
-        ? 'rgba(17,17,19,0.62)'
-        : 'rgba(255,255,255,0.7)';
+        ? 'rgba(17,17,19,0.65)'
+        : 'rgba(255,255,255,0.72)';
     const warmChip = bankSkin
       ? bankSkin.chipTone === 'gold'
       : identity.cardTheme === 'amber' || identity.cardTheme === 'emerald';
 
     const kindBadge = (identity.cardKind || 'debit').toUpperCase();
-    const showEdition =
-      Boolean(bankSkin?.editionLabel) &&
-      bankDisplayName.length <= 16 &&
-      !bankDisplayName.toUpperCase().includes(bankSkin!.editionLabel!.toUpperCase());
-
     const expiryText = identity.cardExpiry
       ? privacyMode
         ? '••/••'
         : identity.cardExpiry
       : null;
 
-    // Razor-sharp contrast pills for vivid authentic bank surfaces (e.g. Yellow Maybank, Lime Wise, Crimson CIMB)
-    const bankChipClass = bankSkin
-      ? cardIsLight
-        ? 'bg-black/[0.11] text-[#111113] ring-black/16'
-        : 'bg-black/32 text-white ring-white/20 backdrop-blur-xs'
-      : chipBg;
-    const bankSpendClass = bankSkin
-      ? cardIsLight
-        ? 'bg-[#111113]/88 text-white ring-black/20 shadow-2xs'
-        : 'bg-black/44 text-white ring-white/22 backdrop-blur-sm shadow-2xs'
-      : spendBg;
-
     const hasNotch = Boolean(bankSkin?.hasRightNotch);
     const hasEdgeCore = Boolean(bankSkin?.edgeCoreGradient);
     const useRealCardPhoto = Boolean(bankSkin?.cardImageUrl && !photoFailed);
-    const shortCardLast4 = identity.cardLast4
-      ? privacyMode
-        ? '•••• ••••'
-        : `•••• ${identity.cardLast4}`
-      : privacyMode
-        ? '•••• ••••'
-        : identity.identifier;
 
-    const cardHeightClass = compact
+    const cardSizeClass = compact
       ? 'w-full min-h-[164px] rounded-[18px] p-4'
-      : 'w-[306px] sm:w-[324px] h-[204px] rounded-[22px] p-4.5';
+      : 'w-full h-[168px] sm:h-[208px] rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4.5';
 
+    // Pure Apple Wallet Physical Card Face — ZERO App stickers, ZERO black price pills, ZERO occlusion!
     const cardFaceContent = useRealCardPhoto ? (
       <>
-        {/* 1:1 Authentic Official Physical Bank Card Artwork (Apple Wallet Full-Bleed) */}
         <img
           src={bankSkin!.cardImageUrl}
           alt={bankDisplayName}
@@ -677,12 +566,12 @@ export function IdentityCardVisual({
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         />
 
-        {/* Specular physical card rim + 3D holographic pointer glare */}
+        {/* Specular physical card top rim + 3D holographic pointer glare */}
         <span
           className="pointer-events-none absolute inset-x-0 top-0 h-px"
           style={{
             background:
-              'linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent)',
+              'linear-gradient(90deg, transparent, rgba(255,255,255,0.68), transparent)',
           }}
         />
         <div
@@ -700,16 +589,7 @@ export function IdentityCardVisual({
           />
         )}
 
-        {/* Subtle bottom gradient feather so floating personal badges stay razor-sharp on any real card */}
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
-          style={{
-            background:
-              'linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.34) 55%, transparent 100%)',
-          }}
-        />
-
-        {/* Top-right hover-only drag handle (leaves the real card artwork 100% pure & unobstructed!) */}
+        {/* Hover-only drag handle in top-right corner — leaves 100% of physical artwork pure */}
         <div className="relative z-10 flex items-center justify-end">
           {dragHandleProps && (
             <button
@@ -718,55 +598,11 @@ export function IdentityCardVisual({
               title={t('dragToReorder')}
               onClick={(e) => e.stopPropagation()}
               {...dragHandleProps}
-              className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg bg-black/45 text-white/90 ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-all duration-200 hover:bg-black/65 active:cursor-grabbing opacity-65 sm:opacity-0 sm:group-hover/card:opacity-100 focus-visible:opacity-100 ${dragHandleProps.className ?? ''}`}
+              className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg bg-black/45 text-white/90 ring-1 ring-inset ring-white/20 backdrop-blur-sm transition-all duration-200 hover:bg-black/65 active:cursor-grabbing opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 ${dragHandleProps.className ?? ''}`}
             >
               <GripVertical className="h-4 w-4" />
             </button>
           )}
-        </div>
-
-        {/* Bottom Apple Liquid Glass Micro-Overlay: Zero-overlap layout on Desktop & iPhone 17 Pro Max */}
-        <div className="relative z-10 mt-auto flex flex-col gap-1.5">
-          {hasMiniDock && (
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`inline-flex shrink-0 items-center rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white ring-1 ring-inset ring-white/20 backdrop-blur-md shadow-2xs ${
-                  privacyMode ? 'privacy-masked-text' : ''
-                }`}
-              >
-                <ScrambleText text={shortCardLast4} triggerKey={privacyMode} />
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-1.5">
-              {hasMiniDock ? (
-                <CardMiniAppDock bindings={previewBindings!} isLight={false} />
-              ) : (
-                <span
-                  className={`inline-flex shrink-0 items-center rounded-full bg-black/62 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white ring-1 ring-inset ring-white/20 backdrop-blur-md shadow-2xs ${
-                    privacyMode ? 'privacy-masked-text' : ''
-                  }`}
-                >
-                  <ScrambleText text={shortCardLast4} triggerKey={privacyMode} />
-                </span>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1.5">
-              {spendSummary ? (
-                <span className="inline-flex max-w-[184px] items-center gap-1 truncate rounded-full bg-black/70 px-2 py-0.5 font-mono text-[10px] font-semibold text-white ring-1 ring-inset ring-white/22 backdrop-blur-md shadow-2xs">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                  <span className="truncate">{spendSummary}</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full bg-black/58 px-2 py-0.5 text-[10px] font-semibold text-white/95 ring-1 ring-inset ring-white/18 backdrop-blur-md shadow-2xs">
-                  {t('bankBoundSubsCount', { count: boundCount })}
-                </span>
-              )}
-            </div>
-          </div>
         </div>
       </>
     ) : (
@@ -829,7 +665,7 @@ export function IdentityCardVisual({
           />
         )}
 
-        {/* Top Row: Real Official Bank Logo + Bank Name + DEBIT/CREDIT + Edition + NFC + Drag Grip */}
+        {/* Top Row: Official Bank Logo + Bank Name + DEBIT/CREDIT + NFC + Drag Grip */}
         <div className="relative z-10 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <ServiceBadge
@@ -849,37 +685,13 @@ export function IdentityCardVisual({
                 >
                   {bankDisplayName}
                 </span>
-                {showEdition && (
-                  <span
-                    className={`shrink-0 rounded px-1.5 py-[1px] font-mono text-[8px] font-bold tracking-[0.12em] uppercase ring-1 ring-inset ${
-                      cardIsLight
-                        ? 'bg-black/[0.1] ring-black/16'
-                        : 'bg-white/[0.16] ring-white/22 backdrop-blur-2xs'
-                    }`}
-                    style={{ color: cardInk }}
-                  >
-                    {bankSkin?.editionLabel}
-                  </span>
-                )}
                 <span
-                  className={`shrink-0 rounded px-1.5 py-[1px] font-mono text-[8px] font-bold tracking-[0.12em] uppercase ring-1 ring-inset ${
-                    cardIsLight
-                      ? 'bg-black/[0.08] ring-black/14'
-                      : 'bg-black/24 ring-white/18 backdrop-blur-2xs'
-                  }`}
+                  className="shrink-0 font-mono text-xs font-semibold tracking-wider uppercase opacity-75"
                   style={{ color: cardInk }}
                 >
                   {kindBadge}
                 </span>
               </div>
-              {identity.label && identity.label !== bankDisplayName && (
-                <p
-                  className="truncate text-[10.5px] font-medium"
-                  style={{ color: cardMutedInk }}
-                >
-                  {identity.label}
-                </p>
-              )}
             </div>
           </div>
 
@@ -892,10 +704,8 @@ export function IdentityCardVisual({
                 title={t('dragToReorder')}
                 onClick={(e) => e.stopPropagation()}
                 {...dragHandleProps}
-                className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg transition-all duration-200 active:cursor-grabbing opacity-55 sm:opacity-0 sm:group-hover/card:opacity-100 focus-visible:opacity-100 ${
-                  cardIsLight
-                    ? 'hover:bg-black/10'
-                    : 'hover:bg-white/15'
+                className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg transition-all duration-200 active:cursor-grabbing opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 ${
+                  cardIsLight ? 'hover:bg-black/10' : 'hover:bg-white/15'
                 } ${dragHandleProps.className ?? ''}`}
                 style={{ color: cardMutedInk }}
               >
@@ -912,13 +722,7 @@ export function IdentityCardVisual({
             {expiryText && (
               <div className={`text-right ${hasNotch ? 'pr-3' : ''}`}>
                 <span
-                  className="block font-mono text-[7.5px] font-bold tracking-[0.16em] uppercase"
-                  style={{ color: cardMutedInk }}
-                >
-                  VALID THRU
-                </span>
-                <span
-                  className={`font-mono text-[11px] font-bold tracking-wider ${
+                  className={`font-mono text-xs font-semibold tracking-wider ${
                     cardIsLight ? 'card-emboss-light' : 'card-emboss-dark'
                   }`}
                   style={{ color: cardInk }}
@@ -941,41 +745,24 @@ export function IdentityCardVisual({
           </p>
         </div>
 
-        {/* Bottom Row: Auto-Debit Mini App Icon Dock + High-Contrast Monthly Pill + Authentic Network Mark */}
+        {/* Pure Physical Footer: Clean Card Label on Left + Network Mark on Right */}
         <div className="relative z-10 flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            {hasMiniDock ? (
-              <CardMiniAppDock bindings={previewBindings!} isLight={cardIsLight} />
-            ) : (
-              <span
-                className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset ${bankChipClass}`}
-              >
-                {t('bankBoundSubsCount', { count: boundCount })}
-              </span>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {spendSummary && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ring-1 ring-inset ${bankSpendClass}`}
-              >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                <span>{spendSummary}</span>
-              </span>
-            )}
-            <CardNetworkLogo
-              network={identity.cardNetwork}
-              isLight={cardIsLight}
-              inkColor={cardInk}
-              visaInkColor={bankSkin?.visaInkColor}
-            />
-          </div>
+          <span
+            className="truncate text-xs font-medium"
+            style={{ color: cardMutedInk }}
+          >
+            {identity.label || bankDisplayName}
+          </span>
+          <CardNetworkLogo
+            network={identity.cardNetwork}
+            isLight={cardIsLight}
+            inkColor={cardInk}
+            visaInkColor={bankSkin?.visaInkColor}
+          />
         </div>
       </>
     );
 
-    // Special Physical Wrapper for Wise Right-Edge Accessibility Notch or GXBank Colored PVC Core Edge
     if (hasNotch || hasEdgeCore) {
       return (
         <div
@@ -986,16 +773,14 @@ export function IdentityCardVisual({
           data-active={isActive ? 'true' : 'false'}
           data-card-type="bank"
           data-authentic-skin={bankSkin?.bankId ?? 'custom'}
-          className={`group/card sim-card-drop relative select-none ${
-            compact ? 'w-full' : 'w-[306px] sm:w-[324px]'
-          } ${className}`}
+          className={`group/card sim-card-drop relative w-full select-none ${className}`}
         >
           <div
             className={`${
               hasEdgeCore
                 ? compact
                   ? 'rounded-[19px] p-[1.5px]'
-                  : 'rounded-[23px] p-[1.5px]'
+                  : 'rounded-[21px] sm:rounded-[23px] p-[1.5px]'
                 : ''
             }`}
             style={hasEdgeCore ? { background: bankSkin!.edgeCoreGradient } : undefined}
@@ -1021,8 +806,8 @@ export function IdentityCardVisual({
                     ? 'min-h-[161px] w-full rounded-[17.5px] p-4'
                     : 'min-h-[164px] w-full rounded-[18px] p-4'
                   : hasEdgeCore
-                    ? 'h-[201px] w-full rounded-[21.5px] p-4.5'
-                    : 'h-[204px] w-full rounded-[22px] p-4.5'
+                    ? 'h-[165px] sm:h-[205px] w-full rounded-[19.5px] sm:rounded-[21.5px] p-3.5 sm:p-4.5'
+                    : 'h-[168px] sm:h-[208px] w-full rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4.5'
               } ${
                 hasNotch
                   ? compact
@@ -1073,7 +858,7 @@ export function IdentityCardVisual({
               }
             : undefined
         }
-        className={`group/card wallet-card-surface relative flex flex-col justify-between overflow-hidden text-left select-none ${cardHeightClass} ${
+        className={`group/card wallet-card-surface relative flex flex-col justify-between overflow-hidden text-left select-none ${cardSizeClass} ${
           isActive
             ? cardIsLight
               ? 'ring-1 ring-inset ring-black/24'
@@ -1088,7 +873,7 @@ export function IdentityCardVisual({
     );
   }
 
-  // ======================== 1:1 AUTHENTIC PHONE NANO-SIM CARD ========================
+  // ======================== 1:1 PURE PHYSICAL PHONE 5G NANO-SIM CARD ========================
   if (identity.type === 'phone') {
     const wantsAuthentic = identity.useAuthenticSkin !== false;
     const simSkin = wantsAuthentic
@@ -1099,12 +884,6 @@ export function IdentityCardVisual({
     const simBg = simSkin ? simSkin.background : surfaceGradient;
     const simPrimaryText = simIsLight ? 'text-[#111113]' : 'text-[#FAFAFA]';
     const simSecondaryText = simIsLight ? 'text-[#52525B]' : 'text-white/80';
-    const simChipBg = simSkin
-      ? 'bg-black/38 text-white ring-white/24 backdrop-blur-xs shadow-2xs'
-      : chipBg;
-    const simSpendBg = simSkin
-      ? 'bg-black/48 text-white ring-white/26 backdrop-blur-sm shadow-2xs'
-      : spendBg;
 
     const carrierText = (
       identity.simCarrier ||
@@ -1135,15 +914,13 @@ export function IdentityCardVisual({
         data-active={isActive ? 'true' : 'false'}
         data-card-type="phone"
         data-authentic-skin={simSkin?.carrierId ?? 'custom'}
-        className={`group/card sim-card-drop relative select-none ${
-          compact ? 'w-full' : 'w-[306px] sm:w-[324px]'
-        } ${className}`}
+        className={`group/card sim-card-drop relative w-full select-none ${className}`}
       >
         <div
           className={`p-[1.5px] ${
             compact
               ? 'sim-card-chamfer-compact rounded-tl-[19px] rounded-bl-[19px] rounded-br-[19px]'
-              : 'sim-card-chamfer rounded-tl-[23px] rounded-bl-[23px] rounded-br-[23px]'
+              : 'sim-card-chamfer rounded-tl-[21px] rounded-bl-[21px] rounded-br-[21px] sm:rounded-tl-[23px] sm:rounded-bl-[23px] sm:rounded-br-[23px]'
           }`}
           style={{ background: simRimBg }}
         >
@@ -1164,7 +941,7 @@ export function IdentityCardVisual({
             className={`relative flex flex-col justify-between overflow-hidden text-left ${
               compact
                 ? 'sim-card-chamfer-compact-inner min-h-[156px] rounded-tl-[18px] rounded-bl-[18px] rounded-br-[18px] p-4'
-                : 'sim-card-chamfer-inner h-[201px] rounded-tl-[22px] rounded-bl-[22px] rounded-br-[22px] p-4.5'
+                : 'sim-card-chamfer-inner h-[165px] sm:h-[205px] rounded-tl-[20px] rounded-bl-[20px] rounded-br-[20px] sm:rounded-tl-[22px] sm:rounded-bl-[22px] sm:rounded-br-[22px] p-3.5 sm:p-4.5'
             }`}
             style={{ background: simBg }}
           >
@@ -1209,24 +986,7 @@ export function IdentityCardVisual({
               />
             )}
 
-            {!simSkin && (
-              <svg
-                viewBox="0 0 120 40"
-                fill="none"
-                className="pointer-events-none absolute bottom-3 right-4 h-8 w-24 opacity-[0.11]"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12 16H96M36 28H96"
-                  stroke={simIsLight ? '#111113' : '#FFFFFF'}
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-                <circle cx="102" cy="16" r="2.1" fill={simIsLight ? '#111113' : '#FFFFFF'} />
-                <circle cx="102" cy="28" r="2.1" fill={simIsLight ? '#111113' : '#FFFFFF'} />
-              </svg>
-            )}
-
+            {/* Top Row: Carrier Real Official Logo + Carrier Silkscreen + 5G Bars */}
             <div className="relative z-10 flex items-center justify-between gap-2 pr-7">
               <div className="flex min-w-0 items-center gap-2">
                 {simLogoPath && (
@@ -1241,7 +1001,7 @@ export function IdentityCardVisual({
                   </span>
                 )}
                 <span
-                  className={`inline-flex min-w-0 items-center rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] uppercase ring-1 ring-inset ${
+                  className={`inline-flex min-w-0 items-center rounded-md px-2 py-0.5 font-mono text-xs font-bold tracking-[0.08em] uppercase ring-1 ring-inset ${
                     simIsLight
                       ? 'bg-black/[0.07] text-[#111113] ring-black/12'
                       : 'bg-black/25 text-white ring-white/22 backdrop-blur-2xs'
@@ -1260,7 +1020,7 @@ export function IdentityCardVisual({
                     title={t('dragToReorder')}
                     onClick={(e) => e.stopPropagation()}
                     {...dragHandleProps}
-                    className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg transition-all duration-200 active:cursor-grabbing opacity-55 sm:opacity-0 sm:group-hover/card:opacity-100 focus-visible:opacity-100 ${
+                    className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg transition-all duration-200 active:cursor-grabbing opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 ${
                       simIsLight
                         ? 'text-zinc-600 hover:bg-black/10'
                         : 'text-white/75 hover:bg-white/15 hover:text-white'
@@ -1272,13 +1032,14 @@ export function IdentityCardVisual({
               </div>
             </div>
 
-            <div className="relative z-10 my-auto flex items-center gap-3 py-1.5">
+            {/* Center: Gold Nano-SIM Contact Chip + Country Code + Number */}
+            <div className="relative z-10 my-auto flex items-center gap-3 py-1">
               <SimGoldChip compact={compact} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   {countryCode && (
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                      className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
                         simIsLight
                           ? 'bg-black/[0.08] text-zinc-700'
                           : 'bg-black/25 text-white/95'
@@ -1300,49 +1061,25 @@ export function IdentityCardVisual({
                 >
                   <ScrambleText text={formattedIdentifier} triggerKey={privacyMode} />
                 </p>
-                {simSkin && !compact && (
-                  <p
-                    className={`mt-1 truncate font-mono text-[9px] font-semibold tracking-[0.14em] uppercase ${
-                      simIsLight ? 'text-zinc-500' : 'text-white/62'
-                    }`}
-                  >
-                    ICCID {simSkin.iccidPrefix} · {simSkin.simSpecLabel}
-                  </p>
-                )}
               </div>
             </div>
 
+            {/* Pure Physical Hardware Silkscreen Footer — ZERO App stickers or price pills! */}
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                {hasMiniDock ? (
-                  <CardMiniAppDock bindings={previewBindings!} isLight={!simBottomDark} />
-                ) : (
-                  <span
-                    className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${simChipBg}`}
-                  >
-                    {t('appsBoundCount', { count: boundCount })}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                {spendSummary ? (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold ring-1 ring-inset ${simSpendBg}`}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    <span>{spendSummary}</span>
-                  </span>
-                ) : (
-                  <span
-                    className={`font-mono text-[9.5px] font-semibold tracking-[0.14em] uppercase ${
-                      simBottomDark ? 'text-white/85' : 'text-zinc-500'
-                    }`}
-                  >
-                    {simSkin ? simSkin.simSpecLabel : 'NANO-SIM'}
-                  </span>
-                )}
-              </div>
+              <span
+                className={`truncate font-mono text-xs font-medium tracking-[0.06em] uppercase ${
+                  simBottomDark ? 'text-white/75' : 'text-zinc-600'
+                }`}
+              >
+                {simSkin ? `ICCID ${simSkin.iccidPrefix}` : 'ISO-7816 USIM'}
+              </span>
+              <span
+                className={`shrink-0 font-mono text-xs font-semibold tracking-[0.1em] uppercase ${
+                  simBottomDark ? 'text-white/85' : 'text-zinc-600'
+                }`}
+              >
+                {simSkin ? simSkin.simSpecLabel : '5G NANO-SIM'}
+              </span>
             </div>
           </div>
         </div>
@@ -1350,7 +1087,12 @@ export function IdentityCardVisual({
     );
   }
 
-  // ======================== ANODIZED METALLIC EMAIL CARD ========================
+  // ======================== CNC ANODIZED BRUSHED METAL EMAIL CARD ========================
+  const emailDomainLabel =
+    identity.identifier.includes('@')
+      ? identity.identifier.split('@')[1]?.toUpperCase()
+      : identity.provider?.toUpperCase() || 'EMAIL';
+
   return (
     <div
       ref={cardRef}
@@ -1375,43 +1117,50 @@ export function IdentityCardVisual({
             }
           : undefined
       }
-      className={`group/card wallet-card-surface relative flex flex-col justify-between overflow-hidden text-left select-none ${
+      className={`group/card wallet-card-surface relative flex w-full flex-col justify-between overflow-hidden text-left select-none ${
         compact
-          ? 'w-full min-h-[158px] rounded-[18px] p-4'
-          : 'w-[306px] sm:w-[324px] h-[204px] rounded-[22px] p-4.5'
+          ? 'min-h-[158px] rounded-[18px] p-4'
+          : 'h-[168px] sm:h-[208px] rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4.5'
       } ${
         isActive
           ? isLight
-            ? 'ring-1 ring-inset ring-black/20'
-            : 'ring-1 ring-inset ring-white/25'
+            ? 'ring-1 ring-inset ring-black/22'
+            : 'ring-1 ring-inset ring-white/28'
           : isLight
             ? 'ring-1 ring-inset ring-black/10'
-            : 'ring-1 ring-inset ring-white/12'
+            : 'ring-1 ring-inset ring-white/14'
       } ${className}`}
     >
+      {/* CNC Machined Top Specular Edge */}
       <span
         className="pointer-events-none absolute inset-x-0 top-0 h-px"
         style={{
           background: isLight
-            ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.95), transparent)'
-            : 'linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent)',
+            ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.98), transparent)'
+            : 'linear-gradient(90deg, transparent, rgba(255,255,255,0.52), transparent)',
         }}
       />
 
-      <div className="card-micro-noise absolute inset-0" />
-      <div className="wallet-brushed-grain pointer-events-none absolute inset-0" />
+      {/* Anodized Brushed Aluminum + SVG Micro-Noise + Satin Sheen */}
       <div
         className={`pointer-events-none absolute inset-0 ${
-          isLight ? 'wallet-card-sheen-light' : 'wallet-card-sheen'
+          isLight ? 'email-anodized-brushed-light' : 'email-anodized-brushed'
+        }`}
+      />
+      <div className="card-micro-noise absolute inset-0" />
+      <div
+        className={`pointer-events-none absolute inset-0 ${
+          isLight ? 'wallet-card-sheen-light opacity-75' : 'wallet-card-sheen'
         }`}
       />
 
+      {/* 3D Pointer Specular Reflection */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: tilt.active ? 1 : 0,
           background: `radial-gradient(250px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,${
-            isLight ? '0.52' : '0.2'
+            isLight ? '0.52' : '0.22'
           }), transparent 65%)`,
         }}
       />
@@ -1423,6 +1172,7 @@ export function IdentityCardVisual({
         />
       )}
 
+      {/* Subtle Laser-Etched Concentric Emblem */}
       <svg
         viewBox="0 0 180 180"
         fill="none"
@@ -1434,6 +1184,7 @@ export function IdentityCardVisual({
         <circle cx="90" cy="90" r="76" stroke={isLight ? '#111113' : '#FFFFFF'} strokeWidth="1.1" />
       </svg>
 
+      {/* Top Row: Official Provider Squircle + Provider Type + Hover Drag Grip */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <MailProviderLogo
@@ -1442,12 +1193,12 @@ export function IdentityCardVisual({
             isLight={isLight}
           />
           <span
-            className={`truncate font-mono text-[10px] font-semibold tracking-[0.14em] uppercase ${
-              isLight ? 'text-zinc-600' : 'text-white/60'
+            className={`truncate font-mono text-xs font-semibold tracking-[0.1em] uppercase ${
+              isLight ? 'text-zinc-600' : 'text-white/70'
             }`}
           >
             {identity.provider && identity.provider !== 'custom'
-              ? `${identity.provider} · ${t('emailCardType')}`
+              ? identity.provider
               : t('emailCardType')}
           </span>
         </div>
@@ -1460,7 +1211,7 @@ export function IdentityCardVisual({
               title={t('dragToReorder')}
               onClick={(e) => e.stopPropagation()}
               {...dragHandleProps}
-              className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg transition-all duration-200 active:cursor-grabbing opacity-55 sm:opacity-0 sm:group-hover/card:opacity-100 focus-visible:opacity-100 ${
+              className={`inline-flex h-7 w-7 cursor-grab items-center justify-center rounded-lg transition-all duration-200 active:cursor-grabbing opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 ${
                 isLight
                   ? 'text-zinc-600 hover:bg-black/10'
                   : 'text-white/70 hover:bg-white/15 hover:text-white'
@@ -1472,11 +1223,12 @@ export function IdentityCardVisual({
         </div>
       </div>
 
-      <div className="relative z-10 my-auto py-1.5">
+      {/* Center: Card Title + Embossed Identifier */}
+      <div className="relative z-10 my-auto py-1">
         <h3
           className={`truncate font-semibold tracking-tight ${
             compact ? 'text-[15px]' : 'text-[17px]'
-          } ${primaryText}`}
+          } ${primaryText} ${isLight ? 'card-emboss-light' : 'card-emboss-dark'}`}
         >
           {identity.label || t('emailCardType')}
         </h3>
@@ -1489,35 +1241,22 @@ export function IdentityCardVisual({
         </p>
       </div>
 
+      {/* Pure Laser-Etched Metallic Footer — Matches Bank & SIM Industrial Purity */}
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          {hasMiniDock ? (
-            <CardMiniAppDock bindings={previewBindings!} isLight={isLight} />
-          ) : (
-            <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${chipBg}`}
-            >
-              {t('appsBoundCount', { count: boundCount })}
-            </span>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          {spendSummary ? (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold ring-1 ring-inset ${spendBg}`}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              <span>{spendSummary}</span>
-            </span>
-          ) : hasMiniDock ? (
-            <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-medium ring-1 ring-inset ${chipBg}`}
-            >
-              {t('appsBoundCount', { count: boundCount })}
-            </span>
-          ) : null}
-        </div>
+        <span
+          className={`truncate font-mono text-xs font-medium tracking-[0.08em] uppercase ${
+            isLight ? 'text-zinc-500' : 'text-white/55'
+          }`}
+        >
+          {emailDomainLabel}
+        </span>
+        <span
+          className={`shrink-0 font-mono text-xs font-medium tracking-[0.12em] uppercase ${
+            isLight ? 'text-zinc-500' : 'text-white/55'
+          }`}
+        >
+          IDENTITY PASS
+        </span>
       </div>
     </div>
   );

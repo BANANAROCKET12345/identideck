@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { WifiOff } from 'lucide-react';
 import { CommandSearchModal } from './components/CommandSearchModal';
 import { IdentityEditorModal } from './components/IdentityEditorModal';
@@ -8,10 +9,12 @@ import {
   RelationshipGraph,
   type GraphFocusTarget,
 } from './components/RelationshipGraph';
+import { Sidebar, type SidebarSelection } from './components/Sidebar';
 import { SubscriptionOverviewModal } from './components/SubscriptionOverviewModal';
 import { SyncBackupModal } from './components/SyncBackupModal';
 import { TopBar } from './components/TopBar';
 import { UndoToast } from './components/UndoToast';
+import { VibeCodingIntro } from './components/VibeCodingIntro';
 import { WalletDeck } from './components/WalletDeck';
 import { useT } from './i18n/translations';
 import { useVaultStore } from './store/useVaultStore';
@@ -31,6 +34,27 @@ const INITIAL_QUICK_PICK_STATE: QuickPickModalState = {
   initialServiceId: null,
 };
 
+type DocumentWithTransition = Document & {
+  startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+};
+
+const INTRO_SESSION_KEY = 'identideck_vibe_intro_seen_v1';
+
+function shouldShowIntroInitially(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('intro') === '0') return false;
+    if (params.get('intro') === '1') return true;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return false;
+    }
+    return window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
   const { language } = useT();
   const hydrated = useVaultStore((s) => s.hydrated);
@@ -42,6 +66,17 @@ export function App() {
   const identities = useVaultStore((s) => s.identities);
   const theme = useVaultStore((s) => s.theme);
   const togglePrivacyMode = useVaultStore((s) => s.togglePrivacyMode);
+
+  const [isIntroOpen, setIsIntroOpen] = useState<boolean>(shouldShowIntroInitially);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [sidebarSelection, setSidebarSelection] = useState<SidebarSelection>({
+    group: 'views',
+    id: 'wallet',
+  });
+  const preSubSelectionRef = useRef<SidebarSelection>({
+    group: 'views',
+    id: 'wallet',
+  });
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSyncOpen, setIsSyncOpen] = useState(false);
@@ -64,10 +99,56 @@ export function App() {
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
 
+  // Smooth native View Transitions API wrapper for Sidebar grouped pill motion
+  // (Same-group slides 210ms; cross-group triggers :only-child 180ms pure fade-out/fade-in)
+  const runSidebarTransition = useCallback((update: () => void) => {
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = typeof document !== 'undefined' ? (document as DocumentWithTransition) : null;
+
+    if (!reducedMotion && doc && typeof doc.startViewTransition === 'function') {
+      try {
+        doc.startViewTransition(() => {
+          flushSync(update);
+        });
+        return;
+      } catch {
+        // Fallback if another view transition is already running
+      }
+    }
+    update();
+  }, []);
+
   // Hydrate vault & sync config from IndexedDB on mount
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  // Keep sidebar selection coherent if mobile dock switches activeView or a card is removed
+  useEffect(() => {
+    if (isSubOverviewOpen) return;
+    if (activeView === 'graph') {
+      setSidebarSelection((prev) =>
+        prev.group === 'views' && prev.id === 'graph'
+          ? prev
+          : { group: 'views', id: 'graph' },
+      );
+      return;
+    }
+    setSidebarSelection((prev) => {
+      if (prev.group === 'views' && prev.id === 'graph') {
+        return { group: 'views', id: 'wallet' };
+      }
+      if (prev.group !== 'views') {
+        const stillExists = identities.some((c) => c.id === prev.id);
+        if (!stillExists) {
+          return { group: 'views', id: 'wallet' };
+        }
+      }
+      return prev;
+    });
+  }, [activeView, identities, isSubOverviewOpen]);
 
   // Keep <html lang> and iOS Safari theme-color synced with Apple Ceramic / OLED Obsidian
   useEffect(() => {
@@ -112,6 +193,13 @@ export function App() {
     };
   }, []);
 
+  const handleCloseSubOverview = useCallback(() => {
+    runSidebarTransition(() => {
+      setIsSubOverviewOpen(false);
+      setSidebarSelection(preSubSelectionRef.current);
+    });
+  }, [runSidebarTransition]);
+
   // Global keyboard shortcuts: Cmd/Ctrl + K, P (Privacy toggle), and Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -147,7 +235,7 @@ export function App() {
         if (isSearchOpen) {
           setIsSearchOpen(false);
         } else if (isSubOverviewOpen) {
-          setIsSubOverviewOpen(false);
+          handleCloseSubOverview();
         } else if (isSyncOpen) {
           setIsSyncOpen(false);
         } else if (migrationIdentityId) {
@@ -156,6 +244,8 @@ export function App() {
           setQuickPickState(INITIAL_QUICK_PICK_STATE);
         } else if (identityEditorState.isOpen) {
           setIdentityEditorState({ isOpen: false, editingIdentity: null });
+        } else if (isMobileSidebarOpen) {
+          setIsMobileSidebarOpen(false);
         }
       }
     };
@@ -169,10 +259,64 @@ export function App() {
     migrationIdentityId,
     quickPickState.isOpen,
     identityEditorState.isOpen,
+    isMobileSidebarOpen,
     togglePrivacyMode,
+    handleCloseSubOverview,
   ]);
 
-  // Navigation & Modal Callbacks
+  // Sidebar & Deck Navigation Callbacks (all powered by grouped View Transitions)
+  const handleSidebarSelectView = useCallback(
+    (viewId: 'wallet' | 'graph' | 'subscriptions') => {
+      if (viewId === 'subscriptions') {
+        if (!isSubOverviewOpen) {
+          preSubSelectionRef.current = sidebarSelection;
+        }
+        runSidebarTransition(() => {
+          setSidebarSelection({ group: 'views', id: 'subscriptions' });
+          setIsSubOverviewOpen(true);
+        });
+        return;
+      }
+
+      runSidebarTransition(() => {
+        setIsSubOverviewOpen(false);
+        setSidebarSelection({ group: 'views', id: viewId });
+        setActiveView(viewId);
+      });
+    },
+    [isSubOverviewOpen, sidebarSelection, runSidebarTransition, setActiveView],
+  );
+
+  const handleSidebarSelectCard = useCallback(
+    (card: IdentityCard) => {
+      const nextGroup = card.type === 'bank' ? 'bank' : 'identity';
+      runSidebarTransition(() => {
+        setIsSubOverviewOpen(false);
+        setSelectedIdentityId(card.id);
+        setActiveView('wallet');
+        setSidebarSelection({ group: nextGroup, id: card.id });
+      });
+    },
+    [runSidebarTransition, setSelectedIdentityId, setActiveView],
+  );
+
+  const handleSelectCardFromDeck = useCallback(
+    (cardId: string) => {
+      const card = identities.find((c) => c.id === cardId);
+      if (!card) {
+        setSelectedIdentityId(cardId);
+        return;
+      }
+      const nextGroup = card.type === 'bank' ? 'bank' : 'identity';
+      runSidebarTransition(() => {
+        setSelectedIdentityId(card.id);
+        setSidebarSelection({ group: nextGroup, id: card.id });
+      });
+    },
+    [identities, runSidebarTransition, setSelectedIdentityId],
+  );
+
+  // Modal Callbacks
   const handleAddIdentity = useCallback(() => {
     setIdentityEditorState({ isOpen: true, editingIdentity: null });
   }, []);
@@ -212,36 +356,52 @@ export function App() {
 
   const handleJumpToWallet = useCallback(
     (identityId: string, bindingId?: string) => {
-      setSelectedIdentityId(identityId);
-      setActiveView('wallet');
+      const card = identities.find((c) => c.id === identityId);
+      const nextSelection: SidebarSelection = card
+        ? { group: card.type === 'bank' ? 'bank' : 'identity', id: card.id }
+        : { group: 'views', id: 'wallet' };
+
+      runSidebarTransition(() => {
+        setIsSubOverviewOpen(false);
+        setSelectedIdentityId(identityId);
+        setActiveView('wallet');
+        setSidebarSelection(nextSelection);
+      });
+
       if (bindingId) {
         setHighlightedBindingId(bindingId);
         window.setTimeout(() => {
           setHighlightedBindingId((prev) => (prev === bindingId ? null : prev));
-        }, 2600);
+        }, 2800);
       } else {
         setHighlightedBindingId(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    [setSelectedIdentityId, setActiveView],
+    [identities, runSidebarTransition, setSelectedIdentityId, setActiveView],
   );
 
   const handleIsolateIdentityInGraph = useCallback(
     (identityId: string) => {
-      setSelectedIdentityId(identityId);
-      setGraphFocus({ kind: 'identity', id: identityId });
-      setActiveView('graph');
+      runSidebarTransition(() => {
+        setSelectedIdentityId(identityId);
+        setGraphFocus({ kind: 'identity', id: identityId });
+        setActiveView('graph');
+        setSidebarSelection({ group: 'views', id: 'graph' });
+      });
     },
-    [setSelectedIdentityId, setActiveView],
+    [runSidebarTransition, setSelectedIdentityId, setActiveView],
   );
 
   const handleIsolateServiceInGraph = useCallback(
     (serviceId: string) => {
-      setGraphFocus({ kind: 'service', serviceId });
-      setActiveView('graph');
+      runSidebarTransition(() => {
+        setGraphFocus({ kind: 'service', serviceId });
+        setActiveView('graph');
+        setSidebarSelection({ group: 'views', id: 'graph' });
+      });
     },
-    [setActiveView],
+    [runSidebarTransition, setActiveView],
   );
 
   const handleQuickBindFromSearch = useCallback(
@@ -260,72 +420,117 @@ export function App() {
     [identities, selectedIdentityId],
   );
 
+  const handleOpenSubOverview = useCallback(() => {
+    if (!isSubOverviewOpen) {
+      preSubSelectionRef.current = sidebarSelection;
+    }
+    runSidebarTransition(() => {
+      setSidebarSelection({ group: 'views', id: 'subscriptions' });
+      setIsSubOverviewOpen(true);
+    });
+  }, [isSubOverviewOpen, sidebarSelection, runSidebarTransition]);
+
+  const handleIntroComplete = useCallback(() => {
+    setIsIntroOpen(false);
+    try {
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
+
+  const handleReplayIntro = useCallback(() => {
+    setIsIntroOpen(true);
+  }, []);
+
   return (
     <div className="flex min-h-dvh flex-col bg-[#F5F5F7] text-[#111113] transition-colors duration-200 dark:bg-[#050507] dark:text-[#FAFAFA]">
+      <VibeCodingIntro isOpen={isIntroOpen} onComplete={handleIntroComplete} />
+
       <TopBar
         onOpenSearch={() => setIsSearchOpen(true)}
         onOpenSync={() => setIsSyncOpen(true)}
+        onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+        onReplayIntro={handleReplayIntro}
+        isOffline={isOffline}
+        offlineReady={offlineReady}
       />
 
-      <main className="flex-1 pt-1 sm:pt-2">
-        {!hydrated ? (
-          <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-48 animate-pulse rounded-[26px] border border-black/[0.06] bg-white/70 dark:border-white/[0.06] dark:bg-[#121216]/70"
-                />
-              ))}
-            </div>
-          </div>
-        ) : activeView === 'wallet' ? (
-          <WalletDeck
-            onAddIdentity={handleAddIdentity}
-            onAddIdentityWithType={handleAddIdentityWithType}
-            onEditIdentity={handleEditIdentity}
-            onOpenQuickPick={handleOpenQuickPick}
-            onEditBinding={handleEditBinding}
-            onOpenMigration={(id) => setMigrationIdentityId(id)}
-            onOpenSubOverview={() => setIsSubOverviewOpen(true)}
-            highlightedBindingId={highlightedBindingId}
-          />
-        ) : (
-          <RelationshipGraph
-            externalFocus={graphFocus}
-            onClearExternalFocus={() => setGraphFocus(null)}
-            onJumpToWallet={handleJumpToWallet}
-            onOpenMigration={(id) => setMigrationIdentityId(id)}
-            onEditBinding={handleEditBinding}
-            onOpenQuickPick={(id) => handleOpenQuickPick(id)}
-          />
-        )}
-      </main>
+      {/* Native Apple Split Workspace: Persistent 216px Grouped Sidebar + Quiet Content Canvas */}
+      <div className="flex min-w-0 flex-1">
+        <Sidebar
+          selection={sidebarSelection}
+          onSelectView={handleSidebarSelectView}
+          onSelectCard={handleSidebarSelectCard}
+          onAddIdentity={(defaultType) =>
+            defaultType ? handleAddIdentityWithType(defaultType) : handleAddIdentity()
+          }
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        />
 
-      {/* Ultra-Quiet Minimalist Footer (cleared above mobile floating bottom dock) */}
-      <footer
-        className="mt-auto"
-        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
-      >
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-2.5 px-4 pb-20 pt-5 text-[11px] text-zinc-400 sm:px-6 sm:pb-5 dark:text-zinc-500">
-          {isOffline ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
-              <WifiOff className="h-3 w-3" />
-              {language === 'zh' ? '离线运行中' : 'Offline Mode'}
-            </span>
-          ) : (
-            <span
-              className={`h-1.5 w-1.5 rounded-full bg-[#10B981] ${
-                offlineReady ? 'opacity-100' : 'opacity-50'
-              }`}
-              title={language === 'zh' ? 'PWA 离线可用' : 'PWA Offline Ready'}
-            />
-          )}
-          <span className="font-mono tracking-tight">
-            IdentiDeck · Local-First · Zero Passwords · AES-256-GCM
-          </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="flex-1">
+            {!hydrated ? (
+              <div className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+                  <div className="h-56 animate-pulse rounded-[22px] border border-black/[0.06] bg-white/70 dark:border-white/[0.06] dark:bg-[#121216]/70" />
+                  <div className="space-y-3">
+                    <div className="h-16 animate-pulse rounded-2xl border border-black/[0.06] bg-white/70 dark:border-white/[0.06] dark:bg-[#121216]/70" />
+                    <div className="h-64 animate-pulse rounded-2xl border border-black/[0.06] bg-white/70 dark:border-white/[0.06] dark:bg-[#121216]/70" />
+                  </div>
+                </div>
+              </div>
+            ) : activeView === 'wallet' ? (
+              <WalletDeck
+                onAddIdentity={handleAddIdentity}
+                onAddIdentityWithType={handleAddIdentityWithType}
+                onEditIdentity={handleEditIdentity}
+                onOpenQuickPick={handleOpenQuickPick}
+                onEditBinding={handleEditBinding}
+                onOpenMigration={(id) => setMigrationIdentityId(id)}
+                onOpenSubOverview={handleOpenSubOverview}
+                onSelectCard={handleSelectCardFromDeck}
+                highlightedBindingId={highlightedBindingId}
+              />
+            ) : (
+              <RelationshipGraph
+                externalFocus={graphFocus}
+                onClearExternalFocus={() => setGraphFocus(null)}
+                onJumpToWallet={handleJumpToWallet}
+                onOpenMigration={(id) => setMigrationIdentityId(id)}
+                onEditBinding={handleEditBinding}
+                onOpenQuickPick={(id) => handleOpenQuickPick(id)}
+              />
+            )}
+          </main>
+
+          {/* Ultra-Quiet Minimalist Footer (cleared above mobile floating bottom dock) */}
+          <footer
+            className="mt-auto"
+            style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-center gap-2.5 px-4 pb-22 pt-4 text-xs text-zinc-400 sm:px-6 sm:pb-5 dark:text-zinc-500">
+              {isOffline ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 font-medium text-amber-800 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
+                  <WifiOff className="h-3.5 w-3.5" />
+                  {language === 'zh' ? '离线运行中' : 'Offline Mode'}
+                </span>
+              ) : (
+                <span
+                  className={`h-1.5 w-1.5 rounded-full bg-[#10B981] ${
+                    offlineReady ? 'opacity-100' : 'opacity-50'
+                  }`}
+                  title={language === 'zh' ? 'PWA 离线可用' : 'PWA Offline Ready'}
+                />
+              )}
+              <span className="font-mono tracking-tight">
+                IdentiDeck · Local-First · Zero Passwords · AES-256-GCM
+              </span>
+            </div>
+          </footer>
         </div>
-      </footer>
+      </div>
 
       {/* Modals & Slide-Over Drawers */}
       <IdentityEditorModal
@@ -339,13 +544,11 @@ export function App() {
 
       <SubscriptionOverviewModal
         isOpen={isSubOverviewOpen}
-        onClose={() => setIsSubOverviewOpen(false)}
+        onClose={handleCloseSubOverview}
         onJumpToIdentity={(identityId) => {
-          setIsSubOverviewOpen(false);
           handleJumpToWallet(identityId);
         }}
         onJumpToBinding={(identityId, bindingId) => {
-          setIsSubOverviewOpen(false);
           handleJumpToWallet(identityId, bindingId);
         }}
       />

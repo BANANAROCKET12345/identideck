@@ -865,12 +865,23 @@ describe('IdentiDeck — Physical Bank Cards & Dual-Link Subscription Billing', 
       ),
     ).toBe('/bank-logos/maybank.webp');
 
-    // Verify all 46 bundled real official physical bank card artworks exist on disk
-    expect(REAL_BANK_CARD_IMAGE_IDS.size).toBeGreaterThanOrEqual(46);
-    for (const cardId of REAL_BANK_CARD_IMAGE_IDS) {
-      expect(getBankCardImageUrl(cardId)).toBe(`/bank-cards/${cardId}.webp`);
-      expect(getBankCardSkin(cardId)?.cardImageUrl).toBe(`/bank-cards/${cardId}.webp`);
-      expect(existsSync(resolve(publicDir, `bank-cards/${cardId}.webp`))).toBe(true);
+    // Verify ALL 52/52 (100%) banks & digital banks have real bundled official physical bank card artworks on disk
+    expect(REAL_BANK_CARD_IMAGE_IDS.size).toBe(52);
+    for (const bank of BANK_CATALOG) {
+      expect(REAL_BANK_CARD_IMAGE_IDS.has(bank.id)).toBe(true);
+      expect(getBankCardImageUrl(bank.id)).toBe(`/bank-cards/${bank.id}.webp`);
+      expect(getBankCardSkin(bank.id)?.cardImageUrl).toBe(`/bank-cards/${bank.id}.webp`);
+      expect(existsSync(resolve(publicDir, `bank-cards/${bank.id}.webp`))).toBe(true);
+    }
+
+    // Verify ALL 18 Digital Banks (including all 5 BNM MY Digital Banks + Rize + SG/Global Digital Banks)
+    // are selectable in digital filter AND resolve real local official logos + card faces + ServiceCatalog search
+    const digitalBanks = searchBanks('', 'digital');
+    expect(digitalBanks).toHaveLength(18);
+    for (const db of digitalBanks) {
+      expect(getLocalBankLogoPath(db.id)).toBe(`/bank-logos/${db.id}.webp`);
+      expect(getBankCardImageUrl(db.id)).toBe(`/bank-cards/${db.id}.webp`);
+      expect(getServiceById(db.id).id).not.toMatch(/^custom:/);
     }
   });
 
