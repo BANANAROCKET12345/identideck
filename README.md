@@ -2,13 +2,14 @@
 
 # IdentiDeck · 身份卡包
 
-**Apple Wallet 极简拟物账号身份、5G SIM 与银行卡订阅图谱 PWA**  
+**Apple Wallet × Linear × Leica 极简拟物账号身份、5G SIM 与银行卡订阅图谱 PWA**  
 **Apple Wallet-Style Account Identity, 5G SIM & Bank Card Subscription Vault PWA**
 
 ![React 19](https://img.shields.io/badge/React-19-111113?style=flat-square&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-111113?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Vite 6](https://img.shields.io/badge/Vite-6-111113?style=flat-square&logo=vite&logoColor=BD34FE)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-111113?style=flat-square&logo=tailwindcss&logoColor=06B6D4)
+![Vitest 34/34](https://img.shields.io/badge/Vitest-34%2F34_Passed-059669?style=flat-square)
 ![Zero Password](https://img.shields.io/badge/Zero_Passwords-AES--256--GCM-059669?style=flat-square)
 ![License MIT](https://img.shields.io/badge/License-MIT-52525B?style=flat-square)
 
@@ -16,10 +17,10 @@
 
 <br />
 
-<img src="docs/screenshots/desktop-wallet-dark.png" alt="IdentiDeck Wallet Dark Mode — Gmail, iCloud, 1:1 Maxis 5G Triple-Cut SIM & Maybank MAE" width="100%" />
+<img src="docs/screenshots/desktop-wallet-dark.png" alt="IdentiDeck Luxury Dark Mode — 3D Apple Wallet Stack, Apple Card Titanium, Leica Optical Focus Ruler & Mechanical Split-Flap Spend Counter" width="100%" />
 
-*Apple Wallet 风格身份卡包全景（深色模式）· Gmail / iCloud 官方图标 + 1:1 Maxis 5G 三合一实体 SIM + 1:1 实体银行卡*  
-*Apple Wallet-style Identity Deck (Dark Mode) · Official Gmail & iCloud logos + 1:1 Maxis 5G Triple-Cut SIM + 1:1 Physical Bank Cards*
+*Apple Wallet × Linear × Leica 极简黑曜深色模式 · 3D 立体叠卡 + 徕卡光学焦距刻度尺 + 机械 3D 翻页金额 + 单色钛金属骨架*  
+*Apple Wallet × Linear × Leica Obsidian Dark Mode · 3D Depth Stack + Optical Focus Ruler + 3D Split-Flap Counter + Monochrome Titanium Chrome*
 
 </div>
 
@@ -30,30 +31,38 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/desktop-bank-cards.png" alt="1:1 Physical Bank Cards — Maybank MAE & GXBank Debit" width="100%" />
+      <img src="docs/screenshots/desktop-bank-cards.png" alt="52 Real Banks & 21 Identity Assets Liquid Glass Atlas Modal" width="100%" />
       <br />
-      <b>1:1 真实实体银行卡 & 自动扣款追踪</b><br />
-      <sub>1:1 Physical Bank Cards (Maybank MAE & GXBank) & Auto-Debit Subscriptions</sub>
+      <b>52 家真实银行与 21 家身份资产图鉴（液态玻璃抽屉）</b><br />
+      <sub>Liquid Glass Atlas Modal: GPU Real-Logo Marquee &amp; 1:1 Physical Bank Card Gallery</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/desktop-graph.png" alt="Dual-Link Interactive Relationship Graph" width="100%" />
+      <img src="docs/screenshots/desktop-swiss-dial.png" alt="Subscription Overview with Swiss 270-Degree 60-Tick Precision Dial" width="100%" />
       <br />
-      <b>双链路账号关系图谱（登录身份 + 银行扣款）</b><br />
-      <sub>Dual-Link Relationship Graph (Login Identities + Bank Auto-Debit Curves)</sub>
+      <b>订阅支出总览 × 瑞士 270° 60 刻度精密旋钮表盘</b><br />
+      <sub>Subscription Burn-Rate Overview with Interactive 270° 60-Tick Swiss Precision Dial</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/desktop-wallet-light.png" alt="Ceramic Light Mode Wallet Deck" width="100%" />
+      <img src="docs/screenshots/desktop-wallet-light.png" alt="Apple Ceramic Light Mode Wallet Deck" width="100%" />
       <br />
-      <b>极简陶瓷白浅色模式（View Transitions 扩散切换）</b><br />
-      <sub>Ceramic Light Mode (Smooth Circular View Transitions Theme Toggle)</sub>
+      <b>Apple 陶瓷浅色模式（View Transitions 圆形扩散切换）</b><br />
+      <sub>Apple Ceramic Light Mode with Circular View Transitions Theme Switch</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/mobile-iphone-17-pro-max.png" alt="iPhone 17 Pro Max Fullscreen Standalone PWA" width="215" />
+      <img src="docs/screenshots/desktop-graph.png" alt="Single-Screen Dual-Link Relationship Graph" width="100%" />
       <br />
-      <b>iPhone 17 Pro Max 实机全屏 PWA & 1:1 实体 SIM</b><br />
-      <sub>iPhone 17 Pro Max Standalone PWA (430×932 Safe Area & 1:1 Triple-Cut SIM)</sub>
+      <b>单屏双链路账号关系图谱（登录身份 + 银行自动扣款）</b><br />
+      <sub>Single-Screen Dual-Link Relationship Graph (Login Identities + Bank Auto-Debits)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/screenshots/mobile-iphone-17-pro-max.png" alt="iPhone 17 Pro Max Apple Wallet x Revolut Standalone PWA" width="260" />
+      <br />
+      <b>iPhone 17 Pro Max（430×932）原生级单手卡包 PWA</b><br />
+      <sub>iPhone 17 Pro Max Standalone PWA: Horizontal Snap Carousel, Leica Focus Ruler, Split-Flap MYR &amp; 4-Tile Action Hub</sub>
     </td>
   </tr>
 </table>
@@ -69,28 +78,29 @@
 2. **「这个 App 当初是邮箱直注，还是 `Sign in with Google` / `Apple ID` 授权登录？」**
 3. **「ChatGPT Plus / Claude Pro / Spotify 到底绑在哪张银行卡自动扣款？换卡或挂失时有哪些订阅必须改绑？」**
 
-**IdentiDeck（身份卡包）** 专注记录「**身份（邮箱 / SIM 卡） ↔ 扣款银行卡 ↔ App 服务 ↔ OAuth 登录链路 ↔ 付费订阅**」的清晰双链路图谱，在类型层与运行时严格禁止保存任何密码、完整卡号或 CVV/PIN（零密码 & 零敏感卡密策略）。
+**IdentiDeck（身份卡包）** 专注记录「**身份（邮箱 / SIM 卡） ↔ 扣款银行卡 ↔ App 服务 ↔ OAuth 登录链路 ↔ 付费订阅**」的清晰双链路图谱，在类型层与运行时严格禁止保存任何密码、完整卡号或 CVV/PIN（零密码 & 零敏感卡密策略），默认演示数据全面本地化为纯正马来西亚 **`MYR`** 计价体系。
 
 ---
 
 ### 核心亮点
 
-- **1:1 真实实体卡片 & 本地官方高清 Logo 体系（离线零 404）**
-  - **52 家银行 & 数字银行**：覆盖马来西亚 30 家（含全部 5 家 BNM 持牌数字银行 `GXBank / AEON Bank / Boost Bank / Ryt Bank / KAF Digital Bank`）+ 13 家国际/新加坡银行 + 9 家中国主流银行；内置 **52 个本地 128×128 App Store 官方高清 Logo** 与 **46 张真实实体银行卡面**，支持 3D 倾斜反光、Wise/KAF/Bank Rakyat 侧边盲文缺口、GXBank 紫红彩边与防遮挡底栏。
-  - **11 家实体三合一 5G USIM 手机卡**：覆盖 `Maxis / Hotlink / CelcomDigi / U Mobile / Unifi / Yes 5G / Tune Talk / Singtel / 中国移动 / 中国联通 / 中国电信`，1:1 还原实体 PVC 卡体（含珍珠白卡体与品牌丝印）、三合一（Standard / Micro / Nano）压模冲切凹槽、金色 ISO-7816 芯片、公开 ICCID 号段与官方高清运营商 Logo。
-  - **10 家主流邮箱官方 Logo**：`Gmail / iCloud / Outlook / Proton / QQ 邮箱 / 网易 163 / Yahoo / Zoho / Fastmail / Tuta`，支持邮箱域名智能识别、拖拽重排（`@dnd-kit`）与 6 秒撤销删除恢复栈。
-- **双链路实时关系图谱（`RelationshipGraph`）**
-  - 左列邮箱 / SIM / 银行卡 ↔ 右列绑定服务，同步绘制「登录身份链路」与「银行卡自动扣款链路」光滑三次贝塞尔曲线；支持按「全部 / 登录身份 / 银行扣款」与分类筛选，点击任意节点即刻隔离高亮完整路径。
-- **154 个内置三栖服务库 + 订阅支出雷达**
-  - 完整覆盖 **马来西亚本地**（TNG eWallet、Grab、Maybank MAE、CIMB OCTO、GXBank、Shopee MY、Boost、Setel 等）、**AI 与开发**（ChatGPT、Claude、Gemini、GitHub、Cursor、Vercel、Netlify、Cloudflare 等）、**效率云服务**与**国际/中文生态**；内置月/年化多币种支出总览、按银行卡分账占比条与续费倒计时进度条。
-- **防买错重复绑定守卫 & 换号/换卡迁移清单（`MigrationDrawer`）**
-  - 绑定服务时主动检测其他身份是否已开通同类付费会员；换号、挂失或换银行卡时一键生成交互式解绑/改绑进度环清单，并支持一键复制 Markdown。
-- **极速 Spotlight 搜索（`Cmd/Ctrl + K`）**
-  - 1 秒反查 App、邮箱、手机号、银行卡及尾号，支持回车跳转卡包或一键聚焦关系图谱。
-- **一键隐私打码 + 臻选 GPU 微动效体系 + 圆形扩散深浅色切换 + 中英双语**
-  - 全站遵循 `100–200ms` 微交互、纯 `transform/opacity` GPU 合成与 `prefers-reduced-motion` 无障碍降级：涵盖 **3D 倾斜 + 鼠标聚光灯、切卡单次流光扫过、隐私打码文字解码、月/年账单数字递增、Bento 错峰入场与滚动显现、紧急续费（≤2天）边缘流光、桌面端主按钮磁吸反馈、`⌘K` 搜索打字机提示**，以及 `View Transitions API` 圆形扩散主题切换；完整适配桌面端（`1440×900`）与 **iPhone 17 Pro Max（`430×932`）** 安全区。
+- **125 / 125 本地高清真标与 1:1 真实实体卡面（离线零 404）**
+  - **52 / 52 真实银行 & 18 家数字银行**：覆盖马来西亚 30 家（含全部 5 家 BNM 持牌数字银行 `GXBank / AEON Bank / Boost Bank / Ryt Bank / KAF Digital Bank`）+ 13 家国际/新加坡银行 + 9 家中国主流银行；内置 **52 个官方高清 Logo** 与 **52 张 1:1 真实实体银行卡面**，支持 3D 倾斜反光、Wise / KAF / Bank Rakyat 盲文缺口与 GXBank 彩边。
+  - **21 / 21 邮箱与 5G SIM 真实官方图标**：覆盖 11 家 1:1 三合一实体 5G USIM（`Maxis / Hotlink / CelcomDigi / U Mobile / Unifi / Yes 5G / Tune Talk / Singtel / 中国三大运营商`）与 10 家主流邮箱；邮箱虚拟卡采用 **Apple Card 阳极氧化钛金属工艺**（微噪点纹理 + `0.5px` 顶部斜向高光边 + 激光防伪同心纹）。
+- **Editorial Calm 克制高级感 & 6 大微机械交互体系**
+  - **1. 光学焦距刻度尺（`OpticalFocusRuler`）**：参考苹果相机与徕卡镜头，高斯曲线动态拉长点亮中心刻度，两端柔滑羽化，支持拖拽/点击切卡。
+  - **2. 机械 3D 翻页牌（`SplitFlapValue`）**：切换卡包时月度金额（如 `MYR 189.80`）上下独立翻板带阴影折落，配合 `65ms` 交错节奏。
+  - **3. 3D 卡片栈无限洗牌**：桌面 3D 立体卡堆支持景深层叠、`@dnd-kit` 拖拽排序与「切卡」弧线洗牌绕回栈底。
+  - **4. 上下文选区悬浮胶囊（`SelectionFloatCapsule`）**：平时 100% 隐形零噪音，拖选任意账号或备注文字即刻弹簧浮现丝绒黑操作条（一键 `复制` / `搜索`）。
+  - **5. 瑞士 270° 60 刻度精密旋钮表盘（`SwissPrecisionDial`）**：收纳于「订阅支出总览」弹窗内，60 条放射细刻度随悬停银行卡占比实时跳动。
+  - **6. 可变字体字重光波（`VariableWeightWave`）**：基于 `Inter:wght@200..800` 可变字重轴，在开场遮罩动画与品牌标题悬停时零霓虹纯净呼吸。
+- **独立液态玻璃「52 银行与身份资产图鉴」& 全链路丝滑动效**
+  - 保留极致安静的主卡包留白，将 **18 家真实 Logo 无缝 GPU 跑马灯** 与 **10 张无遮挡真实实体银行卡横向画廊** 收纳于独立液态玻璃抽屉（点顶栏 `52 银行生态` 或页脚入口即开）。
+  - 配备 **`clip-path` 遮罩展开开场动效**、**滚动响应式吸顶液态玻璃顶栏与进度条**、**手机端滚动卡片上下文胶囊**、**桌面弹簧悬停快捷菜单**，全站遵循 `prefers-reduced-motion` 无障碍降级。
+- **单屏双链路关系图谱（`RelationshipGraph`）+ 179 服务库 + 换号/换卡迁移清单**
+  - 同步绘制「登录身份链路」与「银行自动扣款链路」光滑三次贝塞尔曲线，点击任意节点即刻隔离高亮完整路径；内置重复订阅防买错守卫、换号/换卡迁移进度环清单与 `Cmd/Ctrl + K` / `/` Spotlight 极速反查。
 - **零信任端到端加密同步**
-  - 本地 `IndexedDB` 优先存储 + Workbox 全量本地资源离线缓存；浏览器原生 `Web Crypto API` 执行随机 16-byte Salt + `PBKDF2-SHA256`（250,000 次迭代）+ 随机 12-byte IV + `AES-256-GCM` 认证加密，直连同步至个人 **GitHub Private Gist** 或 **Gitee Private Gist**，支持明文 / `.identideck.json` 加密本地备份导入导出。
+  - 本地 `IndexedDB` 优先存储 + Workbox 全量离线缓存；浏览器原生 `Web Crypto API` 执行随机 16-byte Salt + `PBKDF2-SHA256`（250,000 次迭代）+ 随机 12-byte IV + `AES-256-GCM` 认证加密，直连个人 **GitHub Private Gist** 或 **Gitee Private Gist**。
 
 ---
 
@@ -135,28 +145,27 @@ Password managers store credentials, yet rarely answer these three everyday ques
 2. **"Did I sign up directly with email, or via `Sign in with Google` / `Apple ID` OAuth?"**
 3. **"Which bank card is auto-debiting ChatGPT Plus, Claude Pro, or Spotify — and what must I update if I replace or lose that card?"**
 
-**IdentiDeck** maps your complete dual-link graph — **Identities (Email / 5G SIM) ↔ Billing Bank Cards ↔ Bound Apps ↔ OAuth Chains ↔ Paid Subscriptions** — while enforcing a strict compile-time & runtime **Zero-Password & Zero-Card-Secret Policy** (no passwords, no full PANs, no CVV/PIN ever stored).
+**IdentiDeck** maps your complete dual-link graph — **Identities (Email / 5G SIM) ↔ Billing Bank Cards ↔ Bound Apps ↔ OAuth Chains ↔ Paid Subscriptions** — while enforcing a strict compile-time & runtime **Zero-Password & Zero-Card-Secret Policy** (no passwords, no full PANs, no CVV/PIN ever stored), localized cleanly in **Malaysia `MYR`** by default.
 
 ---
 
-### Key Features
+### Key Highlights
 
-- **1:1 Authentic Physical Cards & Bundled Official App Store Logos (Offline-Ready, Zero 404s)**
-  - **52 Banks & Digital Banks**: 30 Malaysian banks (including all 5 BNM-licensed digital banks: `GXBank`, `AEON Bank`, `Boost Bank`, `Ryt Bank`, `KAF Digital Bank`), 13 Global/Singapore banks, and 9 major Chinese banks — featuring **52 bundled local 128×128 official App Store logos** and **46 real physical bank card artworks** with 3D tilt, specular glare, Wise/KAF/Bank Rakyat tactile notches, GXBank luminous PVC edge core, and overlap-free bottom dock.
-  - **11 Authentic Triple-Cut 5G USIM Cards**: `Maxis`, `Hotlink`, `CelcomDigi`, `U Mobile`, `Unifi`, `Yes 5G`, `Tune Talk`, `Singtel`, `China Mobile`, `China Unicom`, and `China Telecom` — featuring true-to-life PVC surfaces (including satin pearl-white PVC bodies), nested Standard/Micro/Nano punch-out die-cut grooves, gold ISO-7816 contact chips, public carrier ICCID prefixes, and real official carrier logos.
-  - **10 Official Email Providers**: `Gmail`, `iCloud`, `Outlook`, `Proton`, `QQ Mail`, `163 Mail`, `Yahoo`, `Zoho`, `Fastmail`, and `Tuta` with smart email-domain logo detection, `@dnd-kit` drag-and-drop sorting, and a 6-second undo-delete stack.
-- **Dual-Link Interactive Relationship Graph (`RelationshipGraph`)**
-  - Smooth real-time cubic Bézier curves connecting Email / SIM / Bank Cards to bound apps across both **Login Identity links** and **Bank Auto-Debit links**, with mode switching (`All / Login / Billing`), category filtering, and click-to-isolate focus.
-- **154 Curated Services + Subscription Spend Radar**
-  - Covers Malaysia local services, AI & Developer tools, Productivity/Cloud, International, and Chinese ecosystems; includes Monthly/Annual multi-currency spend overview, per-bank spend breakdown bars, and renewal countdown progress rails.
-- **Duplicate Subscription Guard & Swap-SIM / Card-Replacement Checklist (`MigrationDrawer`)**
-  - Warns before creating duplicate paid subscriptions across cards; generates an interactive migration checklist with progress ring and one-click Markdown export whenever you swap numbers or replace a bank card.
-- **Spotlight Command Search (`Cmd/Ctrl + K`)**
-  - Instant reverse lookup across apps, emails, phone numbers, banks, and last-4 digits — jump straight to Wallet or isolate directly in Graph view.
-- **Privacy Masking + GPU Tactile Micro-Motions + Circular Theme Transition + Full Bilingual UI**
-  - Engineered around `100–200ms` micro-interactions, composite-only `transform/opacity`, and strict `prefers-reduced-motion` degradation: **3D card tilt + cursor spotlight, one-shot specular card shimmer sweep, 189ms privacy text scramble (`sr-only` accessible), smooth `tabular-nums` monthly/annual count-up, staggered Bento entrance & scroll reveal, urgent renewal (≤2d) rotating conic border beam, magnetic primary CTA, Spotlight typewriter hints**, and `View Transitions API` circular dark/light reveal — tuned for **Desktop (`1440×900`)** & **iPhone 17 Pro Max (`430×932`)** safe areas.
-- **Zero-Trust End-to-End Encrypted Sync**
-  - Local-first `IndexedDB` + Workbox offline caching; browser-native `Web Crypto API` (`PBKDF2-SHA256` 250k iterations + random 16-byte salt + 12-byte IV + `AES-256-GCM`) syncing directly to your personal **GitHub Private Gist** or **Gitee Private Gist**, plus encrypted `.identideck.json` local backup import/export.
+- **125 / 125 Bundled Official Logos & 1:1 Physical Card Artworks (Offline-Ready, Zero 404s)**
+  - **52 / 52 Real Banks & 18 Digital Banks**: 30 Malaysian banks (including all 5 BNM-licensed digital banks: `GXBank`, `AEON Bank`, `Boost Bank`, `Ryt Bank`, `KAF Digital Bank`), 13 Global/Singapore banks, and 9 major Chinese banks — featuring **52 bundled official logos** and **52 real 1:1 physical bank card artworks**.
+  - **21 / 21 Official Email & 5G SIM Marks**: 11 authentic Triple-Cut 5G USIM cards + 10 email providers styled with **Apple Card anodized titanium craft** (SVG micro-grain, `0.5px` angled specular rim, laser-etched guilloché).
+- **Editorial Calm Craft & 6 Micro-Mechanical Interactions**
+  - **Optical Focus Ruler**: Leica / Apple Camera Gaussian-illuminated hairline tick scale with feathered edges for scrubbing cards on both Desktop & iPhone.
+  - **3D Mechanical Split-Flap Counter**: Changing spend digits fold cleanly with top/bottom flaps and `65ms` stagger.
+  - **3D Card Stack Infinite Shuffle**: Depth-layered Desktop stack with tilted arc shuffle cycling + `@dnd-kit` drag sorting.
+  - **Contextual Selection Float Capsule**: Invisible until text is highlighted — springs a velvet-black `Copy / Search` toolbar above the selection with zero layout shift.
+  - **Swiss 270° 60-Tick Precision Dial**: Lives cleanly inside the Subscription Overview Modal, dynamically illuminating per-bank spend shares on hover.
+  - **Variable Font `wght` Wave**: Powered by `Inter:wght@200..800` for pure neon-free typographic weight ripples on the Intro reveal and TopBar brand hover.
+- **Liquid Glass Ecosystem Atlas & Refined Motion System**
+  - Main Wallet stays calm and breathable while the **GPU Real-Logo Marquee** and **10-Card Physical Bank Gallery** live inside a dedicated Liquid Glass sheet (`EcosystemAtlasModal`).
+  - Includes a **`clip-path` mask reveal intro**, **scroll-reactive sticky glass header & monochrome progress hairline**, **iPhone scrolled card context pill**, and **Desktop spring hover quick-jump menu** — all respecting `prefers-reduced-motion`.
+- **Single-Screen Dual-Link Relationship Graph + 179 Curated Services + Zero-Trust E2EE Sync**
+  - Real-time cubic Bézier login & billing curves with tap-to-isolate focus, duplicate subscription guard, swap-SIM / card-replacement checklist (`MigrationDrawer`), `Cmd/Ctrl + K` Spotlight search, and native Web Crypto `PBKDF2-SHA256` (250k) + `AES-256-GCM` sync to GitHub / Gitee Private Gists.
 
 ---
 
@@ -169,7 +178,7 @@ Password managers store credentials, yet rarely answer these three everyday ques
 | State & Offline / 状态与离线存储 | Zustand + `idb` (IndexedDB w/ `localStorage` fallback) + `vite-plugin-pwa` (Workbox) |
 | Drag & Drop / 拖拽交互 | `@dnd-kit/core` + `@dnd-kit/sortable` |
 | Crypto & Sync / 加密与同步 | Native Web Crypto API (`PBKDF2-SHA256` + `AES-256-GCM`) + GitHub / Gitee Gist REST API |
-| QA & Hosting / 测试与部署 | Vitest (34 unit tests) + Netlify (`netlify.toml` SPA & PWA headers preconfigured) |
+| QA & Hosting / 测试与部署 | Vitest (34/34 unit tests) + Netlify (`netlify.toml` SPA & PWA headers preconfigured) |
 
 ---
 
@@ -199,12 +208,6 @@ npm run preview
 
 ### Zero-Password Security Model
 
-- `src/types/vault.ts` blocks 20+ sensitive secret keys (`password`, `passcode`, `pin`, `secret`, `private_key`, `cvv`, `cvc`, `cardNumber`, `pan`, `seed_phrase`, `mnemonic`, etc.) at runtime via `ZeroPasswordPolicyError`.
-- Your E2EE sync passphrase lives exclusively in volatile React memory and is **never persisted to disk or transmitted**.
-- Zero third-party backend servers — sync talks directly to `api.github.com` or `gitee.com` only when explicitly triggered.
-
----
-
-## License / 开源协议
-
-**MIT** — 100% original codebase, free for personal use and portfolio showcase.
+- `src/types/vault.ts` blocks 20+ sensitive fields (`password`, `passcode`, `pin`, `secret`, `private_key`, `cvv`, `cvc`, `cardNumber`, `pan`, `seed_phrase`, `mnemonic`, etc.) at runtime with `ZeroPasswordPolicyError`.
+- Your E2EE sync passphrase lives strictly in React memory and is **never persisted** to `localStorage`, `IndexedDB`, or any remote server.
+- All sync requests communicate directly with `api.github.com` or `gitee.com` only when explicitly initiated by the user.
