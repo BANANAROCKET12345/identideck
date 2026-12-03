@@ -513,7 +513,12 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
 
       const shouldUpgradeLegacyDemo =
         Boolean(storedVault?.isDemoData) &&
-        !storedVault!.identities.some((card) => card.type === 'bank');
+        (!storedVault!.identities.some((card) => card.type === 'bank') ||
+          storedVault!.bindings.some(
+            (b) =>
+              (b.id === 'demo-bind-chatgpt' || b.id === 'demo-bind-claude') &&
+              b.subscription?.currency === 'USD',
+          ));
       const vault =
         !storedVault || shouldUpgradeLegacyDemo
           ? createDemoVault()

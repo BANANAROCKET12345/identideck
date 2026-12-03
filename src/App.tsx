@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { WifiOff } from 'lucide-react';
 import { CommandSearchModal } from './components/CommandSearchModal';
+import { EcosystemAtlasModal } from './components/EcosystemAtlasModal';
 import { IdentityEditorModal } from './components/IdentityEditorModal';
+import { SelectionFloatCapsule } from './components/MicroMechanical';
 import { MigrationDrawer } from './components/MigrationDrawer';
 import { QuickPickModal } from './components/QuickPickModal';
 import {
@@ -35,7 +37,11 @@ const INITIAL_QUICK_PICK_STATE: QuickPickModalState = {
 };
 
 type DocumentWithTransition = Document & {
-  startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+  startViewTransition?: (callback: () => void) => {
+    ready?: Promise<void>;
+    finished?: Promise<void>;
+    updateCallbackDone?: Promise<void>;
+  };
 };
 
 const INTRO_SESSION_KEY = 'identideck_vibe_intro_seen_v1';
@@ -79,8 +85,10 @@ export function App() {
   });
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchInitialQuery, setSearchInitialQuery] = useState('');
   const [isSyncOpen, setIsSyncOpen] = useState(false);
   const [isSubOverviewOpen, setIsSubOverviewOpen] = useState(false);
+  const [isEcosystemOpen, setIsEcosystemOpen] = useState(false);
   const [migrationIdentityId, setMigrationIdentityId] = useState<string | null>(null);
   const [identityEditorState, setIdentityEditorState] = useState<{
     isOpen: boolean;
@@ -109,9 +117,12 @@ export function App() {
 
     if (!reducedMotion && doc && typeof doc.startViewTransition === 'function') {
       try {
-        doc.startViewTransition(() => {
+        const vt = doc.startViewTransition(() => {
           flushSync(update);
         });
+        vt?.ready?.catch(() => undefined);
+        vt?.finished?.catch(() => undefined);
+        vt?.updateCallbackDone?.catch(() => undefined);
         return;
       } catch {
         // Fallback if another view transition is already running
@@ -200,12 +211,45 @@ export function App() {
     });
   }, [runSidebarTransition]);
 
-  // Global keyboard shortcuts: Cmd/Ctrl + K, P (Privacy toggle), and Escape
+  // Global keyboard shortcuts: Cmd/Ctrl + K or '/', P (Privacy toggle), 1-9 (Quick card select), and Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isIntroOpen) return;
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchOpen((prev) => !prev);
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isTypingTarget =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable);
+
+      const hasOpenOverlay =
+        isSearchOpen ||
+        isSubOverviewOpen ||
+        isEcosystemOpen ||
+        isSyncOpen ||
+        Boolean(migrationIdentityId) ||
+        quickPickState.isOpen ||
+        identityEditorState.isOpen;
+
+      // '/' opens global Spotlight search when idle
+      if (
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !isTypingTarget &&
+        !hasOpenOverlay &&
+        e.key === '/'
+      ) {
+        e.preventDefault();
+        setIsSearchOpen(true);
         return;
       }
 
@@ -215,18 +259,34 @@ export function App() {
         !e.ctrlKey &&
         !e.altKey &&
         !e.repeat &&
+        !isTypingTarget &&
         e.key.toLowerCase() === 'p'
       ) {
-        const target = e.target as HTMLElement | null;
-        const tag = target?.tagName?.toLowerCase();
-        const isTypingTarget =
-          tag === 'input' ||
-          tag === 'textarea' ||
-          tag === 'select' ||
-          Boolean(target?.isContentEditable);
-        if (!isTypingTarget) {
+        e.preventDefault();
+        togglePrivacyMode();
+        return;
+      }
+
+      // Keys '1'–'9' pull card #N directly to foreground of Wallet Deck
+      if (
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.repeat &&
+        !isTypingTarget &&
+        !hasOpenOverlay &&
+        /^[1-9]$/.test(e.key)
+      ) {
+        const idx = Number(e.key) - 1;
+        const card = identities[idx];
+        if (card) {
           e.preventDefault();
-          togglePrivacyMode();
+          const nextGroup = card.type === 'bank' ? 'bank' : 'identity';
+          runSidebarTransition(() => {
+            setSelectedIdentityId(card.id);
+            setActiveView('wallet');
+            setSidebarSelection({ group: nextGroup, id: card.id });
+          });
           return;
         }
       }
@@ -234,6 +294,8 @@ export function App() {
       if (e.key === 'Escape') {
         if (isSearchOpen) {
           setIsSearchOpen(false);
+        } else if (isEcosystemOpen) {
+          setIsEcosystemOpen(false);
         } else if (isSubOverviewOpen) {
           handleCloseSubOverview();
         } else if (isSyncOpen) {
@@ -253,15 +315,21 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    isIntroOpen,
     isSearchOpen,
     isSubOverviewOpen,
+    isEcosystemOpen,
     isSyncOpen,
     migrationIdentityId,
     quickPickState.isOpen,
     identityEditorState.isOpen,
     isMobileSidebarOpen,
+    identities,
     togglePrivacyMode,
     handleCloseSubOverview,
+    runSidebarTransition,
+    setSelectedIdentityId,
+    setActiveView,
   ]);
 
   // Sidebar & Deck Navigation Callbacks (all powered by grouped View Transitions)
@@ -452,6 +520,10 @@ export function App() {
         onOpenSync={() => setIsSyncOpen(true)}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
         onReplayIntro={handleReplayIntro}
+        onSelectCard={handleSidebarSelectCard}
+        onSelectView={handleSidebarSelectView}
+        onAddBank={() => handleAddIdentityWithType('bank')}
+        onOpenEcosystem={() => setIsEcosystemOpen(true)}
         isOffline={isOffline}
         offlineReady={offlineReady}
       />
@@ -518,7 +590,7 @@ export function App() {
                 </span>
               ) : (
                 <span
-                  className={`h-1.5 w-1.5 rounded-full bg-[#10B981] ${
+                  className={`h-1.5 w-1.5 rounded-full bg-zinc-400/70 dark:bg-zinc-600 ${
                     offlineReady ? 'opacity-100' : 'opacity-50'
                   }`}
                   title={language === 'zh' ? 'PWA 离线可用' : 'PWA Offline Ready'}
@@ -527,12 +599,28 @@ export function App() {
               <span className="font-mono tracking-tight">
                 IdentiDeck · Local-First · Zero Passwords · AES-256-GCM
               </span>
+              <span aria-hidden="true" className="opacity-45">
+                ·
+              </span>
+              <button
+                type="button"
+                data-testid="open-ecosystem-atlas-btn"
+                onClick={() => setIsEcosystemOpen(true)}
+                className="cursor-pointer font-medium text-zinc-500 underline-offset-4 transition-colors hover:text-[#111113] hover:underline dark:text-zinc-400 dark:hover:text-[#FAFAFA]"
+              >
+                {language === 'zh' ? '52 银行与身份图鉴' : '52 Banks Atlas'}
+              </button>
             </div>
           </footer>
         </div>
       </div>
 
       {/* Modals & Slide-Over Drawers */}
+      <EcosystemAtlasModal
+        isOpen={isEcosystemOpen}
+        onClose={() => setIsEcosystemOpen(false)}
+        onAddIdentityWithType={handleAddIdentityWithType}
+      />
       <IdentityEditorModal
         isOpen={identityEditorState.isOpen}
         editingIdentity={identityEditorState.editingIdentity}
@@ -573,7 +661,11 @@ export function App() {
 
       <CommandSearchModal
         isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
+        initialQuery={searchInitialQuery}
+        onClose={() => {
+          setIsSearchOpen(false);
+          setSearchInitialQuery('');
+        }}
         onSelectBindingWallet={(identityId, bindingId) =>
           handleJumpToWallet(identityId, bindingId)
         }
@@ -581,6 +673,14 @@ export function App() {
         onSelectIdentityWallet={(identityId) => handleJumpToWallet(identityId)}
         onSelectIdentityGraph={handleIsolateIdentityInGraph}
         onQuickBindService={handleQuickBindFromSearch}
+      />
+
+      <SelectionFloatCapsule
+        language={language}
+        onSearchText={(text) => {
+          setSearchInitialQuery(text);
+          setIsSearchOpen(true);
+        }}
       />
 
       <UndoToast />

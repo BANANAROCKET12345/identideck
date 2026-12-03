@@ -112,10 +112,12 @@ function getBillingStrokeColor(isDark: boolean): string {
 function formatPriceOnly(
   binding: AppBinding,
   language: 'zh' | 'en',
+  includeCycle = true,
 ): string | null {
   const sub = binding.subscription;
   if (!sub?.isPaid) return null;
-  const cycle = sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : '';
+  const cycle =
+    includeCycle && sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : '';
   if (typeof sub.price === 'number' && sub.price > 0) {
     const amt = Number.isInteger(sub.price)
       ? sub.price.toString()
@@ -526,8 +528,8 @@ export function RelationshipGraph({
       const x2 = rRect.left + rRect.width / 2 - containerRect.left;
       const y2 = rRect.top + rRect.height / 2 - containerRect.top;
 
-      const spanX = Math.max(24, x2 - x1);
-      const handle = Math.max(28, spanX * 0.46);
+      const spanX = Math.max(12, x2 - x1);
+      const handle = spanX < 64 ? spanX * 0.52 : Math.max(28, spanX * 0.46);
       const path = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + handle).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - handle).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 
       const tPos =
@@ -682,26 +684,39 @@ export function RelationshipGraph({
   }
 
   return (
-    <section className="mx-auto max-w-[1120px] px-4 pb-32 pt-3 sm:px-6 sm:pb-8 sm:pt-5">
-      {/* Compact Single-Screen Header & Inline Filters */}
-      <div className="mb-3 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-baseline gap-2.5">
-          <h1 className="text-xl sm:text-[22px] font-semibold tracking-[-0.025em] text-[#111113] dark:text-[#FAFAFA]">
-            {t('graphTitle')}
-          </h1>
-          <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
-            {edges.length} {language === 'zh' ? '条链路' : 'links'}
-          </span>
+    <section className="mx-auto max-w-[1120px] px-3 pb-32 pt-3 sm:px-6 sm:pb-8 sm:pt-5">
+      {/* Compact Single-Screen Header & Balanced Mobile/Desktop Filters */}
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-xl sm:text-[22px] font-semibold tracking-[-0.025em] text-[#111113] dark:text-[#FAFAFA]">
+              {t('graphTitle')}
+            </h1>
+            <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+              {edges.length} {language === 'zh' ? '条链路' : 'links'}
+            </span>
+          </div>
+
+          {isolation.active && (
+            <button
+              type="button"
+              onClick={handleResetFocus}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-2.5 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-zinc-800 sm:hidden dark:border dark:border-white/[0.15] dark:bg-white/[0.12] dark:text-[#FAFAFA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/[0.18]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              {t('graphResetFocus')}
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Graph Mode Switcher: All / Login / Bank Billing */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {/* Graph Mode Switcher: Full-width 3-column pill on mobile, inline on sm+ */}
           {hasBankCards && (
             <div
               role="group"
               aria-label={language === 'zh' ? '图谱视图模式' : 'Graph link mode'}
               data-testid="graph-mode-switcher"
-              className="inline-flex h-8.5 items-center rounded-xl bg-black/[0.045] p-0.5 dark:bg-white/[0.06]"
+              className="grid w-full grid-cols-3 h-8.5 items-center rounded-xl bg-black/[0.045] p-0.5 sm:inline-flex sm:w-auto dark:bg-white/[0.05]"
             >
               {(
                 [
@@ -719,7 +734,7 @@ export function RelationshipGraph({
                     onClick={() => setGraphMode(mode.id)}
                     className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                       active
-                        ? 'text-white dark:text-[#09090B]'
+                        ? 'text-white dark:text-[#FAFAFA]'
                         : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
                     }`}
                   >
@@ -727,13 +742,10 @@ export function RelationshipGraph({
                       <motion.span
                         layoutId="graph-mode-pill"
                         transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                        className="absolute inset-0 rounded-lg bg-[#111113] shadow-2xs dark:bg-[#FAFAFA]"
+                        className="absolute inset-0 rounded-lg bg-[#111113] shadow-2xs dark:bg-white/[0.14] dark:ring-1 dark:ring-inset dark:ring-white/[0.14]"
                       />
                     )}
                     <span className="relative z-10 inline-flex items-center gap-1.5">
-                      {mode.id === 'billing' && (
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                      )}
                       {mode.label}
                     </span>
                   </button>
@@ -742,143 +754,145 @@ export function RelationshipGraph({
             </div>
           )}
 
-          {/* Paid Only Toggle */}
-          <div
-            role="group"
-            aria-label={language === 'zh' ? '订阅筛选' : 'Subscription filter'}
-            className="inline-flex h-8.5 items-center rounded-xl bg-black/[0.045] p-0.5 dark:bg-white/[0.06]"
-          >
-            <button
-              type="button"
-              onClick={() => setPaidOnly(false)}
-              className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
-                !paidOnly
-                  ? 'text-[#111113] dark:text-[#FAFAFA]'
-                  : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-              }`}
+          {/* Balanced Row 2 on Mobile: Paid Only Toggle + Category Dropdown */}
+          <div className="flex items-center justify-between gap-2 sm:justify-start">
+            {/* Paid Only Toggle */}
+            <div
+              role="group"
+              aria-label={language === 'zh' ? '订阅筛选' : 'Subscription filter'}
+              className="inline-flex h-8.5 items-center rounded-xl bg-black/[0.045] p-0.5 dark:bg-white/[0.06]"
             >
-              {!paidOnly && (
-                <motion.span
-                  layoutId="graph-paid-filter-pill"
-                  transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                  className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-white/[0.14]"
-                />
-              )}
-              <span className="relative z-10">{t('filterAll')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPaidOnly(true)}
-              className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
-                paidOnly
-                  ? 'text-[#111113] dark:text-[#FAFAFA]'
-                  : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-              }`}
-            >
-              {paidOnly && (
-                <motion.span
-                  layoutId="graph-paid-filter-pill"
-                  transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                  className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-white/[0.14]"
-                />
-              )}
-              <span className="relative z-10 inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
-                {t('filterPaidOnly')}
-              </span>
-            </button>
-          </div>
-
-          {/* Category Popover Dropdown */}
-          {availableCategories.length > 1 && (
-            <div ref={categoryDropdownRef} className="relative">
               <button
                 type="button"
-                aria-haspopup="listbox"
-                aria-expanded={isCategoryMenuOpen}
-                aria-label={t('cat_all')}
-                data-testid="graph-category-trigger"
-                onClick={() => setIsCategoryMenuOpen((open) => !open)}
-                className={`inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-all ${
-                  selectedCategory !== 'all' || isCategoryMenuOpen
-                    ? 'border-black/22 bg-white text-[#111113] dark:border-white/25 dark:bg-[#1A1A21] dark:text-[#FAFAFA]'
-                    : 'border-black/[0.08] bg-white/80 text-[#52525B] hover:border-black/18 hover:text-[#111113] dark:border-white/[0.09] dark:bg-[#121216]/85 dark:text-[#A1A1AA] dark:hover:border-white/18 dark:hover:text-[#FAFAFA]'
+                onClick={() => setPaidOnly(false)}
+                className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                  !paidOnly
+                    ? 'text-[#111113] dark:text-[#FAFAFA]'
+                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
                 }`}
               >
-                <Filter className="h-3.5 w-3.5 opacity-75" />
-                <span className="max-w-[110px] truncate">
-                  {selectedCategory === 'all'
-                    ? t('cat_all')
-                    : getCategoryLabel(language, selectedCategory)}
-                </span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 opacity-65 transition-transform duration-200 ${
-                    isCategoryMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
+                {!paidOnly && (
+                  <motion.span
+                    layoutId="graph-paid-filter-pill"
+                    transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
+                    className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-white/[0.14]"
+                  />
+                )}
+                <span className="relative z-10">{t('filterAll')}</span>
               </button>
 
-              <AnimatePresence>
-                {isCategoryMenuOpen && (
-                  <motion.div
-                    role="listbox"
-                    aria-label={t('cat_all')}
-                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                    animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+              <button
+                type="button"
+                onClick={() => setPaidOnly(true)}
+                className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                  paidOnly
+                    ? 'text-[#111113] dark:text-[#FAFAFA]'
+                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                {paidOnly && (
+                  <motion.span
+                    layoutId="graph-paid-filter-pill"
                     transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                    className="liquid-glass absolute right-0 top-10 z-40 min-w-[180px] origin-top-right overflow-hidden rounded-2xl p-1.5"
-                  >
-                    {(
-                      [
-                        { id: 'all' as const, label: t('cat_all') },
-                        ...availableCategories.map((cat) => ({
-                          id: cat.id,
-                          label: getCategoryLabel(language, cat.id),
-                        })),
-                      ]
-                    ).map((option) => {
-                      const isOptionSelected = selectedCategory === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          role="option"
-                          aria-selected={isOptionSelected}
-                          onClick={() => {
-                            setSelectedCategory(option.id);
-                            setIsCategoryMenuOpen(false);
-                          }}
-                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                            isOptionSelected
-                              ? 'bg-black/[0.06] font-semibold text-[#111113] dark:bg-white/[0.1] dark:text-[#FAFAFA]'
-                              : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111113] dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]'
-                          }`}
-                        >
-                          <span className="truncate">{option.label}</span>
-                          {isOptionSelected && (
-                            <Check className="h-3.5 w-3.5 shrink-0 text-[#111113] dark:text-[#FAFAFA]" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </motion.div>
+                    className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-white/[0.14]"
+                  />
                 )}
-              </AnimatePresence>
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {t('filterPaidOnly')}
+                </span>
+              </button>
             </div>
-          )}
 
-          {isolation.active && (
-            <button
-              type="button"
-              onClick={handleResetFocus}
-              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-3 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {t('graphResetFocus')}
-            </button>
-          )}
+            {/* Category Popover Dropdown */}
+            {availableCategories.length > 1 && (
+              <div ref={categoryDropdownRef} className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={isCategoryMenuOpen}
+                  aria-label={t('cat_all')}
+                  data-testid="graph-category-trigger"
+                  onClick={() => setIsCategoryMenuOpen((open) => !open)}
+                  className={`inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-all ${
+                    selectedCategory !== 'all' || isCategoryMenuOpen
+                      ? 'border-black/22 bg-white text-[#111113] dark:border-white/25 dark:bg-[#1A1A21] dark:text-[#FAFAFA]'
+                      : 'border-black/[0.08] bg-white/80 text-[#52525B] hover:border-black/18 hover:text-[#111113] dark:border-white/[0.09] dark:bg-[#121216]/85 dark:text-[#A1A1AA] dark:hover:border-white/18 dark:hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  <Filter className="h-3.5 w-3.5 opacity-75" />
+                  <span className="max-w-[110px] truncate">
+                    {selectedCategory === 'all'
+                      ? t('cat_all')
+                      : getCategoryLabel(language, selectedCategory)}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 opacity-65 transition-transform duration-200 ${
+                      isCategoryMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {isCategoryMenuOpen && (
+                    <motion.div
+                      role="listbox"
+                      aria-label={t('cat_all')}
+                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                      animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                      transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
+                      className="liquid-glass absolute right-0 top-10 z-40 min-w-[180px] origin-top-right overflow-hidden rounded-2xl p-1.5"
+                    >
+                      {(
+                        [
+                          { id: 'all' as const, label: t('cat_all') },
+                          ...availableCategories.map((cat) => ({
+                            id: cat.id,
+                            label: getCategoryLabel(language, cat.id),
+                          })),
+                        ]
+                      ).map((option) => {
+                        const isOptionSelected = selectedCategory === option.id;
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isOptionSelected}
+                            onClick={() => {
+                              setSelectedCategory(option.id);
+                              setIsCategoryMenuOpen(false);
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                              isOptionSelected
+                                ? 'bg-black/[0.06] font-semibold text-[#111113] dark:bg-white/[0.1] dark:text-[#FAFAFA]'
+                                : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111113] dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]'
+                            }`}
+                          >
+                            <span className="truncate">{option.label}</span>
+                            {isOptionSelected && (
+                              <Check className="h-3.5 w-3.5 shrink-0 text-[#111113] dark:text-[#FAFAFA]" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+
+            {isolation.active && (
+              <button
+                type="button"
+                onClick={handleResetFocus}
+                className="hidden sm:inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-3 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-zinc-800 dark:border dark:border-white/[0.15] dark:bg-white/[0.12] dark:text-[#FAFAFA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/[0.18]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t('graphResetFocus')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -891,81 +905,92 @@ export function RelationshipGraph({
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
             transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-            className="mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-black/[0.08] bg-white/90 px-3.5 py-2 shadow-xs dark:border-white/[0.1] dark:bg-[#14141A]/90"
+            className="mb-3 flex flex-col gap-2 rounded-2xl border border-black/[0.08] bg-white/90 px-3 py-2.5 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5 sm:px-3.5 sm:py-2 dark:border-white/[0.1] dark:bg-[#14141A]/90"
           >
-            <div className="flex min-w-0 items-center gap-2.5">
-              {focusedIdentity ? (
-                <>
-                  <IdentityLogoBadge identity={focusedIdentity} size="xs" />
-                  <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
-                    <span className="truncate text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
-                      {focusedIdentity.label}
-                    </span>
-                    <span className="truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
-                      <ScrambleText
-                        text={formatIdentityIdentifier(
-                          focusedIdentity.identifier,
-                          focusedIdentity.type,
-                          privacyMode,
-                          { last4: focusedIdentity.cardLast4, compact: true },
-                        )}
-                        triggerKey={privacyMode}
-                      />
-                    </span>
-                    <span className="text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
-                      ·{' '}
-                      {focusedIdentity.type === 'bank'
-                        ? t('bankBoundSubsCount', { count: isolation.serviceIds.size })
-                        : t('graphConnectedCount', { count: isolation.serviceIds.size })}
-                    </span>
-                  </div>
-                </>
-              ) : focusedService ? (
-                <>
-                  <ServiceBadge
-                    serviceId={focusedService.serviceId}
-                    serviceName={focusedService.serviceName}
-                    serviceDomain={focusedService.serviceDomain}
-                    size="xs"
-                  />
-                  <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
-                    <span className="truncate text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
-                      {focusedService.serviceName}
-                    </span>
-                    <span className="truncate text-xs text-[#52525B] dark:text-[#A1A1AA]">
-                      {focusedService.bindings
-                        .map((b) => {
-                          const owner = identityMap.get(b.identityId);
-                          const payCard = b.subscription?.paymentCardId
-                            ? identityMap.get(b.subscription.paymentCardId)
-                            : undefined;
-                          const parts: string[] = [];
-                          if (owner) {
-                            parts.push(
-                              `${owner.label} (${getAuthMethodLabel(language, b.authMethod)})`,
-                            );
-                          }
-                          if (payCard) {
-                            parts.push(
-                              `${t('billingChipPrefix')}: ${payCard.bankName || payCard.label}`,
-                            );
-                          }
-                          return parts.join(' → ');
-                        })
-                        .filter(Boolean)
-                        .join(' / ')}
-                    </span>
-                  </div>
-                </>
-              ) : null}
+            <div className="flex min-w-0 items-center justify-between gap-2 sm:justify-start">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {focusedIdentity ? (
+                  <>
+                    <IdentityLogoBadge identity={focusedIdentity} size="xs" />
+                    <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
+                      <span className="truncate text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                        {focusedIdentity.label}
+                      </span>
+                      <span className="truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        <ScrambleText
+                          text={formatIdentityIdentifier(
+                            focusedIdentity.identifier,
+                            focusedIdentity.type,
+                            privacyMode,
+                            { last4: focusedIdentity.cardLast4, compact: true },
+                          )}
+                          triggerKey={privacyMode}
+                        />
+                      </span>
+                      <span className="text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                        ·{' '}
+                        {focusedIdentity.type === 'bank'
+                          ? t('bankBoundSubsCount', { count: isolation.serviceIds.size })
+                          : t('graphConnectedCount', { count: isolation.serviceIds.size })}
+                      </span>
+                    </div>
+                  </>
+                ) : focusedService ? (
+                  <>
+                    <ServiceBadge
+                      serviceId={focusedService.serviceId}
+                      serviceName={focusedService.serviceName}
+                      serviceDomain={focusedService.serviceDomain}
+                      size="xs"
+                    />
+                    <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
+                      <span className="truncate text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                        {focusedService.serviceName}
+                      </span>
+                      <span className="truncate text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                        {focusedService.bindings
+                          .map((b) => {
+                            const owner = identityMap.get(b.identityId);
+                            const payCard = b.subscription?.paymentCardId
+                              ? identityMap.get(b.subscription.paymentCardId)
+                              : undefined;
+                            const parts: string[] = [];
+                            if (owner) {
+                              parts.push(
+                                `${owner.label} (${getAuthMethodLabel(language, b.authMethod)})`,
+                              );
+                            }
+                            if (payCard) {
+                              parts.push(
+                                `${t('billingChipPrefix')}: ${payCard.bankName || payCard.label}`,
+                              );
+                            }
+                            return parts.join(' → ');
+                          })
+                          .filter(Boolean)
+                          .join(' / ')}
+                      </span>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleResetFocus}
+                aria-label={t('graphResetFocus')}
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-[#111113] sm:hidden dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {focusedIdentity && onJumpToWallet && (
                 <button
                   type="button"
                   onClick={() => onJumpToWallet(focusedIdentity.id)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
                 >
                   <Wallet className="h-3.5 w-3.5" />
                   {language === 'zh' ? '在卡包查看' : 'Open Wallet'}
@@ -975,7 +1000,7 @@ export function RelationshipGraph({
                 <button
                   type="button"
                   onClick={() => onOpenMigration(focusedIdentity.id)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-500/18 dark:border-amber-400/25 dark:bg-amber-400/12 dark:text-amber-300"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-500/18 dark:border-amber-400/25 dark:bg-amber-400/12 dark:text-amber-300"
                 >
                   <ShieldAlert className="h-3.5 w-3.5" />
                   {focusedIdentity.type === 'bank'
@@ -992,7 +1017,7 @@ export function RelationshipGraph({
                       focusedService.bindings[0].id,
                     )
                   }
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
                 >
                   <ArrowUpRight className="h-3.5 w-3.5" />
                   {language === 'zh' ? '定位详情' : 'Inspect'}
@@ -1002,7 +1027,7 @@ export function RelationshipGraph({
                 type="button"
                 onClick={handleResetFocus}
                 aria-label={t('graphResetFocus')}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+                className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-[#111113] sm:flex dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1019,27 +1044,36 @@ export function RelationshipGraph({
             handleResetFocus();
           }
         }}
-        className="dot-matrix-bg relative overflow-hidden rounded-[24px] border border-black/[0.07] bg-white/78 p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_18px_44px_-28px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]/84 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_24px_60px_-28px_rgba(0,0,0,0.85)]"
+        className="dot-matrix-bg relative overflow-hidden rounded-[24px] border border-black/[0.07] bg-white/78 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_18px_44px_-28px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]/84 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_24px_60px_-28px_rgba(0,0,0,0.85)]"
       >
-        {/* Prominent Top Legend Bar (Solid = Direct, Gray Dashed = OAuth, Gold Dashed = Bank Auto-Debit) */}
+        {/* Prominent Top Legend Bar (Compact 1-row on mobile, full descriptive on sm+) */}
         <div
           data-testid="graph-top-legend"
-          className="relative z-20 mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5 text-xs text-[#52525B] dark:border-white/[0.07] dark:text-[#A1A1AA]"
+          className="relative z-20 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2 text-xs text-[#52525B] sm:mb-3.5 sm:pb-2.5 dark:border-white/[0.07] dark:text-[#A1A1AA]"
         >
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            <span className="inline-flex items-center gap-2">
-              <span className="inline-block h-0.5 w-5 rounded-full bg-[#27272A] dark:bg-[#E4E4E7]" />
-              <span>{language === 'zh' ? '实线 = 直注 / 手机验证' : 'Solid = Direct / SMS'}</span>
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 sm:gap-x-5 sm:gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5 sm:gap-2">
+              <span className="inline-block h-0.5 w-4 rounded-full bg-[#27272A] sm:w-5 dark:bg-[#E4E4E7]" />
+              <span className="sm:hidden">{language === 'zh' ? '直注' : 'Direct'}</span>
+              <span className="hidden sm:inline">
+                {language === 'zh' ? '实线 = 直注 / 手机验证' : 'Solid = Direct / SMS'}
+              </span>
             </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="inline-block h-0 w-5 border-t-2 border-dashed border-zinc-400 dark:border-zinc-400" />
-              <GitBranch className="h-3.5 w-3.5 opacity-75" />
-              <span>{language === 'zh' ? '灰虚线 = OAuth 授权' : 'Gray Dashed = OAuth'}</span>
+            <span className="inline-flex items-center gap-1.5 sm:gap-2">
+              <span className="inline-block h-0 w-4 border-t-2 border-dashed border-zinc-400 sm:w-5 dark:border-zinc-400" />
+              <GitBranch className="hidden h-3.5 w-3.5 opacity-75 sm:inline" />
+              <span className="sm:hidden">OAuth</span>
+              <span className="hidden sm:inline">
+                {language === 'zh' ? '灰虚线 = OAuth 授权' : 'Gray Dashed = OAuth'}
+              </span>
             </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="inline-block h-0 w-5 border-t-2 border-dashed border-amber-500" />
-              <CreditCard className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              <span>{language === 'zh' ? '金虚线 = 银行自动扣款' : 'Gold Dashed = Auto-Debit'}</span>
+            <span className="inline-flex items-center gap-1.5 sm:gap-2">
+              <span className="inline-block h-0 w-4 border-t-2 border-dashed border-amber-500 sm:w-5" />
+              <CreditCard className="hidden h-3.5 w-3.5 text-amber-600 sm:inline dark:text-amber-400" />
+              <span className="sm:hidden">{language === 'zh' ? '银行扣款' : 'Auto-Debit'}</span>
+              <span className="hidden sm:inline">
+                {language === 'zh' ? '金虚线 = 银行自动扣款' : 'Gold Dashed = Auto-Debit'}
+              </span>
             </span>
           </div>
           <span className="hidden md:inline text-xs text-[#71717A] dark:text-[#8E8E98]">
@@ -1264,7 +1298,7 @@ export function RelationshipGraph({
           onClick={(e) => {
             if (e.target === e.currentTarget && isolation.active) handleResetFocus();
           }}
-          className="relative z-20 mb-2 grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] gap-x-6 sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
+          className="relative z-20 mb-2 grid grid-cols-[136px_minmax(0,1fr)] gap-x-4 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
         >
           <span className="px-1 text-xs font-semibold tracking-wide text-[#71717A] uppercase dark:text-[#8E8E98]">
             {graphMode === 'billing'
@@ -1298,15 +1332,15 @@ export function RelationshipGraph({
             </button>
           </div>
         ) : (
-          /* Single-Screen Bipartite Columns */
+          /* Single-Screen Bipartite Columns (Zero-Truncation 136px+1fr on Mobile, 0.92fr+1.18fr on sm+) */
           <div
             onClick={(e) => {
               if (e.target === e.currentTarget && isolation.active) handleResetFocus();
             }}
-            className="relative z-20 grid grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] items-start gap-x-6 sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
+            className="relative z-20 grid grid-cols-[136px_minmax(0,1fr)] items-start gap-x-4 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
           >
             {/* LEFT COLUMN: Compact Identity & Bank Nodes */}
-            <div className="flex min-w-0 flex-col gap-2.5">
+            <div className="flex min-w-0 flex-col gap-2 sm:gap-2.5">
               {visibleIdentities.map((card) => {
                 const isBank = card.type === 'bank';
                 const stats = identityBindingCounts.get(card.id) ?? { total: 0, paid: 0 };
@@ -1349,7 +1383,7 @@ export function RelationshipGraph({
                       )
                     }
                     style={{ opacity: cardOpacity }}
-                    className={`group relative flex w-full cursor-pointer flex-col rounded-xl border px-3 py-2.5 text-left backdrop-blur-xl transition-all duration-200 ${
+                    className={`group relative flex w-full cursor-pointer flex-col rounded-xl border px-2 py-2 text-left backdrop-blur-xl transition-all duration-200 sm:px-3 sm:py-2.5 ${
                       isSelected
                         ? isBank
                           ? 'border-amber-500/45 bg-white shadow-sm ring-1 ring-amber-500/20 dark:border-amber-400/45 dark:bg-[#171614] dark:ring-amber-400/20'
@@ -1359,26 +1393,26 @@ export function RelationshipGraph({
                           : 'border-black/[0.07] bg-white/88 hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-[#121216]/88 dark:hover:border-white/18 dark:hover:bg-[#16161B]'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5">
                       <IdentityLogoBadge identity={card} size="xs" />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
                           <div className="flex min-w-0 items-center gap-1.5">
                             <span
-                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              className="hidden sm:inline-block h-1.5 w-1.5 shrink-0 rounded-full"
                               style={{ backgroundColor: accentStroke }}
                             />
-                            <span className="truncate text-[13px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                            <span className="line-clamp-2 text-xs leading-[1.3] font-semibold tracking-tight text-[#111113] sm:line-clamp-none sm:truncate sm:text-[13px] sm:leading-snug dark:text-[#FAFAFA]">
                               {card.label}
                             </span>
                           </div>
-                          <span className="shrink-0 font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="hidden sm:inline shrink-0 font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                             {stats.total}
                           </span>
                         </div>
 
-                        <p className="mt-0.5 truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        <p className="hidden sm:block mt-0.5 truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
                           <ScrambleText text={formattedId} triggerKey={privacyMode} />
                         </p>
                       </div>
@@ -1403,7 +1437,7 @@ export function RelationshipGraph({
               })}
             </div>
 
-            {/* RIGHT COLUMN: Single-Row Compact Service Strips (10+ Nodes Fit cleanly inside One Screen!) */}
+            {/* RIGHT COLUMN: Single-Row Compact Service Strips (Zero-Truncation on 430px & 10+ Nodes in 1 Desktop Screen!) */}
             <div className="flex min-w-0 flex-col gap-1.5">
               {serviceGroups.map((group) => {
                 const isSelected =
@@ -1422,8 +1456,11 @@ export function RelationshipGraph({
                       : 0.58
                     : 1;
                 const primaryBinding = group.bindings[0];
-                const priceTag = primaryBinding
-                  ? formatPriceOnly(primaryBinding, language)
+                const priceTagDesktop = primaryBinding
+                  ? formatPriceOnly(primaryBinding, language, true)
+                  : null;
+                const priceTagMobile = primaryBinding
+                  ? formatPriceOnly(primaryBinding, language, false)
                   : null;
                 const isMultiAccount = group.bindings.length > 1;
                 const primaryAuth = primaryBinding?.authMethod ?? 'direct';
@@ -1467,6 +1504,11 @@ export function RelationshipGraph({
                           : 'border-black/[0.07] bg-white/88 hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-[#121216]/88 dark:hover:border-white/18 dark:hover:bg-[#16161B]'
                     }`}
                   >
+                    {/* Subtle GPU Perimeter Beam for Urgent Renewals (<= 2d) */}
+                    {group.soonestRenewal?.urgency === 'urgent' && (
+                      <span aria-hidden="true" className="urgent-border-beam" />
+                    )}
+
                     {/* Left-Edge Precision Anchor Dot */}
                     <span
                       ref={(el) => {
@@ -1484,20 +1526,20 @@ export function RelationshipGraph({
                       }}
                     />
 
-                    {/* Compact Single-Row Strip (42px height -> 10+ nodes in 1 desktop viewport!) */}
+                    {/* Compact Single-Row Strip (44px mobile touch height / 42px desktop) */}
                     <button
                       type="button"
                       onClick={() => handleToggleServiceFocus(group.serviceId)}
-                      className="flex h-[42px] w-full cursor-pointer items-center justify-between gap-2 px-2.5 sm:px-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111113] dark:focus-visible:ring-[#FAFAFA]"
+                      className="flex h-[44px] sm:h-[42px] w-full cursor-pointer items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111113] dark:focus-visible:ring-[#FAFAFA]"
                     >
-                      <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <ServiceBadge
                           serviceId={group.serviceId}
                           serviceName={group.serviceName}
                           serviceDomain={group.serviceDomain}
                           size="xs"
                         />
-                        <span className="truncate text-[13px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                        <span className="truncate text-xs sm:text-[13px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
                           {group.serviceName}
                         </span>
                         {isMultiAccount && (
@@ -1510,7 +1552,7 @@ export function RelationshipGraph({
                         </span>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2 pr-0 sm:pr-5">
+                      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 pr-0 sm:pr-5">
                         {group.soonestRenewal &&
                           (group.soonestRenewal.urgency === 'urgent' ||
                             group.soonestRenewal.urgency === 'soon') && (
@@ -1530,9 +1572,14 @@ export function RelationshipGraph({
                             </span>
                           )}
 
-                        {priceTag && (
-                          <span className="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                            {priceTag}
+                        {priceTagMobile && (
+                          <span className="sm:hidden text-xs font-semibold tracking-tight tabular-nums text-emerald-700 dark:text-emerald-300">
+                            {priceTagMobile}
+                          </span>
+                        )}
+                        {priceTagDesktop && (
+                          <span className="hidden sm:inline font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                            {priceTagDesktop}
                           </span>
                         )}
                       </div>

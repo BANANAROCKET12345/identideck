@@ -42,11 +42,16 @@ export interface IdentityCardVisualProps {
 }
 
 const SURFACE_GRADIENTS: Record<CardTheme, string> = {
-  titanium: 'linear-gradient(142deg, #27282E 0%, #16171C 52%, #0A0A0D 100%)',
-  navy: 'linear-gradient(142deg, #1E3B63 0%, #122644 54%, #091426 100%)',
-  emerald: 'linear-gradient(142deg, #0E4F3D 0%, #083328 54%, #041C16 100%)',
-  silver: 'linear-gradient(142deg, #FFFFFF 0%, #ECEEF2 52%, #D4D7DF 100%)',
-  amber: 'linear-gradient(142deg, #5C431C 0%, #3A2910 54%, #1D1306 100%)',
+  titanium:
+    'radial-gradient(120% 95% at 14% 8%, rgba(255,255,255,0.09) 0%, transparent 56%), linear-gradient(146deg, #23242A 0%, #131418 52%, #09090C 100%)',
+  navy:
+    'radial-gradient(120% 95% at 14% 8%, rgba(160,196,255,0.12) 0%, transparent 56%), linear-gradient(146deg, #1B3050 0%, #101E35 54%, #08101E 100%)',
+  emerald:
+    'radial-gradient(120% 95% at 14% 8%, rgba(167,243,208,0.10) 0%, transparent 56%), linear-gradient(146deg, #0E4234 0%, #082B22 54%, #041712 100%)',
+  silver:
+    'radial-gradient(110% 90% at 16% 6%, rgba(255,255,255,0.92) 0%, transparent 54%), linear-gradient(146deg, #FFFFFF 0%, #ECEEF2 52%, #D8DBE2 100%)',
+  amber:
+    'radial-gradient(120% 95% at 14% 8%, rgba(253,230,138,0.10) 0%, transparent 56%), linear-gradient(146deg, #4B381B 0%, #2E210E 54%, #171005 100%)',
 };
 
 /**
@@ -552,7 +557,7 @@ export function IdentityCardVisual({
 
     const cardSizeClass = compact
       ? 'w-full min-h-[164px] rounded-[18px] p-4'
-      : 'w-full h-[168px] sm:h-[208px] rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4.5';
+      : 'w-full h-[168px] lg:h-[208px] rounded-[20px] lg:rounded-[22px] p-3.5 lg:p-4.5';
 
     // Pure Apple Wallet Physical Card Face — ZERO App stickers, ZERO black price pills, ZERO occlusion!
     const cardFaceContent = useRealCardPhoto ? (
@@ -806,8 +811,8 @@ export function IdentityCardVisual({
                     ? 'min-h-[161px] w-full rounded-[17.5px] p-4'
                     : 'min-h-[164px] w-full rounded-[18px] p-4'
                   : hasEdgeCore
-                    ? 'h-[165px] sm:h-[205px] w-full rounded-[19.5px] sm:rounded-[21.5px] p-3.5 sm:p-4.5'
-                    : 'h-[168px] sm:h-[208px] w-full rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4.5'
+                    ? 'h-[165px] lg:h-[205px] w-full rounded-[19.5px] lg:rounded-[21.5px] p-3.5 lg:p-4.5'
+                    : 'h-[168px] lg:h-[208px] w-full rounded-[20px] lg:rounded-[22px] p-3.5 lg:p-4.5'
               } ${
                 hasNotch
                   ? compact
@@ -941,7 +946,7 @@ export function IdentityCardVisual({
             className={`relative flex flex-col justify-between overflow-hidden text-left ${
               compact
                 ? 'sim-card-chamfer-compact-inner min-h-[156px] rounded-tl-[18px] rounded-bl-[18px] rounded-br-[18px] p-4'
-                : 'sim-card-chamfer-inner h-[165px] sm:h-[205px] rounded-tl-[20px] rounded-bl-[20px] rounded-br-[20px] sm:rounded-tl-[22px] sm:rounded-bl-[22px] sm:rounded-br-[22px] p-3.5 sm:p-4.5'
+                : 'sim-card-chamfer-inner h-[165px] lg:h-[205px] rounded-tl-[20px] rounded-bl-[20px] rounded-br-[20px] lg:rounded-tl-[22px] lg:rounded-bl-[22px] lg:rounded-br-[22px] p-3.5 lg:p-4.5'
             }`}
             style={{ background: simBg }}
           >
@@ -1120,24 +1125,33 @@ export function IdentityCardVisual({
       className={`group/card wallet-card-surface relative flex w-full flex-col justify-between overflow-hidden text-left select-none ${
         compact
           ? 'min-h-[158px] rounded-[18px] p-4'
-          : 'h-[168px] sm:h-[208px] rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4.5'
+          : 'h-[168px] lg:h-[208px] rounded-[20px] lg:rounded-[22px] p-3.5 lg:p-4.5'
       } ${
         isActive
           ? isLight
-            ? 'ring-1 ring-inset ring-black/22'
-            : 'ring-1 ring-inset ring-white/28'
+            ? 'ring-1 ring-inset ring-black/18 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(0,0,0,0.08)]'
+            : 'ring-1 ring-inset ring-white/22 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_1px_0_0_rgba(255,255,255,0.08),inset_0_-1px_0_rgba(0,0,0,0.5)]'
           : isLight
             ? 'ring-1 ring-inset ring-black/10'
-            : 'ring-1 ring-inset ring-white/14'
+            : 'ring-1 ring-inset ring-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
       } ${className}`}
     >
-      {/* CNC Machined Top Specular Edge */}
+      {/* CNC Machined Top Specular Edge + Subtle Diagonal Anodized Sheen */}
       <span
         className="pointer-events-none absolute inset-x-0 top-0 h-px"
         style={{
           background: isLight
-            ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.98), transparent)'
-            : 'linear-gradient(90deg, transparent, rgba(255,255,255,0.52), transparent)',
+            ? 'linear-gradient(90deg, transparent 4%, rgba(255,255,255,1) 36%, rgba(255,255,255,0.85) 68%, transparent 96%)'
+            : 'linear-gradient(90deg, transparent 4%, rgba(255,255,255,0.46) 30%, rgba(255,255,255,0.18) 70%, transparent 96%)',
+        }}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: isLight
+            ? 'linear-gradient(122deg, rgba(255,255,255,0.42) 0%, transparent 38%, rgba(0,0,0,0.03) 100%)'
+            : 'linear-gradient(122deg, rgba(255,255,255,0.075) 0%, transparent 34%, rgba(0,0,0,0.22) 100%)',
         }}
       />
 
@@ -1147,10 +1161,10 @@ export function IdentityCardVisual({
           isLight ? 'email-anodized-brushed-light' : 'email-anodized-brushed'
         }`}
       />
-      <div className="card-micro-noise absolute inset-0" />
+      <div className="card-micro-noise absolute inset-0 opacity-90" />
       <div
         className={`pointer-events-none absolute inset-0 ${
-          isLight ? 'wallet-card-sheen-light opacity-75' : 'wallet-card-sheen'
+          isLight ? 'wallet-card-sheen-light opacity-75' : 'wallet-card-sheen opacity-85'
         }`}
       />
 
@@ -1160,7 +1174,7 @@ export function IdentityCardVisual({
         style={{
           opacity: tilt.active ? 1 : 0,
           background: `radial-gradient(250px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,${
-            isLight ? '0.52' : '0.22'
+            isLight ? '0.52' : '0.20'
           }), transparent 65%)`,
         }}
       />
@@ -1172,19 +1186,19 @@ export function IdentityCardVisual({
         />
       )}
 
-      {/* Subtle Laser-Etched Concentric Emblem */}
+      {/* Whisper-Fine Laser-Etched Guilloche Hairline (Apple Card Titanium restraint) */}
       <svg
-        viewBox="0 0 180 180"
+        viewBox="0 0 220 220"
         fill="none"
-        className="pointer-events-none absolute -bottom-12 -right-12 h-44 w-44 opacity-[0.07]"
+        className="pointer-events-none absolute -bottom-16 -right-14 h-48 w-48 opacity-[0.042]"
         aria-hidden="true"
       >
-        <circle cx="90" cy="90" r="32" stroke={isLight ? '#111113' : '#FFFFFF'} strokeWidth="1.1" />
-        <circle cx="90" cy="90" r="54" stroke={isLight ? '#111113' : '#FFFFFF'} strokeWidth="1.1" />
-        <circle cx="90" cy="90" r="76" stroke={isLight ? '#111113' : '#FFFFFF'} strokeWidth="1.1" />
+        <circle cx="110" cy="110" r="46" stroke={isLight ? '#111113' : '#FFFFFF'} strokeWidth="0.75" />
+        <circle cx="110" cy="110" r="68" stroke={isLight ? '#111113' : '#FFFFFF'} strokeWidth="0.75" strokeDasharray="2 4" />
+        <circle cx="110" cy="110" r="90" stroke={isLight ? '#111113' : '#FFFFFF'} strokeWidth="0.75" />
       </svg>
 
-      {/* Top Row: Official Provider Squircle + Provider Type + Hover Drag Grip */}
+      {/* Top Row: Official Provider Squircle + Provider Type + Subtle Hardware Pass Mark / Drag Grip */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <MailProviderLogo
@@ -1193,8 +1207,8 @@ export function IdentityCardVisual({
             isLight={isLight}
           />
           <span
-            className={`truncate font-mono text-xs font-semibold tracking-[0.1em] uppercase ${
-              isLight ? 'text-zinc-600' : 'text-white/70'
+            className={`truncate font-mono text-xs font-medium tracking-[0.12em] uppercase ${
+              isLight ? 'text-zinc-500' : 'text-white/55'
             }`}
           >
             {identity.provider && identity.provider !== 'custom'
@@ -1204,6 +1218,22 @@ export function IdentityCardVisual({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {!dragHandleProps && (
+            <span
+              aria-hidden="true"
+              className={`inline-flex h-5 w-7 items-center justify-center rounded-[5px] border ${
+                isLight
+                  ? 'border-black/[0.09] bg-black/[0.025]'
+                  : 'border-white/[0.11] bg-white/[0.03]'
+              }`}
+            >
+              <span
+                className={`h-2.5 w-3.5 rounded-[2px] border ${
+                  isLight ? 'border-black/[0.14]' : 'border-white/[0.16]'
+                }`}
+              />
+            </span>
+          )}
           {dragHandleProps && (
             <button
               type="button"
@@ -1226,7 +1256,7 @@ export function IdentityCardVisual({
       {/* Center: Card Title + Embossed Identifier */}
       <div className="relative z-10 my-auto py-1">
         <h3
-          className={`truncate font-semibold tracking-tight ${
+          className={`truncate font-semibold tracking-[-0.02em] ${
             compact ? 'text-[15px]' : 'text-[17px]'
           } ${primaryText} ${isLight ? 'card-emboss-light' : 'card-emboss-dark'}`}
         >
@@ -1244,15 +1274,15 @@ export function IdentityCardVisual({
       {/* Pure Laser-Etched Metallic Footer — Matches Bank & SIM Industrial Purity */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span
-          className={`truncate font-mono text-xs font-medium tracking-[0.08em] uppercase ${
-            isLight ? 'text-zinc-500' : 'text-white/55'
+          className={`truncate font-mono text-xs font-medium tracking-[0.09em] uppercase ${
+            isLight ? 'text-zinc-400' : 'text-white/42'
           }`}
         >
           {emailDomainLabel}
         </span>
         <span
-          className={`shrink-0 font-mono text-xs font-medium tracking-[0.12em] uppercase ${
-            isLight ? 'text-zinc-500' : 'text-white/55'
+          className={`shrink-0 font-mono text-xs font-medium tracking-[0.14em] uppercase ${
+            isLight ? 'text-zinc-400' : 'text-white/42'
           }`}
         >
           IDENTITY PASS

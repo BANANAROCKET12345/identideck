@@ -31,6 +31,7 @@ import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
 
 export interface CommandSearchModalProps {
   isOpen: boolean;
+  initialQuery?: string;
   onClose: () => void;
   onSelectBindingWallet: (identityId: string, bindingId: string) => void;
   onSelectBindingGraph: (serviceId: string) => void;
@@ -79,6 +80,7 @@ const TYPEWRITER_HINTS = {
 
 export function CommandSearchModal({
   isOpen,
+  initialQuery = '',
   onClose,
   onSelectBindingWallet,
   onSelectBindingGraph,
@@ -99,7 +101,7 @@ export function CommandSearchModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setQuery('');
+    setQuery(initialQuery);
     setActiveIndex(0);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -108,7 +110,7 @@ export function CommandSearchModal({
       window.clearTimeout(timer);
       document.body.style.overflow = prevOverflow;
     };
-  }, [isOpen]);
+  }, [isOpen, initialQuery]);
 
   // Subtle Spotlight typewriter placeholder when open, empty query, and motion allowed
   useEffect(() => {

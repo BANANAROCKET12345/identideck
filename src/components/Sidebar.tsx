@@ -348,7 +348,7 @@ function SidebarNavContent({
                     <span className="inline-flex items-center gap-1">
                       {isDigital && (
                         <span
-                          className="h-1.5 w-1.5 rounded-full bg-emerald-500/80"
+                          className="h-1.5 w-1.5 rounded-full bg-zinc-400/75 dark:bg-zinc-500"
                           title={t('bankRegionDigital')}
                         />
                       )}
@@ -364,7 +364,7 @@ function SidebarNavContent({
         </div>
       </div>
 
-      {/* Quiet Footer Action: Add Identity Card */}
+      {/* Quiet Footer Action: Add Identity Card (Tactile Machined Key, Zero Dark-Mode White Glare) */}
       <div className="border-t border-black/[0.06] p-2.5 dark:border-white/[0.07]">
         <button
           type="button"
@@ -373,9 +373,9 @@ function SidebarNavContent({
             onAfterNavigate?.();
           }}
           data-testid="add-identity-btn"
-          className="tactile-press flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[#111113] px-3 text-[13px] font-medium text-white transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+          className="tactile-press flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#111113] px-3 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-[#27272A] dark:border dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-[#F4F4F5] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] dark:hover:border-white/[0.18] dark:hover:bg-white/[0.13]"
         >
-          <Plus className="h-4 w-4 shrink-0" />
+          <Plus className="h-4 w-4 shrink-0 opacity-85" />
           <span>{t('addIdentityCard')}</span>
         </button>
       </div>

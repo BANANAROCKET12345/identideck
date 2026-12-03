@@ -508,7 +508,6 @@ export const FULL_COLOR_LOGO_DOMAINS: Record<string, string> = {
   shopee: 'shopee.com.my',
   'lazada-my': 'lazada.com.my',
   lazada: 'lazada.com.my',
-  grab: 'grab.com',
   unifi: 'unifi.com.my',
   maxis: 'maxis.com.my',
   celcomdigi: 'celcomdigi.com',

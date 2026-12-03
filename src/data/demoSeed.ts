@@ -95,8 +95,8 @@ export function createDemoVault(): VaultData {
         subscription: {
           isPaid: true,
           planName: 'Plus',
-          price: 20,
-          currency: 'USD',
+          price: 99.9,
+          currency: 'MYR',
           cycle: 'monthly',
           renewalDay: 15,
           paymentCardId: DEMO_IDENTITY_IDS.maybankCard,
@@ -116,8 +116,8 @@ export function createDemoVault(): VaultData {
         subscription: {
           isPaid: true,
           planName: 'Pro',
-          price: 20,
-          currency: 'USD',
+          price: 89.9,
+          currency: 'MYR',
           cycle: 'monthly',
           renewalDay: 8,
           paymentCardId: DEMO_IDENTITY_IDS.maybankCard,

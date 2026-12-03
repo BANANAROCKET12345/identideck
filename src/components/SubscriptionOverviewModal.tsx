@@ -21,6 +21,7 @@ import {
   type RenewalUrgency,
 } from '../utils/renewal';
 import { AnimatedNumber } from './MotionPrimitives';
+import { SwissPrecisionDial } from './MicroMechanical';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
 
 export interface SubscriptionOverviewModalProps {
@@ -81,6 +82,7 @@ export function SubscriptionOverviewModal({
   const privacyMode = useVaultStore((s) => s.privacyMode);
 
   const [period, setPeriod] = useState<'monthly' | 'annual'>('monthly');
+  const [hoveredBankId, setHoveredBankId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -120,6 +122,65 @@ export function SubscriptionOverviewModal({
     () => globalTotals.reduce((acc, item) => acc + item.activePaidCount, 0),
     [globalTotals],
   );
+
+  const totalNormalizedSpend = useMemo(
+    () => estimateNormalizedSpend(globalTotals, isAnnual) || 1,
+    [globalTotals, isAnnual],
+  );
+
+  const dialReadout = useMemo(() => {
+    const hoveredRow = hoveredBankId
+      ? bankBreakdown.find((r) => r.bankCard?.id === hoveredBankId)
+      : undefined;
+    if (hoveredRow && hoveredRow.bankCard) {
+      const rowWeight = estimateNormalizedSpend(hoveredRow.totals, isAnnual);
+      const ratio = Math.min(1, rowWeight / totalNormalizedSpend);
+      const primary = hoveredRow.totals[0];
+      const val = primary
+        ? isAnnual
+          ? primary.yearlyTotal
+          : primary.monthlyTotal > 0
+            ? primary.monthlyTotal
+            : primary.lifetimeTotal
+        : 0;
+      return {
+        ratio,
+        primaryLabel: primary ? `${primary.currency} ${formatAmount(val)}` : '0',
+        secondaryLabel: `${Math.round(ratio * 100)}%`,
+        caption: hoveredRow.bankCard.bankName || hoveredRow.bankCard.label,
+      };
+    }
+
+    const topRow = bankBreakdown[0];
+    const topWeight = topRow ? estimateNormalizedSpend(topRow.totals, isAnnual) : 0;
+    const primaryTotal = globalTotals[0];
+    const totalVal = primaryTotal
+      ? isAnnual
+        ? primaryTotal.yearlyTotal
+        : primaryTotal.monthlyTotal > 0
+          ? primaryTotal.monthlyTotal
+          : primaryTotal.lifetimeTotal
+      : 0;
+    return {
+      ratio: topRow ? Math.min(1, topWeight / totalNormalizedSpend) : 0,
+      primaryLabel: primaryTotal
+        ? `${primaryTotal.currency} ${formatAmount(totalVal)}`
+        : '0',
+      secondaryLabel: isAnnual ? 'ANNUAL' : 'MONTHLY',
+      caption:
+        language === 'zh'
+          ? `${totalPaidCount} 项活跃`
+          : `${totalPaidCount} active`,
+    };
+  }, [
+    hoveredBankId,
+    bankBreakdown,
+    globalTotals,
+    isAnnual,
+    totalNormalizedSpend,
+    totalPaidCount,
+    language,
+  ]);
 
   return (
     <AnimatePresence>
@@ -225,44 +286,54 @@ export function SubscriptionOverviewModal({
                   </span>
                 </div>
 
-                {/* Large Tabular-Nums Multi-Currency Burn Rate */}
+                {/* Large Tabular-Nums Multi-Currency Burn Rate + Swiss 270° 60-Tick Precision Dial */}
                 {globalTotals.length === 0 ? (
                   <p className="mt-4 text-sm font-medium text-[#52525B] dark:text-[#A1A1AA]">
                     {t('noPaidSubs')}
                   </p>
                 ) : (
-                  <div className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                    {globalTotals.map((item) => {
-                      const value = isAnnual
-                        ? item.yearlyTotal
-                        : item.monthlyTotal > 0
-                          ? item.monthlyTotal
-                          : item.lifetimeTotal;
-                      const unit = isAnnual
-                        ? t('subOverviewPerYear')
-                        : item.monthlyTotal > 0
-                          ? language === 'zh'
-                            ? '/月'
-                            : '/mo'
-                          : '';
-                      return (
-                        <div key={item.currency} className="flex items-baseline gap-1.5">
-                          <span className="font-mono text-xs font-semibold tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
-                            {item.currency}
-                          </span>
-                          <span className="font-mono text-2xl sm:text-[30px] font-bold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
-                            <AnimatedNumber
-                              value={value}
-                              decimals={Number.isInteger(value) ? 0 : 2}
-                              durationMs={320}
-                            />
-                          </span>
-                          <span className="text-xs font-medium text-[#71717A] dark:text-[#8E8E98]">
-                            {unit}
-                          </span>
-                        </div>
-                      );
-                    })}
+                  <div className="mt-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+                      {globalTotals.map((item) => {
+                        const value = isAnnual
+                          ? item.yearlyTotal
+                          : item.monthlyTotal > 0
+                            ? item.monthlyTotal
+                            : item.lifetimeTotal;
+                        const unit = isAnnual
+                          ? t('subOverviewPerYear')
+                          : item.monthlyTotal > 0
+                            ? language === 'zh'
+                              ? '/月'
+                              : '/mo'
+                            : '';
+                        return (
+                          <div key={item.currency} className="flex items-baseline gap-1.5">
+                            <span className="font-mono text-xs font-semibold tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
+                              {item.currency}
+                            </span>
+                            <span className="font-mono text-2xl sm:text-[30px] font-bold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                              <AnimatedNumber
+                                value={value}
+                                decimals={Number.isInteger(value) ? 0 : 2}
+                                durationMs={320}
+                              />
+                            </span>
+                            <span className="text-xs font-medium text-[#71717A] dark:text-[#8E8E98]">
+                              {unit}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <SwissPrecisionDial
+                      ratio={dialReadout.ratio}
+                      primaryLabel={dialReadout.primaryLabel}
+                      secondaryLabel={dialReadout.secondaryLabel}
+                      caption={dialReadout.caption}
+                      size={132}
+                    />
                   </div>
                 )}
               </div>
@@ -385,11 +456,15 @@ export function SubscriptionOverviewModal({
                             key={bank.id}
                             type="button"
                             data-testid={`overview-bank-row-${bank.id}`}
+                            onMouseEnter={() => setHoveredBankId(bank.id)}
+                            onMouseLeave={() => setHoveredBankId(null)}
+                            onFocus={() => setHoveredBankId(bank.id)}
+                            onBlur={() => setHoveredBankId(null)}
                             onClick={() => {
                               onClose();
                               onJumpToIdentity(bank.id);
                             }}
-                            className="tactile-press group w-full rounded-2xl border border-black/[0.07] bg-white/80 p-3 text-left transition-colors hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/16 dark:hover:bg-white/[0.06]"
+                            className="tactile-press group w-full cursor-pointer rounded-2xl border border-black/[0.07] bg-white/80 p-3 text-left transition-colors hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/16 dark:hover:bg-white/[0.06]"
                           >
                             {rowContent}
                           </button>

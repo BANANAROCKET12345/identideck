@@ -1,14 +1,25 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useSpring,
+} from 'framer-motion';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   Database,
   Eye,
   EyeOff,
   Globe,
+  Landmark,
   Menu,
   Moon,
   Network,
+  Plus,
   RotateCcw,
   Search,
   Settings,
@@ -19,18 +30,42 @@ import {
   X,
 } from 'lucide-react';
 import { useT } from '../i18n/translations';
-import { useVaultStore } from '../store/useVaultStore';
-import type { ThemeMode } from '../types/vault';
+import {
+  computeSubscriptionTotals,
+  getBindingsForIdentity,
+  useVaultStore,
+} from '../store/useVaultStore';
+import type { IdentityCard, ThemeMode } from '../types/vault';
+import { formatIdentityIdentifier } from '../utils/mask';
 import { usePrefersReducedMotion } from './MotionPrimitives';
+import { VariableWeightWave } from './MicroMechanical';
+import { IdentityLogoBadge } from './ServiceBadge';
 
 export interface TopBarProps {
   onOpenSearch: () => void;
   onOpenSync: () => void;
   onOpenMobileSidebar: () => void;
   onReplayIntro?: () => void;
+  onSelectCard?: (card: IdentityCard) => void;
+  onSelectView?: (viewId: 'wallet' | 'graph' | 'subscriptions') => void;
+  onAddBank?: () => void;
+  onOpenEcosystem?: () => void;
   isOffline?: boolean;
   offlineReady?: boolean;
 }
+
+type HoverMenuId = 'wallet' | 'banks';
+
+const SHOWCASE_BANKS = [
+  { id: 'maybank', name: 'Maybank', logo: '/bank-logos/maybank.webp' },
+  { id: 'gxbank', name: 'GXBank', logo: '/bank-logos/gxbank.webp' },
+  { id: 'rytbank', name: 'Ryt Bank', logo: '/bank-logos/rytbank.webp' },
+  { id: 'kafbank', name: 'KAF Digital', logo: '/bank-logos/kafbank.webp' },
+  { id: 'cimb', name: 'CIMB', logo: '/bank-logos/cimb.webp' },
+  { id: 'wise', name: 'Wise', logo: '/bank-logos/wise.webp' },
+  { id: 'boostbank', name: 'Boost Bank', logo: '/bank-logos/boostbank.webp' },
+  { id: 'aeonbank', name: 'AEON Bank', logo: '/bank-logos/aeonbank.webp' },
+] as const;
 
 interface ViewTransitionLike {
   ready: Promise<void>;
@@ -52,6 +87,10 @@ export function TopBar({
   onOpenSync,
   onOpenMobileSidebar,
   onReplayIntro,
+  onSelectCard,
+  onSelectView,
+  onAddBank,
+  onOpenEcosystem,
   isOffline = false,
   offlineReady = false,
 }: TopBarProps) {
@@ -60,6 +99,10 @@ export function TopBar({
 
   const activeView = useVaultStore((s) => s.activeView);
   const setActiveView = useVaultStore((s) => s.setActiveView);
+  const identities = useVaultStore((s) => s.identities);
+  const bindings = useVaultStore((s) => s.bindings);
+  const selectedIdentityId = useVaultStore((s) => s.selectedIdentityId);
+  const setSelectedIdentityId = useVaultStore((s) => s.setSelectedIdentityId);
   const privacyMode = useVaultStore((s) => s.privacyMode);
   const togglePrivacyMode = useVaultStore((s) => s.togglePrivacyMode);
   const theme = useVaultStore((s) => s.theme);
@@ -72,7 +115,186 @@ export function TopBar({
   const syncConfig = useVaultStore((s) => s.syncConfig);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [confirmClearDemo, setConfirmClearDemo] = useState(false);
   const settingsRef = useRef<HTMLDivElement | null>(null);
+
+  // Scroll-Reactive Sticky Glass Header state
+  const { scrollY, scrollYProgress } = useScroll();
+  const smoothScrollProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 34,
+    restDelta: 0.001,
+  });
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [showStickyCard, setShowStickyCard] = useState(false);
+  const [isScrollable, setIsScrollable] = useState(false);
+
+  // Desktop Spring Hover Quick-Jump Menu state (with 140ms diagonal leave grace)
+  const [openHoverMenu, setOpenHoverMenu] = useState<HoverMenuId | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+  const suppressHoverUntilRef = useRef<number>(0);
+  const hoverMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const nextScrolled = latest > 24;
+    const nextStickyCard = latest > 210;
+    setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+    setShowStickyCard((prev) => (prev === nextStickyCard ? prev : nextStickyCard));
+  });
+
+  useEffect(() => {
+    const syncScrollState = () => {
+      const y = window.scrollY || 0;
+      setIsScrolled(y > 24);
+      setShowStickyCard(y > 210);
+      setIsScrollable(
+        document.documentElement.scrollHeight - window.innerHeight > 32,
+      );
+    };
+
+    syncScrollState();
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(syncScrollState)
+        : null;
+    ro?.observe(document.documentElement);
+    window.addEventListener('resize', syncScrollState, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncScrollState);
+    };
+  }, [activeView, identities.length, bindings.length]);
+
+  const cancelHoverClose = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  const dismissHoverMenu = (suppressMs = 280) => {
+    cancelHoverClose();
+    suppressHoverUntilRef.current = performance.now() + suppressMs;
+    setOpenHoverMenu(null);
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement &&
+      hoverMenuRef.current?.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
+  };
+
+  const handleHoverEnter = (id: HoverMenuId) => {
+    if (performance.now() < suppressHoverUntilRef.current) return;
+    cancelHoverClose();
+    setIsSettingsOpen(false);
+    setOpenHoverMenu(id);
+  };
+
+  const handleHoverLeave = () => {
+    cancelHoverClose();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      setOpenHoverMenu(null);
+      hoverCloseTimerRef.current = null;
+    }, 140);
+  };
+
+  useEffect(() => {
+    setOpenHoverMenu(null);
+  }, [activeView]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverCloseTimerRef.current !== null) {
+        window.clearTimeout(hoverCloseTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!openHoverMenu) return;
+    const handleKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setOpenHoverMenu(null);
+    };
+    const handlePointerDown = (ev: globalThis.MouseEvent) => {
+      if (hoverMenuRef.current && !hoverMenuRef.current.contains(ev.target as Node)) {
+        setOpenHoverMenu(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [openHoverMenu]);
+
+  const activeIdentity = useMemo(
+    () =>
+      identities.find((c) => c.id === selectedIdentityId) ??
+      identities[0] ??
+      null,
+    [identities, selectedIdentityId],
+  );
+
+  const activeStickySpendLabel = useMemo(() => {
+    if (!activeIdentity) return '';
+    const subtotals = computeSubscriptionTotals(bindings, activeIdentity.id, identities);
+    const primary = subtotals[0];
+    if (primary && primary.monthlyTotal > 0) {
+      const cycleSuffix = language === 'zh' ? '/月' : '/mo';
+      return `${primary.currency} ${primary.monthlyTotal.toFixed(2)}${cycleSuffix}`;
+    }
+    return activeIdentity.label;
+  }, [activeIdentity, bindings, identities, language]);
+
+  const identityLinkCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const card of identities) {
+      map.set(card.id, getBindingsForIdentity(bindings, card).length);
+    }
+    return map;
+  }, [identities, bindings]);
+
+  const navigateView = (viewId: 'wallet' | 'graph' | 'subscriptions') => {
+    dismissHoverMenu();
+    if (onSelectView) {
+      onSelectView(viewId);
+    } else if (viewId === 'wallet' || viewId === 'graph') {
+      setActiveView(viewId);
+    }
+  };
+
+  const selectCardFromMenu = (card: IdentityCard) => {
+    dismissHoverMenu();
+    if (onSelectCard) {
+      onSelectCard(card);
+    } else {
+      setSelectedIdentityId(card.id);
+      setActiveView('wallet');
+    }
+  };
+
+  const handleAddBankFromMenu = () => {
+    dismissHoverMenu();
+    onAddBank?.();
+  };
+
+  const handleOpenEcosystemFromMenu = () => {
+    dismissHoverMenu();
+    onOpenEcosystem?.();
+  };
+
+  const showMobileStickyPill = Boolean(
+    showStickyCard && activeView === 'wallet' && activeIdentity,
+  );
+
+  useEffect(() => {
+    if (!confirmClearDemo) return;
+    const timer = window.setTimeout(() => setConfirmClearDemo(false), 3200);
+    return () => window.clearTimeout(timer);
+  }, [confirmClearDemo]);
 
   useEffect(() => {
     if (!isSettingsOpen) return;
@@ -191,11 +413,18 @@ export function TopBar({
 
   return (
     <>
-      {/* Ultra-Quiet Single-Row Native Header (Zero Floating Demo Banner Row) */}
-      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-[#F5F5F7]/85 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#050507]/85 safe-pt">
-        <div className="flex h-13 sm:h-14 items-center justify-between gap-2 px-2.5 sm:px-5">
+      {/* Scroll-Reactive Sticky Liquid Glass Header */}
+      <header
+        data-scrolled={isScrolled ? 'true' : 'false'}
+        className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-200 safe-pt ${
+          isScrolled
+            ? 'border-black/[0.1] bg-[#F5F5F7]/92 backdrop-blur-2xl shadow-[0_8px_28px_-14px_rgba(0,0,0,0.16)] dark:border-white/[0.12] dark:bg-[#09090D]/90 dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]'
+            : 'border-black/[0.06] bg-[#F5F5F7]/85 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#050507]/85'
+        }`}
+      >
+        <div className="relative flex h-13 sm:h-14 items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5">
           {/* Left: Mobile Drawer Trigger + Minimalist Brand Emblem + Quiet Inline Demo Badge */}
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
             <button
               type="button"
               onClick={onOpenMobileSidebar}
@@ -238,28 +467,367 @@ export function TopBar({
                 </svg>
               </div>
               <span className="shrink-0 whitespace-nowrap text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
-                {t('appName')}
+                <VariableWeightWave text={t('appName')} trigger="hover" />
               </span>
 
-              {/* Quiet Lightweight Inline Demo Badge (replaces entire floating demo bar!) */}
+              {/* Whisper-Quiet Monochrome Demo Tag w/ Safe 2-Tap Clear Confirmation */}
               {isDemoData && (
                 <button
                   type="button"
-                  onClick={clearDemoData}
+                  onClick={() => {
+                    if (confirmClearDemo) {
+                      setConfirmClearDemo(false);
+                      clearDemoData();
+                    } else {
+                      setConfirmClearDemo(true);
+                    }
+                  }}
                   data-testid="clear-demo-btn"
-                  title={t('demoBannerText')}
-                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-black/[0.08] bg-black/[0.035] px-1.5 sm:px-2 text-xs font-medium text-[#52525B] transition-colors hover:border-black/18 hover:bg-black/[0.07] hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#A1A1AA] dark:hover:border-white/20 dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
+                  title={
+                    confirmClearDemo
+                      ? language === 'zh'
+                        ? '再次点击清空示例数据'
+                        : 'Click again to clear demo data'
+                      : t('demoBannerText')
+                  }
+                  className={`${
+                    showMobileStickyPill ? 'hidden sm:inline-flex' : 'inline-flex'
+                  } h-5.5 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-1.5 text-xs font-medium transition-colors ${
+                    confirmClearDemo
+                      ? 'border-amber-500/40 bg-amber-500/12 text-amber-800 dark:border-amber-400/35 dark:bg-amber-400/14 dark:text-amber-200'
+                      : 'border-black/[0.07] bg-transparent text-[#71717A] hover:border-black/16 hover:bg-black/[0.04] hover:text-[#111113] dark:border-white/[0.08] dark:bg-transparent dark:text-[#71717A] dark:hover:border-white/18 dark:hover:bg-white/[0.06] dark:hover:text-[#D4D4D8]'
+                  }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  <span>{t('demoBadgeShort')}</span>
-                  <X className="h-3 w-3 opacity-60" />
+                  <span>
+                    {confirmClearDemo
+                      ? language === 'zh'
+                        ? '确认清空?'
+                        : 'Clear?'
+                      : t('demoBadgeShort')}
+                  </span>
+                  {!confirmClearDemo && <X className="h-2.5 w-2.5 opacity-55" />}
                 </button>
               )}
             </div>
           </div>
 
+          {/* Center (< lg): Scroll-Reactive Active Card Context Pill (Tap to Smooth-Scroll Top) */}
+          <div className="flex min-w-0 flex-1 items-center justify-center lg:hidden">
+            <AnimatePresence initial={false}>
+              {showMobileStickyPill && activeIdentity && (
+                <motion.button
+                  key="sticky-card-context"
+                  type="button"
+                  data-testid="sticky-card-context"
+                  onClick={() =>
+                    window.scrollTo({
+                      top: 0,
+                      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                    })
+                  }
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.1 }
+                      : { type: 'spring', stiffness: 440, damping: 34 }
+                  }
+                  aria-label={
+                    language === 'zh'
+                      ? `返回顶部 · ${activeIdentity.label}`
+                      : `Scroll to top · ${activeIdentity.label}`
+                  }
+                  className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/90 px-2 py-1 text-xs font-semibold text-[#111113] shadow-2xs transition-colors hover:border-black/15 hover:bg-white sm:px-2.5 dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:hover:border-white/20 dark:hover:bg-white/[0.12]"
+                >
+                  <IdentityLogoBadge identity={activeIdentity} size="micro" />
+                  <span className="hidden sm:inline max-w-[116px] truncate font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                    {activeIdentity.label}
+                  </span>
+                  <span className="truncate whitespace-nowrap tabular-nums tracking-tight">
+                    {activeStickySpendLabel}
+                  </span>
+                  <ChevronUp className="hidden sm:inline h-3.5 w-3.5 shrink-0 opacity-60" />
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Center (Desktop lg+): Whisper-Quiet Non-Redundant Spring Hover Capsule (Quick Cards + 52 Banks Atlas) */}
+          <nav
+            ref={hoverMenuRef}
+            aria-label={language === 'zh' ? '快捷跳转菜单' : 'Quick-jump navigation'}
+            data-testid="topbar-hover-menu"
+            onMouseLeave={handleHoverLeave}
+            onBlur={(ev) => {
+              if (!hoverMenuRef.current?.contains(ev.relatedTarget as Node | null)) {
+                setOpenHoverMenu(null);
+              }
+            }}
+            className="relative hidden lg:flex items-center rounded-full border border-black/[0.06] bg-white/60 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.03] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+          >
+            {/* 1. Quick-Switch Card Trigger + Hover Mega-Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => handleHoverEnter('wallet')}
+            >
+              <button
+                type="button"
+                data-testid="hover-menu-trigger-wallet"
+                aria-haspopup="menu"
+                aria-expanded={openHoverMenu === 'wallet'}
+                onFocus={(ev) => {
+                  if (ev.currentTarget.matches(':focus-visible')) {
+                    handleHoverEnter('wallet');
+                  }
+                }}
+                onClick={() => navigateView('wallet')}
+                className={`relative inline-flex h-7.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
+                  openHoverMenu === 'wallet'
+                    ? 'font-semibold text-[#111113] dark:text-[#FAFAFA]'
+                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                {openHoverMenu === 'wallet' && (
+                  <motion.span
+                    layoutId={prefersReducedMotion ? undefined : 'topbar-hover-highlight'}
+                    transition={prefersReducedMotion ? { duration: 0 } : SPRING_TAB}
+                    className="pointer-events-none absolute inset-0 rounded-full bg-black/[0.055] dark:bg-white/[0.09]"
+                  />
+                )}
+                <WalletCards className="relative z-10 h-3.5 w-3.5 opacity-75" />
+                <span className="relative z-10">
+                  {language === 'zh' ? '速切卡片' : 'Quick Cards'}
+                </span>
+                <ChevronDown
+                  className={`relative z-10 h-3 w-3 opacity-55 transition-transform duration-200 ${
+                    openHoverMenu === 'wallet' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence>
+                {openHoverMenu === 'wallet' && (
+                  <motion.div
+                    role="menu"
+                    aria-label={language === 'zh' ? '卡包快速切换' : 'Quick-jump cards'}
+                    data-testid="hover-menu-panel-wallet"
+                    onMouseEnter={cancelHoverClose}
+                    onMouseLeave={handleHoverLeave}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 460, damping: 34 }
+                    }
+                    className="liquid-glass absolute left-0 top-10 z-50 w-[320px] origin-top-left rounded-2xl !bg-white/95 p-2 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.26)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
+                  >
+                    {/* Invisible diagonal hover bridge */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-3 inset-x-0 h-3"
+                    />
+                    <div className="mb-1.5 flex items-center justify-between px-2 py-1">
+                      <span className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                        {language === 'zh' ? '快捷切换身份与银行卡' : 'Quick-Jump Cards'}
+                      </span>
+                      <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                        {identities.length}
+                      </span>
+                    </div>
+
+                    {identities.length === 0 ? (
+                      <div className="px-2 py-4 text-center text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        {language === 'zh' ? '暂无卡片，前往卡包添加' : 'No cards yet'}
+                      </div>
+                    ) : (
+                      <div className="max-h-[292px] space-y-0.5 overflow-y-auto pr-0.5">
+                        {identities.map((card) => {
+                          const isCurrent =
+                            activeView === 'wallet' && card.id === activeIdentity?.id;
+                          const linkCount = identityLinkCounts.get(card.id) ?? 0;
+                          const maskedSub = formatIdentityIdentifier(
+                            card.identifier,
+                            card.type,
+                            privacyMode,
+                            { last4: card.cardLast4, compact: true },
+                          );
+                          return (
+                            <button
+                              key={card.id}
+                              type="button"
+                              role="menuitem"
+                              onClick={() => selectCardFromMenu(card)}
+                              className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2 py-2 text-left transition-colors ${
+                                isCurrent
+                                  ? 'bg-black/[0.06] text-[#111113] dark:bg-white/[0.1] dark:text-[#FAFAFA]'
+                                  : 'text-[#111113] hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]'
+                              }`}
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <IdentityLogoBadge identity={card} size="xxs" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="truncate text-xs font-semibold">
+                                      {card.label}
+                                    </span>
+                                    {isCurrent && (
+                                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#111113] dark:bg-[#FAFAFA]" />
+                                    )}
+                                  </div>
+                                  <div className="truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                                    {maskedSub}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-xs tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
+                                {language === 'zh' ? `${linkCount} 项` : `${linkCount}`}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* 2. 52 Banks Ecosystem Trigger + Iconic Real Logo Showcase Dropdown + Full Atlas Sheet */}
+            <div
+              className="relative"
+              onMouseEnter={() => handleHoverEnter('banks')}
+            >
+              <button
+                type="button"
+                data-testid="hover-menu-trigger-banks"
+                aria-haspopup="menu"
+                aria-expanded={openHoverMenu === 'banks'}
+                onFocus={(ev) => {
+                  if (ev.currentTarget.matches(':focus-visible')) {
+                    handleHoverEnter('banks');
+                  }
+                }}
+                onClick={handleOpenEcosystemFromMenu}
+                className={`relative inline-flex h-7.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
+                  openHoverMenu === 'banks'
+                    ? 'font-semibold text-[#111113] dark:text-[#FAFAFA]'
+                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                {openHoverMenu === 'banks' && (
+                  <motion.span
+                    layoutId={prefersReducedMotion ? undefined : 'topbar-hover-highlight'}
+                    transition={prefersReducedMotion ? { duration: 0 } : SPRING_TAB}
+                    className="pointer-events-none absolute inset-0 rounded-full bg-black/[0.055] dark:bg-white/[0.09]"
+                  />
+                )}
+                <Landmark className="relative z-10 h-3.5 w-3.5 opacity-75" />
+                <span className="relative z-10">
+                  {language === 'zh' ? '52 银行生态' : '52 Banks'}
+                </span>
+                <ChevronDown
+                  className={`relative z-10 h-3 w-3 opacity-55 transition-transform duration-200 ${
+                    openHoverMenu === 'banks' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence>
+                {openHoverMenu === 'banks' && (
+                  <motion.div
+                    role="menu"
+                    aria-label={language === 'zh' ? '52 家真实银行生态' : '52 Real Bank Ecosystem'}
+                    data-testid="hover-menu-panel-banks"
+                    onMouseEnter={cancelHoverClose}
+                    onMouseLeave={handleHoverLeave}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 460, damping: 34 }
+                    }
+                    className="liquid-glass absolute right-0 top-10 z-50 w-[348px] origin-top-right rounded-2xl !bg-white/95 p-3 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.26)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-3 inset-x-0 h-3"
+                    />
+                    <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
+                      <div>
+                        <div className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                          {language === 'zh'
+                            ? '52 家真实银行卡面 · 18 家数字银行'
+                            : '52 Real Bank Cards · 18 Digital Banks'}
+                        </div>
+                        <div className="mt-0.5 text-xs text-[#71717A] dark:text-[#8E8E98]">
+                          {language === 'zh'
+                            ? '马来西亚、新加坡、中国与全球主流发卡行原生支持'
+                            : 'Malaysia, SG, CN & global issuers with 1:1 card art'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {SHOWCASE_BANKS.map((bank) => (
+                        <button
+                          key={bank.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={handleAddBankFromMenu}
+                          className="flex cursor-pointer items-center gap-2 rounded-xl border border-black/[0.06] bg-black/[0.02] px-2 py-1.5 text-left transition-colors hover:border-black/15 hover:bg-black/[0.05] dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-white/18 dark:hover:bg-white/[0.07]"
+                        >
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[26%] bg-white ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.14]">
+                            <img
+                              src={bank.logo}
+                              alt={bank.name}
+                              loading="eager"
+                              decoding="async"
+                              className="h-full w-full object-cover"
+                            />
+                          </span>
+                          <span className="truncate text-xs font-medium text-[#111113] dark:text-[#FAFAFA]">
+                            {bank.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="hover-menu-open-atlas-btn"
+                        onClick={handleOpenEcosystemFromMenu}
+                        className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-1 rounded-xl border border-black/[0.08] bg-white px-2.5 text-xs font-medium text-[#111113] transition-colors hover:border-black/18 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#E4E4E7] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
+                      >
+                        <span>{language === 'zh' ? '浏览实体卡墙' : 'Card Atlas'}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 opacity-70" />
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        data-testid="hover-menu-add-bank-btn"
+                        onClick={handleAddBankFromMenu}
+                        className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#111113] px-2.5 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-zinc-800 dark:border dark:border-white/[0.15] dark:bg-white/[0.12] dark:text-[#FAFAFA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/[0.18]"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>{language === 'zh' ? '添加银行卡' : 'Add Bank'}</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </nav>
+
           {/* Right: Quiet Cmd+K Search + Privacy Mask + Offline/Sync Status Dot + Theme & Settings */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
             {/* Quiet Cmd+K Search Trigger */}
             <button
               type="button"
@@ -275,7 +843,7 @@ export function TopBar({
               </kbd>
             </button>
 
-            {/* Privacy Mask Toggle */}
+            {/* Privacy Mask Toggle (expands clear status badge on sm+ when active) */}
             <button
               type="button"
               onClick={togglePrivacyMode}
@@ -283,17 +851,17 @@ export function TopBar({
               aria-label={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
               title={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
               data-testid="privacy-toggle"
-              className={`tactile-press inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 items-center justify-center rounded-lg border transition-colors ${
+              className={`tactile-press inline-flex h-8 sm:h-8.5 items-center justify-center gap-1.5 rounded-lg border transition-colors ${
                 privacyMode
-                  ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/16 dark:text-emerald-300'
-                  : 'border-transparent text-[#52525B] hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]'
+                  ? 'w-8 sm:w-auto sm:px-2.5 border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/16 dark:text-emerald-300'
+                  : 'w-8 sm:w-8.5 border-transparent text-[#52525B] hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]'
               }`}
             >
               {prefersReducedMotion ? (
                 privacyMode ? (
-                  <EyeOff className="h-4 w-4" />
+                  <EyeOff className="h-4 w-4 shrink-0" />
                 ) : (
-                  <Eye className="h-4 w-4" />
+                  <Eye className="h-4 w-4 shrink-0" />
                 )
               ) : (
                 <AnimatePresence mode="wait" initial={false}>
@@ -306,12 +874,17 @@ export function TopBar({
                     className="inline-flex items-center justify-center"
                   >
                     {privacyMode ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-4 w-4 shrink-0" />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-4 w-4 shrink-0" />
                     )}
                   </motion.span>
                 </AnimatePresence>
+              )}
+              {privacyMode && (
+                <span className="hidden sm:inline text-xs font-medium whitespace-nowrap">
+                  {language === 'zh' ? '隐私中' : 'Masked'}
+                </span>
               )}
             </button>
 
@@ -322,11 +895,11 @@ export function TopBar({
               aria-label={statusDot.title}
               title={statusDot.title}
               data-testid="sync-trigger"
-              className="inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 items-center justify-center rounded-lg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
+              className="inline-flex h-8 w-7 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
             >
-              <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+              <span className="relative flex h-2 w-2 items-center justify-center">
                 <span
-                  className={`h-2 w-2 rounded-full ${statusDot.dotClass} ring-2 ring-black/[0.06] dark:ring-white/[0.12]`}
+                  className={`h-1.5 w-1.5 rounded-full ${statusDot.dotClass} opacity-80`}
                 />
               </span>
             </button>
@@ -338,7 +911,7 @@ export function TopBar({
               aria-label={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
               title={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
               data-testid="theme-toggle"
-              className="hidden sm:inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg text-[#52525B] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+              className="hidden sm:inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-lg text-[#52525B] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
             >
               {theme === 'dark' ? (
                 <Sun className="h-4 w-4" />
@@ -351,15 +924,18 @@ export function TopBar({
             <div ref={settingsRef} className="relative">
               <button
                 type="button"
-                onClick={() => setIsSettingsOpen((prev) => !prev)}
+                onClick={() => {
+                  setOpenHoverMenu(null);
+                  setIsSettingsOpen((prev) => !prev);
+                }}
                 aria-haspopup="menu"
                 aria-expanded={isSettingsOpen}
                 aria-label={language === 'zh' ? '设置' : 'Settings'}
                 title={language === 'zh' ? '设置' : 'Settings'}
                 data-testid="settings-trigger"
-                className={`inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 items-center justify-center rounded-lg transition-colors ${
+                className={`inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                   isSettingsOpen
-                    ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
+                    ? 'bg-[#111113] text-white dark:bg-white/[0.14] dark:text-[#FAFAFA] dark:ring-1 dark:ring-inset dark:ring-white/[0.14]'
                     : 'text-[#52525B] hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]'
                 }`}
               >
@@ -376,10 +952,14 @@ export function TopBar({
                     role="menu"
                     aria-label={language === 'zh' ? '应用设置' : 'App Settings'}
                     data-testid="settings-popover"
-                    initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 460, damping: 34 }
+                    }
                     className="liquid-glass absolute right-0 top-10.5 z-50 w-[276px] origin-top-right overflow-hidden rounded-2xl !bg-white/95 p-3 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.28)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
                   >
                     <div className="mb-2.5 flex items-center justify-between px-1">
@@ -485,6 +1065,27 @@ export function TopBar({
                         <span className={`h-2 w-2 rounded-full ${statusDot.dotClass}`} />
                       </button>
 
+                      {/* 52 Banks & Identity Assets Atlas */}
+                      {onOpenEcosystem && (
+                        <button
+                          type="button"
+                          data-testid="settings-open-atlas-btn"
+                          onClick={() => {
+                            setIsSettingsOpen(false);
+                            onOpenEcosystem();
+                          }}
+                          className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Landmark className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
+                            <span>
+                              {language === 'zh' ? '52 银行与身份卡面图鉴' : '52 Banks & Cards Atlas'}
+                            </span>
+                          </span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400" />
+                        </button>
+                      )}
+
                       {/* Replay Vibe Coding Intro */}
                       {onReplayIntro && (
                         <button
@@ -494,9 +1095,9 @@ export function TopBar({
                             setIsSettingsOpen(false);
                             onReplayIntro();
                           }}
-                          className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
+                          className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
                         >
-                          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Sparkles className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                           <span>{t('replayVibeIntro')}</span>
                         </button>
                       )}
@@ -532,8 +1133,8 @@ export function TopBar({
 
                       {/* Compact Keyboard Shortcuts Strip */}
                       <div className="flex items-center justify-between border-t border-black/[0.06] px-1 pt-2 text-xs text-zinc-500 dark:border-white/[0.07] dark:text-zinc-400">
-                        <span>⌘K {language === 'zh' ? '搜索' : 'Search'}</span>
-                        <span>↑/↓ {language === 'zh' ? '切卡' : 'Cards'}</span>
+                        <span>⌘K / {language === 'zh' ? '搜索' : 'Search'}</span>
+                        <span>1-9 {language === 'zh' ? '直达卡' : 'Cards'}</span>
                         <span>P {language === 'zh' ? '隐私' : 'Mask'}</span>
                       </div>
                     </div>
@@ -543,6 +1144,18 @@ export function TopBar({
             </div>
           </div>
         </div>
+
+        {/* Whisper-thin 1.5px GPU Scroll Progress Hairline (Monochrome Liquid Silver) */}
+        {!prefersReducedMotion && isScrollable && (
+          <motion.div
+            aria-hidden="true"
+            data-testid="topbar-scroll-progress"
+            style={{ scaleX: smoothScrollProgress }}
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left bg-gradient-to-r from-transparent via-[#111113]/50 to-[#111113]/80 transition-opacity duration-200 dark:from-transparent dark:via-white/35 dark:to-white/70 ${
+              isScrolled ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
       </header>
 
       {/* Soft Bottom Gradient Fade Scrim behind Floating Mobile Bottom Tab Bar (< sm) */}
@@ -569,7 +1182,7 @@ export function TopBar({
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveView(id)}
+                onClick={() => navigateView(id)}
                 aria-pressed={active}
                 className={`relative inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors ${
                   active
@@ -580,7 +1193,7 @@ export function TopBar({
                 {active && (
                   <motion.span
                     layoutId="mobile-dock-pill"
-                    transition={SPRING_TAB}
+                    transition={prefersReducedMotion ? { duration: 0 } : SPRING_TAB}
                     className="absolute inset-0 rounded-full bg-white shadow-xs ring-1 ring-black/[0.05] dark:bg-white/[0.14] dark:ring-white/[0.08]"
                   />
                 )}

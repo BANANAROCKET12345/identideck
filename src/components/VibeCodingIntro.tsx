@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, CornerDownLeft, Sparkles, Terminal, X } from 'lucide-react';
 import { useT } from '../i18n/translations';
 import { ScrambleText, usePrefersReducedMotion } from './MotionPrimitives';
+import { VariableWeightWave } from './MicroMechanical';
 
 export interface VibeCodingIntroProps {
   isOpen: boolean;
@@ -170,20 +171,46 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
           aria-label="IdentiDeck Vibe Coding Intro"
           data-testid="vibe-intro-overlay"
           data-intro-stage={stage}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 1 }}
+          initial={
+            prefersReducedMotion
+              ? { opacity: 1 }
+              : { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }
+          }
+          animate={
+            prefersReducedMotion
+              ? { opacity: 1 }
+              : { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }
+          }
           exit={
             prefersReducedMotion
               ? { opacity: 0, transition: { duration: 0.15 } }
               : {
-                  opacity: 0,
-                  scale: 1.03,
-                  filter: 'blur(8px)',
-                  transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
+                  clipPath: 'inset(0% 0% 100% 0%)',
+                  opacity: 0.96,
+                  transition: { duration: 0.46, ease: [0.76, 0, 0.24, 1] },
                 }
           }
           className="fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-[#F5F5F7] text-[#111113] select-none dark:bg-[#050507] dark:text-[#FAFAFA]"
         >
+          {/* Luminous Curtain Shutter Light Edge on Exit Sweep */}
+          {!prefersReducedMotion && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ opacity: 0, y: 0 }}
+              animate={{ opacity: 0, y: 0 }}
+              exit={{
+                opacity: [0.95, 0.85, 0],
+                y: '-100dvh',
+                transition: { duration: 0.46, ease: [0.76, 0, 0.24, 1] },
+              }}
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[2px]"
+              style={{
+                background:
+                  'linear-gradient(90deg, transparent 4%, rgba(16,185,129,0.75) 28%, rgba(255,255,255,0.92) 50%, rgba(245,158,11,0.7) 72%, transparent 96%)',
+                boxShadow: '0 -4px 20px rgba(16,185,129,0.45)',
+              }}
+            />
+          )}
           {/* Architectural Micro-Dot Engineering Backdrop */}
           <div
             aria-hidden="true"
@@ -393,8 +420,28 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                   transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                   className="flex flex-col items-center text-center"
                 >
-                  {/* 3D Fanned Authentic Physical Bank Cards Stage */}
-                  <div className="relative flex h-[196px] sm:h-[228px] w-full max-w-[420px] items-center justify-center">
+                  {/* 3D Fanned Authentic Physical Bank Cards Stage — Expanding Rounded Shutter Mask Reveal */}
+                  <motion.div
+                    data-testid="intro-mask-reveal"
+                    initial={
+                      prefersReducedMotion
+                        ? false
+                        : { clipPath: 'inset(18% 22% 18% 22% round 28px)', opacity: 0.2 }
+                    }
+                    animate={{ clipPath: 'inset(0% 0% 0% 0% round 0px)', opacity: 1 }}
+                    transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                    className="relative flex h-[212px] sm:h-[244px] w-full max-w-[460px] items-center justify-center"
+                  >
+                    {/* Crisp Luminous Mask-Rim Specular Pulse */}
+                    {!prefersReducedMotion && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ opacity: 0.85, scale: 0.82 }}
+                        animate={{ opacity: 0, scale: 1.04 }}
+                        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                        className="pointer-events-none absolute inset-3 rounded-[28px] border border-emerald-400/55 shadow-[0_0_32px_rgba(16,185,129,0.28),inset_0_0_18px_rgba(255,255,255,0.24)] dark:border-white/35"
+                      />
+                    )}
                     {/* Back-Left Card: GXBank Real Physical Card */}
                     <motion.div
                       initial={
@@ -458,7 +505,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                         className="card-shimmer-sweep z-10"
                       />
                     </motion.div>
-                  </div>
+                  </motion.div>
 
                   {/* Crisp Editorial Brand Lock-In */}
                   <motion.div
@@ -487,7 +534,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                         </svg>
                       </span>
                       <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#111113] dark:text-[#FAFAFA]">
-                        IdentiDeck
+                        <VariableWeightWave text="IdentiDeck" trigger="mount" />
                       </h1>
                     </div>
 

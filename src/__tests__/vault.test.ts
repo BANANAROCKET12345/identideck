@@ -467,20 +467,31 @@ describe('IdentiDeck — Zustand Vault Store Behavior', () => {
 
   it('computes multi-currency subscription totals across monthly, yearly, and lifetime cycles', () => {
     const totals = useVaultStore.getState().getSubscriptionTotals();
-    const usd = totals.find((t) => t.currency === 'USD');
     const myr = totals.find((t) => t.currency === 'MYR');
 
-    // Demo has ChatGPT Plus ($20/mo) + Claude Pro ($20/mo) = $40/mo USD
-    expect(usd?.monthlyTotal).toBe(40);
-    expect(usd?.yearlyTotal).toBe(480);
-    expect(usd?.activePaidCount).toBe(2);
+    // Demo vault uses pure Malaysian MYR pricing:
+    // ChatGPT Plus (MYR 99.90) + Claude Pro (MYR 89.90) + Spotify (MYR 15.90) + iCloud+ (MYR 11.90) + GrabUnlimited (MYR 4.90) = MYR 222.50/mo
+    expect(totals).toHaveLength(1);
+    expect(myr?.monthlyTotal).toBe(222.5);
+    expect(myr?.yearlyTotal).toBe(2670);
+    expect(myr?.activePaidCount).toBe(5);
 
-    // Demo has Spotify (RM 15.9) + iCloud+ (RM 11.9) + GrabUnlimited (RM 4.9) = RM 32.7/mo
-    expect(myr?.monthlyTotal).toBe(32.7);
-    expect(myr?.activePaidCount).toBe(3);
-
-    // Verify yearly prorating & lifetime separation
+    // Verify multi-currency aggregation, yearly prorating & lifetime separation
     const customTotals = computeSubscriptionTotals([
+      {
+        id: 'u1',
+        identityId: 'i1',
+        serviceId: 'cursor',
+        serviceName: 'Cursor',
+        authMethod: 'direct',
+        subscription: {
+          isPaid: true,
+          price: 20,
+          currency: 'USD',
+          cycle: 'monthly',
+        },
+        createdAt: 1,
+      },
       {
         id: 'y1',
         identityId: 'i1',
@@ -493,7 +504,7 @@ describe('IdentiDeck — Zustand Vault Store Behavior', () => {
           currency: 'SGD',
           cycle: 'yearly',
         },
-        createdAt: 1,
+        createdAt: 2,
       },
       {
         id: 'l1',
@@ -507,10 +518,17 @@ describe('IdentiDeck — Zustand Vault Store Behavior', () => {
           currency: 'SGD',
           cycle: 'lifetime',
         },
-        createdAt: 2,
+        createdAt: 3,
       },
     ]);
-    expect(customTotals[0]).toEqual({
+    expect(customTotals.find((t) => t.currency === 'USD')).toEqual({
+      currency: 'USD',
+      monthlyTotal: 20,
+      yearlyTotal: 240,
+      lifetimeTotal: 0,
+      activePaidCount: 1,
+    });
+    expect(customTotals.find((t) => t.currency === 'SGD')).toEqual({
       currency: 'SGD',
       monthlyTotal: 10,
       yearlyTotal: 120,
@@ -912,7 +930,7 @@ describe('IdentiDeck — Physical Bank Cards & Dual-Link Subscription Billing', 
       (c) => c.id === DEMO_IDENTITY_IDS.gxbankCard,
     )!;
 
-    // Maybank MAE pays ChatGPT Plus ($20), Claude Pro ($20), iCloud+ (RM 11.90)
+    // Maybank MAE pays ChatGPT Plus (MYR 99.90), Claude Pro (MYR 89.90), iCloud+ (MYR 11.90) = MYR 201.70
     const maybankLinks = getBindingsForIdentity(state.bindings, maybank);
     expect(maybankLinks).toHaveLength(3);
     expect(maybankLinks.every((l) => l.linkKind === 'billing')).toBe(true);
@@ -923,19 +941,17 @@ describe('IdentiDeck — Physical Bank Cards & Dual-Link Subscription Billing', 
     ]);
 
     const maybankTotals = state.getSubscriptionTotals(maybank.id);
-    expect(maybankTotals.find((t) => t.currency === 'USD')?.monthlyTotal).toBe(40);
-    expect(maybankTotals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(11.9);
+    expect(maybankTotals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(201.7);
 
-    // GXBank pays Spotify (RM 15.90) & GrabUnlimited (RM 4.90) = RM 20.80
+    // GXBank pays Spotify (MYR 15.90) & GrabUnlimited (MYR 4.90) = MYR 20.80
     const gxLinks = getBindingsForIdentity(state.bindings, gxbank);
     expect(gxLinks).toHaveLength(2);
     const gxTotals = state.getSubscriptionTotals(gxbank.id);
     expect(gxTotals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(20.8);
 
-    // Global totals MUST still be USD 40 + MYR 32.70 (zero double counting across Email/SIM + Bank cards!)
+    // Global totals MUST still be MYR 222.50 (zero double counting across Email/SIM + Bank cards!)
     const globalTotals = state.getSubscriptionTotals();
-    expect(globalTotals.find((t) => t.currency === 'USD')?.monthlyTotal).toBe(40);
-    expect(globalTotals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(32.7);
+    expect(globalTotals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(222.5);
   });
 
   it('supports Bank Card CRUD, clears paymentCardId on delete, and restores paymentCardId on undo', () => {
@@ -1139,9 +1155,8 @@ describe('IdentiDeck — Renewal Countdown Engine & Bank Spend Breakdown', () =>
     const unassignedRow = breakdown.find((r) => r.bankCard === null)!;
 
     expect(maybankRow.bindingCount).toBe(3);
-    expect(maybankRow.totals.find((t) => t.currency === 'USD')?.monthlyTotal).toBe(40);
-    expect(maybankRow.totals.find((t) => t.currency === 'USD')?.yearlyTotal).toBe(480);
-    expect(maybankRow.totals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(11.9);
+    expect(maybankRow.totals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(201.7);
+    expect(maybankRow.totals.find((t) => t.currency === 'MYR')?.yearlyTotal).toBe(2420.4);
 
     expect(gxRow.bindingCount).toBe(2);
     expect(gxRow.totals.find((t) => t.currency === 'MYR')?.monthlyTotal).toBe(20.8);
@@ -1163,7 +1178,7 @@ describe('IdentiDeck — Renewal Countdown Engine & Bank Spend Breakdown', () =>
       (t) => t.currency === 'MYR',
     )?.monthlyTotal;
     expect(summedMyr).toBe(globalMyr);
-    expect(summedMyr).toBe(77.7);
+    expect(summedMyr).toBe(267.5);
   });
 });
 

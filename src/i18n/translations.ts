@@ -300,6 +300,12 @@ export const translations = {
     renewalProgressLabel: '本月续费周期',
     introSkip: '跳过',
     replayVibeIntro: '重播 Vibe Coding 开场',
+    mobileAddApp: '添加 App',
+    mobileCopyId: '复制账号',
+    mobileMasked: '隐私中',
+    mobileMigrate: '迁移清单',
+    mobileCardList: '换卡清单',
+    mobileMore: '更多',
   },
 
   en: {
@@ -601,6 +607,12 @@ export const translations = {
     renewalProgressLabel: 'Billing Cycle',
     introSkip: 'Skip',
     replayVibeIntro: 'Replay Vibe Coding Intro',
+    mobileAddApp: 'Add App',
+    mobileCopyId: 'Copy ID',
+    mobileMasked: 'Masked',
+    mobileMigrate: 'Migrate',
+    mobileCardList: 'Card List',
+    mobileMore: 'More',
   },
 } as const;
 
