@@ -14,7 +14,6 @@ import {
   WalletCards,
   X,
 } from 'lucide-react';
-import { getBankPresetById } from '../data/bankCatalog';
 import { useT } from '../i18n/translations';
 import { getBindingsForIdentity, useVaultStore } from '../store/useVaultStore';
 import type { IdentityCard, IdentityType } from '../types/vault';
@@ -331,9 +330,6 @@ function SidebarNavContent({
           ) : (
             <div className="space-y-0.5">
               {bankCards.map((card) => {
-                const isDigital = Boolean(
-                  getBankPresetById(card.bankId || card.provider)?.isDigitalBank,
-                );
                 const last4Text = card.cardLast4
                   ? privacyMode
                     ? '••••'
@@ -344,17 +340,7 @@ function SidebarNavContent({
                   id: card.id,
                   icon: <IdentityLogoBadge identity={card} size="xxs" />,
                   label: card.label,
-                  trailing: (
-                    <span className="inline-flex items-center gap-1">
-                      {isDigital && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-zinc-400/75 dark:bg-zinc-500"
-                          title={t('bankRegionDigital')}
-                        />
-                      )}
-                      <span>{last4Text}</span>
-                    </span>
-                  ),
+                  trailing: last4Text,
                   onClick: () => onSelectCard(card),
                   testId: `sidebar-card-${card.id}`,
                 });

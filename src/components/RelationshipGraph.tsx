@@ -1000,7 +1000,7 @@ export function RelationshipGraph({
                 <button
                   type="button"
                   onClick={() => onOpenMigration(focusedIdentity.id)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-500/18 dark:border-amber-400/25 dark:bg-amber-400/12 dark:text-amber-300"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-black/[0.09] bg-white/80 px-2.5 text-xs font-medium text-fg transition-colors hover:bg-white dark:border-white/[0.1] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]"
                 >
                   <ShieldAlert className="h-3.5 w-3.5" />
                   {focusedIdentity.type === 'bank'
@@ -1282,7 +1282,7 @@ export function RelationshipGraph({
                       />
                       <span>{isBilling ? t('billingChipPrefix') : authLabel}</span>
                       {isBilling && priceTag && (
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                        <span className="font-semibold text-fg">
                           {priceTag}
                         </span>
                       )}
@@ -1543,7 +1543,7 @@ export function RelationshipGraph({
                           {group.serviceName}
                         </span>
                         {isMultiAccount && (
-                          <span className="shrink-0 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                          <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-3">
                             ×{group.bindings.length}
                           </span>
                         )}
@@ -1561,7 +1561,7 @@ export function RelationshipGraph({
                               className={`hidden sm:inline text-xs font-medium ${
                                 group.soonestRenewal.urgency === 'urgent'
                                   ? 'text-rose-600 dark:text-rose-400'
-                                  : 'text-amber-700 dark:text-amber-300'
+                                  : 'text-fg-2'
                               }`}
                             >
                               {formatRenewalRelative(
@@ -1573,12 +1573,12 @@ export function RelationshipGraph({
                           )}
 
                         {priceTagMobile && (
-                          <span className="sm:hidden text-xs font-semibold tracking-tight tabular-nums text-emerald-700 dark:text-emerald-300">
+                          <span className="sm:hidden text-xs font-semibold tracking-tight tabular-nums text-fg">
                             {priceTagMobile}
                           </span>
                         )}
                         {priceTagDesktop && (
-                          <span className="hidden sm:inline text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                          <span className="hidden sm:inline text-xs font-semibold tabular-nums text-fg">
                             {priceTagDesktop}
                           </span>
                         )}
