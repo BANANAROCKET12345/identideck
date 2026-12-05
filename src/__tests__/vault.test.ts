@@ -50,7 +50,12 @@ import {
   SERVICE_CATALOG,
   SERVICE_CATEGORIES,
 } from '../data/serviceCatalog';
-import { clearAllVaultStorage } from '../db/storage';
+import {
+  clearAllVaultStorage,
+  loadSyncConfigFromStorage,
+  saveSyncConfigToStorage,
+  setDeviceKeyProviderForTesting,
+} from '../db/storage';
 import { translate } from '../i18n/translations';
 import {
   computeSubscriptionTotals,
@@ -719,6 +724,69 @@ describe('IdentiDeck — GitHub & Gitee Private Gist E2EE Sync Engine', () => {
       { fetcher: mockFetch },
     );
     expect(twoWay.action).toBe('conflict');
+  });
+});
+
+describe('IdentiDeck — Sync token is never stored in plaintext', () => {
+  const TOKEN = 'ghp_SuperSecretToken1234567890';
+  let key: CryptoKey;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+      'encrypt',
+      'decrypt',
+    ]);
+    setDeviceKeyProviderForTesting(async () => key);
+  });
+
+  afterEach(() => setDeviceKeyProviderForTesting(null));
+
+  const rawStorage = () => JSON.stringify({ ...localStorage });
+
+  it('seals the token with the device key and restores it on load', async () => {
+    await saveSyncConfigToStorage({ provider: 'github', token: TOKEN, gistId: 'g1' });
+    expect(rawStorage()).not.toContain(TOKEN);
+    expect(rawStorage()).toContain('tokenSealed');
+    const loaded = await loadSyncConfigFromStorage();
+    expect(loaded?.token).toBe(TOKEN);
+    expect(loaded?.gistId).toBe('g1');
+  });
+
+  it('migrates a legacy plaintext token and wipes the plaintext copy', async () => {
+    localStorage.setItem(
+      'identideck_sync_config_v1',
+      JSON.stringify({ provider: 'gitee', token: TOKEN, gistId: '' }),
+    );
+    const loaded = await loadSyncConfigFromStorage();
+    expect(loaded?.token).toBe(TOKEN);
+    expect(loaded?.provider).toBe('gitee');
+    expect(rawStorage()).not.toContain(TOKEN);
+  });
+
+  it('a different device key cannot read the token (copied storage is useless)', async () => {
+    await saveSyncConfigToStorage({ provider: 'github', token: TOKEN, gistId: '' });
+    const otherKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+      'encrypt',
+      'decrypt',
+    ]);
+    setDeviceKeyProviderForTesting(async () => otherKey);
+    expect((await loadSyncConfigFromStorage())?.token).toBe('');
+  });
+
+  it('keeps the token in memory only when no device key is available', async () => {
+    setDeviceKeyProviderForTesting(async () => null);
+    await saveSyncConfigToStorage({ provider: 'github', token: TOKEN, gistId: '' });
+    expect(rawStorage()).not.toContain(TOKEN);
+  });
+
+  it('writes rapid successive saves in order', async () => {
+    await Promise.all(
+      ['a', 'ab', 'abc', TOKEN].map((t) =>
+        saveSyncConfigToStorage({ provider: 'github', token: t, gistId: '' }),
+      ),
+    );
+    expect((await loadSyncConfigFromStorage())?.token).toBe(TOKEN);
   });
 });
 
