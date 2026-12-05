@@ -109,10 +109,15 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'zustand', 'idb'],
-          motion: ['framer-motion', 'lucide-react'],
-          dnd: ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+        // Match by path so subpath entries (react-dom/client, scheduler) land in the
+        // right chunk instead of silently falling back into the app bundle.
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\/]node_modules[\/](react|react-dom|scheduler|zustand|idb)[\/]/.test(id)) return 'vendor';
+          if (/[\/]node_modules[\/](framer-motion|motion-dom|motion-utils|lucide-react)[\/]/.test(id)) return 'motion';
+          if (/[\/]node_modules[\/]@dnd-kit[\/]/.test(id)) return 'dnd';
+          if (/[\/]node_modules[\/]simple-icons[\/]/.test(id)) return 'icons';
+          return undefined;
         },
       },
     },

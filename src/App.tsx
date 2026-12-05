@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { WifiOff } from 'lucide-react';
-import { CommandSearchModal } from './components/CommandSearchModal';
-import { EcosystemAtlasModal } from './components/EcosystemAtlasModal';
-import { IdentityEditorModal } from './components/IdentityEditorModal';
 import { SelectionFloatCapsule } from './components/MicroMechanical';
-import { MigrationDrawer } from './components/MigrationDrawer';
-import { QuickPickModal } from './components/QuickPickModal';
-import {
-  RelationshipGraph,
-  type GraphFocusTarget,
-} from './components/RelationshipGraph';
+import type { GraphFocusTarget } from './components/RelationshipGraph';
 import { Sidebar, type SidebarSelection } from './components/Sidebar';
-import { SubscriptionOverviewModal } from './components/SubscriptionOverviewModal';
-import { SyncBackupModal } from './components/SyncBackupModal';
 import { TopBar } from './components/TopBar';
 import { UndoToast } from './components/UndoToast';
 import { VibeCodingIntro } from './components/VibeCodingIntro';
@@ -21,6 +19,42 @@ import { WalletDeck } from './components/WalletDeck';
 import { useT } from './i18n/translations';
 import { useVaultStore } from './store/useVaultStore';
 import type { AppBinding, IdentityCard, IdentityType } from './types/vault';
+
+/* --------------------------------------------------------------------------
+ * Code splitting: dialogs and the graph view are loaded on first use, and
+ * prefetched when the browser is idle so the first open still feels instant
+ * (the service worker precaches every chunk for offline use as well).
+ * ------------------------------------------------------------------------ */
+const loadCommandSearch = () => import('./components/CommandSearchModal');
+const loadAtlas = () => import('./components/EcosystemAtlasModal');
+const loadIdentityEditor = () => import('./components/IdentityEditorModal');
+const loadMigration = () => import('./components/MigrationDrawer');
+const loadQuickPick = () => import('./components/QuickPickModal');
+const loadGraph = () => import('./components/RelationshipGraph');
+const loadSubOverview = () => import('./components/SubscriptionOverviewModal');
+const loadSync = () => import('./components/SyncBackupModal');
+
+const CommandSearchModal = lazy(() => loadCommandSearch().then((m) => ({ default: m.CommandSearchModal })));
+const EcosystemAtlasModal = lazy(() => loadAtlas().then((m) => ({ default: m.EcosystemAtlasModal })));
+const IdentityEditorModal = lazy(() => loadIdentityEditor().then((m) => ({ default: m.IdentityEditorModal })));
+const MigrationDrawer = lazy(() => loadMigration().then((m) => ({ default: m.MigrationDrawer })));
+const QuickPickModal = lazy(() => loadQuickPick().then((m) => ({ default: m.QuickPickModal })));
+const RelationshipGraph = lazy(() => loadGraph().then((m) => ({ default: m.RelationshipGraph })));
+const SubscriptionOverviewModal = lazy(() => loadSubOverview().then((m) => ({ default: m.SubscriptionOverviewModal })));
+const SyncBackupModal = lazy(() => loadSync().then((m) => ({ default: m.SyncBackupModal })));
+
+const PREFETCHERS = [loadQuickPick, loadCommandSearch, loadGraph, loadMigration, loadSubOverview, loadIdentityEditor, loadSync, loadAtlas];
+
+/** Mounts its children the first time `when` becomes true and keeps them mounted
+ *  afterwards, so each dialog keeps its own open/close animations. */
+function MountOnFirstOpen({ when, children }: { when: boolean; children: ReactNode }) {
+  const [hasOpened, setHasOpened] = useState(when);
+  useEffect(() => {
+    if (when) setHasOpened(true);
+  }, [when]);
+  if (!hasOpened && !when) return null;
+  return <Suspense fallback={null}>{children}</Suspense>;
+}
 
 interface QuickPickModalState {
   isOpen: boolean;
@@ -511,6 +545,20 @@ export function App() {
     setIsIntroOpen(true);
   }, []);
 
+
+  // Warm the lazily loaded dialogs once the first paint is done.
+  useEffect(() => {
+    const prefetch = () => PREFETCHERS.forEach((load) => void load().catch(() => undefined));
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(prefetch, { timeout: 4000 });
+      return () => (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(prefetch, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
   return (
     <div className="flex min-h-dvh flex-col bg-[#F5F5F7] text-fg transition-colors duration-200 dark:bg-[#050507]">
       <VibeCodingIntro isOpen={isIntroOpen} onComplete={handleIntroComplete} />
@@ -566,6 +614,11 @@ export function App() {
                 highlightedBindingId={highlightedBindingId}
               />
             ) : (
+              <Suspense
+                fallback={
+                  <div className="h-[520px] animate-pulse rounded-3xl border border-black/[0.06] bg-white/70 dark:border-white/[0.06] dark:bg-[#121216]/70" />
+                }
+              >
               <RelationshipGraph
                 externalFocus={graphFocus}
                 onClearExternalFocus={() => setGraphFocus(null)}
@@ -574,6 +627,7 @@ export function App() {
                 onEditBinding={handleEditBinding}
                 onOpenQuickPick={(id) => handleOpenQuickPick(id)}
               />
+              </Suspense>
             )}
           </main>
 
@@ -614,11 +668,14 @@ export function App() {
       </div>
 
       {/* Modals & Slide-Over Drawers */}
+      <MountOnFirstOpen when={isEcosystemOpen}>
       <EcosystemAtlasModal
         isOpen={isEcosystemOpen}
         onClose={() => setIsEcosystemOpen(false)}
         onAddIdentityWithType={handleAddIdentityWithType}
       />
+      </MountOnFirstOpen>
+      <MountOnFirstOpen when={identityEditorState.isOpen}>
       <IdentityEditorModal
         isOpen={identityEditorState.isOpen}
         editingIdentity={identityEditorState.editingIdentity}
@@ -627,7 +684,9 @@ export function App() {
           setIdentityEditorState({ isOpen: false, editingIdentity: null })
         }
       />
+      </MountOnFirstOpen>
 
+      <MountOnFirstOpen when={isSubOverviewOpen}>
       <SubscriptionOverviewModal
         isOpen={isSubOverviewOpen}
         onClose={handleCloseSubOverview}
@@ -638,7 +697,9 @@ export function App() {
           handleJumpToWallet(identityId, bindingId);
         }}
       />
+      </MountOnFirstOpen>
 
+      <MountOnFirstOpen when={quickPickState.isOpen}>
       <QuickPickModal
         isOpen={quickPickState.isOpen}
         initialIdentityId={quickPickState.initialIdentityId}
@@ -646,17 +707,23 @@ export function App() {
         initialServiceId={quickPickState.initialServiceId}
         onClose={() => setQuickPickState(INITIAL_QUICK_PICK_STATE)}
       />
+      </MountOnFirstOpen>
 
+      <MountOnFirstOpen when={migrationIdentityId !== null}>
       <MigrationDrawer
         identityId={migrationIdentityId}
         onClose={() => setMigrationIdentityId(null)}
       />
+      </MountOnFirstOpen>
 
+      <MountOnFirstOpen when={isSyncOpen}>
       <SyncBackupModal
         isOpen={isSyncOpen}
         onClose={() => setIsSyncOpen(false)}
       />
+      </MountOnFirstOpen>
 
+      <MountOnFirstOpen when={isSearchOpen}>
       <CommandSearchModal
         isOpen={isSearchOpen}
         initialQuery={searchInitialQuery}
@@ -672,6 +739,7 @@ export function App() {
         onSelectIdentityGraph={handleIsolateIdentityInGraph}
         onQuickBindService={handleQuickBindFromSearch}
       />
+      </MountOnFirstOpen>
 
       <SelectionFloatCapsule
         language={language}
