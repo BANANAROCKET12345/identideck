@@ -418,8 +418,8 @@ export function TopBar({
         data-scrolled={isScrolled ? 'true' : 'false'}
         className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-200 safe-pt ${
           isScrolled
-            ? 'border-black/[0.1] bg-[#F5F5F7]/92 backdrop-blur-2xl shadow-[0_8px_28px_-14px_rgba(0,0,0,0.16)] dark:border-white/[0.12] dark:bg-[#09090D]/90 dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]'
-            : 'border-black/[0.06] bg-[#F5F5F7]/85 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#050507]/85'
+            ? 'border-black/[0.1] bg-[#F5F5F7]/80 glass-host [--glass-host-blur:28px] shadow-[0_8px_28px_-14px_rgba(0,0,0,0.16)] dark:border-white/[0.12] dark:bg-[#09090D]/78 dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]'
+            : 'border-black/[0.06] bg-[#F5F5F7]/85 glass-host dark:border-white/[0.07] dark:bg-[#050507]/85'
         }`}
       >
         <div className="relative flex h-13 sm:h-14 items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5">
@@ -564,7 +564,7 @@ export function TopBar({
                 setOpenHoverMenu(null);
               }
             }}
-            className="relative hidden lg:flex items-center rounded-full border border-black/[0.06] bg-white/60 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.03] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+            className="absolute left-1/2 hidden -translate-x-1/2 lg:flex items-center rounded-full border border-black/[0.06] bg-white/60 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] glass-host [--glass-host-blur:12px] dark:border-white/[0.08] dark:bg-white/[0.03] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
           >
             {/* 1. Quick-Switch Card Trigger + Hover Mega-Dropdown */}
             <div
@@ -622,7 +622,7 @@ export function TopBar({
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 460, damping: 34 }
                     }
-                    className="liquid-glass absolute left-0 top-10 z-50 w-[320px] origin-top-left rounded-2xl !bg-white/95 p-2 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.26)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
+                    className="glass-pop absolute left-0 top-10 z-50 w-[320px] origin-top-left rounded-2xl p-2"
                   >
                     {/* Invisible diagonal hover bridge */}
                     <span
@@ -751,7 +751,7 @@ export function TopBar({
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 460, damping: 34 }
                     }
-                    className="liquid-glass absolute right-0 top-10 z-50 w-[348px] origin-top-right rounded-2xl !bg-white/95 p-3 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.26)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
+                    className="glass-pop absolute right-0 top-10 z-50 w-[348px] origin-top-right rounded-2xl p-3"
                   >
                     <span
                       aria-hidden="true"
@@ -882,7 +882,7 @@ export function TopBar({
                 </AnimatePresence>
               )}
               {privacyMode && (
-                <span className="hidden sm:inline text-xs font-medium whitespace-nowrap">
+                <span className="hidden xl:inline text-xs font-medium whitespace-nowrap">
                   {language === 'zh' ? '隐私中' : 'Masked'}
                 </span>
               )}
@@ -960,7 +960,7 @@ export function TopBar({
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 460, damping: 34 }
                     }
-                    className="liquid-glass absolute right-0 top-10.5 z-50 w-[276px] origin-top-right overflow-hidden rounded-2xl !bg-white/95 p-3 shadow-[0_22px_54px_-12px_rgba(0,0,0,0.28)] dark:!bg-[#111116]/96 dark:shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88)]"
+                    className="glass-pop absolute right-0 top-10.5 z-50 w-[276px] origin-top-right overflow-hidden rounded-2xl p-3"
                   >
                     <div className="mb-2.5 flex items-center justify-between px-1">
                       <span className="text-xs font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
@@ -1170,7 +1170,7 @@ export function TopBar({
         data-testid="mobile-bottom-dock"
         className="pointer-events-none fixed inset-x-4 bottom-3 z-40 sm:hidden pb-[env(safe-area-inset-bottom,0px)]"
       >
-        <div className="pointer-events-auto liquid-glass mx-auto grid max-w-[348px] grid-cols-3 items-center gap-1 rounded-full !bg-white/92 p-1.5 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.22)] dark:!bg-[#101014]/94 dark:shadow-[0_18px_42px_-8px_rgba(0,0,0,0.85)]">
+        <div className="pointer-events-auto glass-pop mx-auto grid max-w-[348px] grid-cols-3 items-center gap-1 rounded-full p-1.5">
           {(
             [
               { id: 'wallet', label: t('viewWallet'), Icon: WalletCards },

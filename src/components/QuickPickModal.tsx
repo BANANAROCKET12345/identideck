@@ -436,7 +436,7 @@ export function QuickPickModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="glass-host fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 [--glass-host-blur:12px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-pick-title"
@@ -448,7 +448,7 @@ export function QuickPickModal({
         initial={{ opacity: 0, scale: 0.96, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-        className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[28px] border border-black/[0.08] bg-[#FFFFFF]/95 shadow-2xl backdrop-blur-2xl dark:border-white/[0.09] dark:bg-[#111114]/95 sm:rounded-[28px]"
+        className="glass-sheet flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]"
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-3 border-b border-black/[0.07] px-5 py-4 dark:border-white/[0.08]">
@@ -638,8 +638,8 @@ export function QuickPickModal({
                         }`}
                       >
                         <ServiceBadge service={item} size="sm" />
-                        <div className="min-w-0 flex-1 pr-5">
-                          <span className="block truncate text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                        <div className="min-w-0 flex-1 pr-7">
+                          <span className="line-clamp-2 break-words text-xs font-semibold leading-snug text-[#111113] dark:text-[#FAFAFA]">
                             {language === 'zh' ? item.nameZh : item.name}
                           </span>
                           <span className="block truncate text-[10.5px] text-[#71717A] dark:text-[#8E8E98]">

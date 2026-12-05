@@ -327,7 +327,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                         ? [
                             sub.planName,
                             typeof sub.price === 'number' && sub.price > 0
-                              ? `${sub.currency ?? 'MYR'} ${sub.price}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
+                              ? `${sub.currency ?? 'MYR'} ${Number.isInteger(sub.price) ? sub.price : sub.price.toFixed(2)}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
                               : '',
                           ]
                             .filter(Boolean)

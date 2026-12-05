@@ -841,7 +841,7 @@ export function RelationshipGraph({
                       animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
                       exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
                       transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                      className="liquid-glass absolute right-0 top-10 z-40 min-w-[180px] origin-top-right overflow-hidden rounded-2xl p-1.5"
+                      className="glass-pop absolute right-0 top-10 z-40 min-w-[180px] origin-top-right overflow-hidden rounded-2xl p-1.5"
                     >
                       {(
                         [
@@ -1298,9 +1298,9 @@ export function RelationshipGraph({
           onClick={(e) => {
             if (e.target === e.currentTarget && isolation.active) handleResetFocus();
           }}
-          className="relative z-20 mb-2 grid grid-cols-[136px_minmax(0,1fr)] gap-x-4 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
+          className="relative z-20 mb-2 grid grid-cols-[64px_minmax(0,1fr)] gap-x-10 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
         >
-          <span className="px-1 text-xs font-semibold tracking-wide text-[#71717A] uppercase dark:text-[#8E8E98]">
+          <span className="whitespace-nowrap px-1 text-xs font-semibold tracking-wide text-[#71717A] uppercase dark:text-[#8E8E98]">
             {graphMode === 'billing'
               ? `${t('bankCardType')} (${visibleIdentities.length})`
               : t('graphIdentitiesCol', { count: visibleIdentities.length })}
@@ -1337,7 +1337,7 @@ export function RelationshipGraph({
             onClick={(e) => {
               if (e.target === e.currentTarget && isolation.active) handleResetFocus();
             }}
-            className="relative z-20 grid grid-cols-[136px_minmax(0,1fr)] items-start gap-x-4 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
+            className="relative z-20 grid grid-cols-[64px_minmax(0,1fr)] items-start gap-x-10 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
           >
             {/* LEFT COLUMN: Compact Identity & Bank Nodes */}
             <div className="flex min-w-0 flex-col gap-2 sm:gap-2.5">
@@ -1353,7 +1353,7 @@ export function RelationshipGraph({
                 const cardOpacity = isolation.active
                   ? isConnected
                     ? 1
-                    : 0.14
+                    : 0.32
                   : hoverPreview.active
                     ? isHoverLinked
                       ? 1
@@ -1383,7 +1383,7 @@ export function RelationshipGraph({
                       )
                     }
                     style={{ opacity: cardOpacity }}
-                    className={`group relative flex w-full cursor-pointer flex-col rounded-xl border px-2 py-2 text-left backdrop-blur-xl transition-all duration-200 sm:px-3 sm:py-2.5 ${
+                    className={`group relative flex w-full cursor-pointer flex-col rounded-xl border px-1 py-2 text-left backdrop-blur-xl transition-all duration-200 sm:px-3 sm:py-2.5 ${
                       isSelected
                         ? isBank
                           ? 'border-amber-500/45 bg-white shadow-sm ring-1 ring-amber-500/20 dark:border-amber-400/45 dark:bg-[#171614] dark:ring-amber-400/20'
@@ -1393,17 +1393,17 @@ export function RelationshipGraph({
                           : 'border-black/[0.07] bg-white/88 hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-[#121216]/88 dark:hover:border-white/18 dark:hover:bg-[#16161B]'
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 sm:gap-2.5">
+                    <div className="flex flex-col items-center gap-1 sm:flex-row sm:gap-2.5">
                       <IdentityLogoBadge identity={card} size="xs" />
 
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1.5">
+                      <div className="w-full min-w-0 flex-1">
+                        <div className="flex items-center justify-center gap-1.5 sm:justify-between">
                           <div className="flex min-w-0 items-center gap-1.5">
                             <span
                               className="hidden sm:inline-block h-1.5 w-1.5 shrink-0 rounded-full"
                               style={{ backgroundColor: accentStroke }}
                             />
-                            <span className="line-clamp-2 text-xs leading-[1.3] font-semibold tracking-tight text-[#111113] sm:line-clamp-none sm:truncate sm:text-[13px] sm:leading-snug dark:text-[#FAFAFA]">
+                            <span className="line-clamp-2 [overflow-wrap:anywhere] text-center text-[10.5px] leading-[1.25] font-semibold tracking-tight text-[#111113] sm:line-clamp-none sm:truncate sm:[overflow-wrap:normal] sm:text-left sm:text-[13px] sm:leading-snug dark:text-[#FAFAFA]">
                               {card.label}
                             </span>
                           </div>
@@ -1449,7 +1449,7 @@ export function RelationshipGraph({
                 const nodeOpacity = isolation.active
                   ? isConnected
                     ? 1
-                    : 0.14
+                    : 0.32
                   : hoverPreview.active
                     ? isHoverLinked
                       ? 1

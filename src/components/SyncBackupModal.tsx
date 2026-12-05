@@ -450,7 +450,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
             transition={prefersReducedMotion ? { duration: 0 } : SPRING_MODAL}
-            className="liquid-glass relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-[28px] border border-black/[0.08] bg-white/94 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.32)] dark:border-white/[0.09] dark:bg-[#121216]/94 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_32px_90px_-16px_rgba(0,0,0,0.9)]"
+            className="glass-sheet relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-[28px]"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] px-5 py-4 dark:border-white/[0.07]">

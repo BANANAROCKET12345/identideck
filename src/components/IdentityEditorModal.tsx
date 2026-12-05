@@ -397,7 +397,7 @@ export function IdentityEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="glass-host fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 [--glass-host-blur:12px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="identity-editor-title"
@@ -409,7 +409,7 @@ export function IdentityEditorModal({
         initial={{ opacity: 0, scale: 0.96, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] border border-black/[0.08] bg-[#FFFFFF]/95 shadow-2xl backdrop-blur-2xl dark:border-white/[0.09] dark:bg-[#111114]/95 sm:rounded-[28px]"
+        className="glass-sheet flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-4 dark:border-white/[0.08]">

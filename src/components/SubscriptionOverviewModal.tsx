@@ -151,21 +151,32 @@ export function SubscriptionOverviewModal({
       };
     }
 
+    // Default readout: the largest auto-debit card (the arc already encodes its share),
+    // so the dial adds information instead of repeating the headline total.
     const topRow = bankBreakdown[0];
     const topWeight = topRow ? estimateNormalizedSpend(topRow.totals, isAnnual) : 0;
-    const primaryTotal = globalTotals[0];
-    const totalVal = primaryTotal
-      ? isAnnual
-        ? primaryTotal.yearlyTotal
-        : primaryTotal.monthlyTotal > 0
-          ? primaryTotal.monthlyTotal
-          : primaryTotal.lifetimeTotal
-      : 0;
+    const topRatio = topRow ? Math.min(1, topWeight / totalNormalizedSpend) : 0;
+    const topPrimary = topRow?.totals[0];
+    if (topRow && topRow.bankCard && topPrimary) {
+      const topVal = isAnnual
+        ? topPrimary.yearlyTotal
+        : topPrimary.monthlyTotal > 0
+          ? topPrimary.monthlyTotal
+          : topPrimary.lifetimeTotal;
+      return {
+        ratio: topRatio,
+        primaryLabel: `${topPrimary.currency} ${formatAmount(topVal)}`,
+        secondaryLabel:
+          language === 'zh'
+            ? `占比 ${Math.round(topRatio * 100)}%`
+            : `Share ${Math.round(topRatio * 100)}%`,
+        caption: topRow.bankCard.bankName || topRow.bankCard.label,
+      };
+    }
+
     return {
-      ratio: topRow ? Math.min(1, topWeight / totalNormalizedSpend) : 0,
-      primaryLabel: primaryTotal
-        ? `${primaryTotal.currency} ${formatAmount(totalVal)}`
-        : '0',
+      ratio: topRatio,
+      primaryLabel: '—',
       secondaryLabel: isAnnual ? 'ANNUAL' : 'MONTHLY',
       caption:
         language === 'zh'
@@ -175,7 +186,6 @@ export function SubscriptionOverviewModal({
   }, [
     hoveredBankId,
     bankBreakdown,
-    globalTotals,
     isAnnual,
     totalNormalizedSpend,
     totalPaidCount,
@@ -190,7 +200,7 @@ export function SubscriptionOverviewModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-md sm:items-center sm:p-4"
+          className="glass-host fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 [--glass-host-blur:12px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="sub-overview-title"
@@ -204,7 +214,7 @@ export function SubscriptionOverviewModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={SPRING_MODAL}
-            className="liquid-glass !bg-white/95 dark:!bg-[#111116]/96 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] shadow-2xl sm:rounded-[28px]"
+            className="glass-sheet flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px]"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-black/[0.07] px-5 py-4 dark:border-white/[0.08]">
@@ -292,7 +302,7 @@ export function SubscriptionOverviewModal({
                     {t('noPaidSubs')}
                   </p>
                 ) : (
-                  <div className="mt-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="mt-4 flex items-center justify-between gap-3">
                     <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
                       {globalTotals.map((item) => {
                         const value = isAnnual

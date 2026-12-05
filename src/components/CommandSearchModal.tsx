@@ -365,7 +365,7 @@ export function CommandSearchModal({
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
             transition={prefersReducedMotion ? { duration: 0 } : SPRING_PALETTE}
-            className="liquid-glass relative z-10 flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden rounded-[26px] border border-black/[0.08] bg-white/94 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.32)] dark:border-white/[0.1] dark:bg-[#121216]/94 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_36px_96px_-18px_rgba(0,0,0,0.92)]"
+            className="glass-sheet relative z-10 flex max-h-[76dvh] w-full max-w-xl flex-col overflow-hidden rounded-[26px]"
           >
             {/* Search Bar */}
             <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3.5 dark:border-white/[0.07]">
@@ -430,7 +430,7 @@ export function CommandSearchModal({
                             ? [
                                 sub.planName,
                                 typeof sub.price === 'number' && sub.price > 0
-                                  ? `${sub.currency ?? 'MYR'} ${sub.price}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
+                                  ? `${sub.currency ?? 'MYR'} ${Number.isInteger(sub.price) ? sub.price : sub.price.toFixed(2)}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
                                   : '',
                               ]
                                 .filter(Boolean)

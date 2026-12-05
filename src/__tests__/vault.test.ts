@@ -314,6 +314,10 @@ describe('IdentiDeck — 120+ Tri-Region Curated Service Catalog', () => {
       'https://www.google.com/s2/favicons?domain=tngdigital.com.my&sz=128',
       'https://icons.duckduckgo.com/ip3/tngdigital.com.my.ico',
     ]);
+
+    // Known-404 government domains skip remote favicons (monogram fallback, no console errors)
+    expect(getRealLogoUrls('jpj.gov.my')).toEqual([]);
+    expect(getRealLogoUrls('https://mysejahtera.moh.gov.my/')).toEqual([]);
   });
 });
 

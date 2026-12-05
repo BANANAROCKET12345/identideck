@@ -591,9 +591,18 @@ function sanitizeLogoDomain(raw?: string): string | null {
  * Returns ordered, reliable high-res official logo URLs for a domain.
  * Both endpoints are cached with Workbox CacheFirst (30d) for offline PWA use.
  */
+/**
+ * Domains that Google / DuckDuckGo favicon services are known to 404 on.
+ * Skipping them avoids console errors; ServiceBadge falls back to its monogram.
+ */
+const NO_REMOTE_FAVICON_DOMAINS = new Set<string>([
+  'jpj.gov.my',
+  'mysejahtera.moh.gov.my',
+]);
+
 export function getRealLogoUrls(domain?: string): string[] {
   const cleanDomain = sanitizeLogoDomain(domain);
-  if (!cleanDomain) return [];
+  if (!cleanDomain || NO_REMOTE_FAVICON_DOMAINS.has(cleanDomain)) return [];
   const encoded = encodeURIComponent(cleanDomain);
   return [
     `https://www.google.com/s2/favicons?domain=${encoded}&sz=128`,

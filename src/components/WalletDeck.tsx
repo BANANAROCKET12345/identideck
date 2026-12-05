@@ -208,10 +208,10 @@ function SortableStackedCard({
         className={`${isShuffling && !prefersReducedMotion ? 'identideck-card-shuffle-arc ' : ''}${
           isActive
             ? 'shadow-[0_18px_42px_-16px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_54px_-16px_rgba(0,0,0,0.88)] rounded-[20px] sm:rounded-[22px]'
-            : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.94] hover:brightness-100 ${
+            : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.9] saturate-[0.55] dark:brightness-[0.7] hover:brightness-100 hover:saturate-100 dark:hover:brightness-100 ${
                 prefersReducedMotion
                   ? ''
-                  : 'transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2.5'
+                  : 'transition-[transform,filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2.5'
               }`
         }`}
       >
@@ -997,7 +997,7 @@ export function WalletDeck({
                 ref={mobileCarouselRef}
                 data-testid="mobile-card-snap-carousel"
                 onScroll={handleMobileCarouselScroll}
-                className="no-scrollbar relative flex w-full snap-x snap-mandatory items-center gap-3 overflow-x-auto px-[max(1rem,calc(50%-148px))] py-1 sm:px-[max(1rem,calc(50%-168px))]"
+                className="no-scrollbar relative flex w-full snap-x snap-mandatory items-center gap-3 overflow-x-auto px-[max(1rem,calc(50%-148px))] -mt-4 pt-5 pb-9 -mb-8 [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-40px),transparent)] sm:px-[max(1rem,calc(50%-168px))]"
               >
                 {identities.map((card) => {
                   const isSelected = card.id === activeIdentity.id;
@@ -1180,7 +1180,7 @@ export function WalletDeck({
             >
               {/* Detail Header: Desktop Split Header vs Native Mobile Revolut / Apple Pay Action Hub */}
               {isDesktop ? (
-                <div className="flex flex-col gap-3 border-b border-black/[0.07] pb-4 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
+                <div className="flex flex-col gap-3 border-b border-black/[0.07] pb-4 dark:border-white/[0.08] xl:flex-row xl:items-end xl:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                       {activeTotals.length > 0 ? (
@@ -1189,7 +1189,7 @@ export function WalletDeck({
                             const val =
                               sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
                             return (
-                              <span key={sub.currency}>
+                              <span key={sub.currency} className="whitespace-nowrap">
                                 {idx > 0 && (
                                   <span className="mx-1.5 font-sans text-lg font-normal text-[#A1A1AA]">
                                     +
@@ -1547,7 +1547,7 @@ export function WalletDeck({
                                 ? { duration: 0 }
                                 : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className="liquid-glass absolute right-0 top-full z-40 mt-1.5 w-44 origin-top-right overflow-hidden rounded-2xl border border-black/[0.08] !bg-white/96 p-1.5 shadow-[0_18px_42px_-10px_rgba(0,0,0,0.24)] dark:border-white/[0.1] dark:!bg-[#111116]/96 dark:shadow-[0_22px_50px_-10px_rgba(0,0,0,0.88)]"
+                            className="glass-pop absolute right-0 top-full z-40 mt-1.5 w-44 origin-top-right overflow-hidden rounded-2xl p-1.5"
                           >
                             <button
                               type="button"
@@ -1600,7 +1600,7 @@ export function WalletDeck({
               )}
 
               {/* Interactive 6px Rounded Segmented Spend Proportion Bar (Monochrome Titanium Scale) */}
-              {spendBreakdown.length > 0 && (
+              {spendBreakdown.length > 1 && (
                 <div
                   data-testid="spend-proportion-bar"
                   className="space-y-2"

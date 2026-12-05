@@ -124,7 +124,7 @@ export function EcosystemAtlasModal({
                 ? { duration: 0 }
                 : { type: 'spring', stiffness: 420, damping: 34 }
             }
-            className="relative z-10 flex max-h-[88dvh] w-full max-w-[780px] flex-col overflow-hidden rounded-t-[26px] border border-black/[0.08] bg-[#F8F8FA]/96 text-[#111113] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.34)] backdrop-blur-2xl sm:rounded-[26px] dark:border-white/[0.11] dark:bg-[#0D0D11]/96 dark:text-[#FAFAFA] dark:shadow-[0_32px_88px_-14px_rgba(0,0,0,0.92)]"
+            className="glass-sheet relative z-10 flex max-h-[88dvh] w-full max-w-[780px] flex-col overflow-hidden rounded-t-[26px] text-[#111113] sm:rounded-[26px] dark:text-[#FAFAFA]"
           >
             {/* Subtle 0.5px Top Specular Rim */}
             <span
