@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -72,14 +73,8 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
     setCopied(false);
   }, [identityId]);
 
-  useEffect(() => {
-    if (!identityId) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [identityId]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: Boolean(identityId), onClose: onClose, containerRef: dialogRef });
 
   const identityMap = useMemo(
     () => new Map(identities.map((c) => [c.id, c])),
@@ -144,6 +139,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
     <AnimatePresence>
       {isOpen && identity && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="migration-drawer-title"

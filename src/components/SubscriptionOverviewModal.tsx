@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState, useRef } from 'react';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -85,14 +86,8 @@ export function SubscriptionOverviewModal({
   const [period, setPeriod] = useState<'monthly' | 'annual'>('monthly');
   const [hoveredBankId, setHoveredBankId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef });
 
   const globalTotals = useMemo(
     () => computeSubscriptionTotals(bindings),
@@ -202,6 +197,7 @@ export function SubscriptionOverviewModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           className="glass-host fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 [--glass-host-blur:12px] sm:items-center sm:p-4"
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="sub-overview-title"

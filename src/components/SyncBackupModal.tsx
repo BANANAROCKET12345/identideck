@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -115,6 +116,8 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
   const [hasSnapshot, setHasSnapshot] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -128,11 +131,8 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
         if (alive) setHasSnapshot(Boolean(snap));
       })
       .catch(() => {});
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     return () => {
       alive = false;
-      document.body.style.overflow = prevOverflow;
     };
   }, [isOpen]);
 
@@ -495,6 +495,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     <AnimatePresence>
       {isOpen && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="sync-modal-title"

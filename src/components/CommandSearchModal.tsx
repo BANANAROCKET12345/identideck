@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -98,17 +99,16 @@ export function CommandSearchModal({
   const [activeIndex, setActiveIndex] = useState(0);
   const [typedPlaceholder, setTypedPlaceholder] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef, initialFocusRef: inputRef });
 
   useEffect(() => {
     if (!isOpen) return;
     setQuery(initialQuery);
     setActiveIndex(0);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
     return () => {
       window.clearTimeout(timer);
-      document.body.style.overflow = prevOverflow;
     };
   }, [isOpen, initialQuery]);
 
@@ -315,6 +315,8 @@ export function CommandSearchModal({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Enter/arrows during IME composition (pinyin etc.) belong to the IME.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (flatEntries.length > 0) {
@@ -343,6 +345,7 @@ export function CommandSearchModal({
     <AnimatePresence>
       {isOpen && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={t('searchShortcut')}

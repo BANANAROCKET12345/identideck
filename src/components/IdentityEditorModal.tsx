@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, useRef } from 'react';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import { motion } from 'framer-motion';
 import {
   Check,
@@ -186,14 +187,8 @@ export function IdentityEditorModal({
     setErrorMsg(null);
   }, [isOpen, target, defaultType, language]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef });
 
   const filteredBanks = useMemo(() => {
     if (bankRegion === 'custom') return [];
@@ -398,7 +393,8 @@ export function IdentityEditorModal({
   return (
     <div
       className="glass-host fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 [--glass-host-blur:12px] sm:items-center sm:p-4"
-      role="dialog"
+      ref={dialogRef}
+          role="dialog"
       aria-modal="true"
       aria-labelledby="identity-editor-title"
       onClick={(e) => {

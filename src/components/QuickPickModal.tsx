@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, useRef } from 'react';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -256,14 +257,8 @@ export function QuickPickModal({
     identities,
   ]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef });
 
   const filteredCatalog = useMemo(
     () => searchServices(searchQuery, activeCategory),
@@ -514,7 +509,8 @@ export function QuickPickModal({
   return (
     <div
       className="glass-host fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 [--glass-host-blur:12px] sm:items-center sm:p-4"
-      role="dialog"
+      ref={dialogRef}
+          role="dialog"
       aria-modal="true"
       aria-labelledby="quick-pick-title"
       onClick={(e) => {
@@ -683,6 +679,7 @@ export function QuickPickModal({
                         <button
                           type="button"
                           onClick={() => toggleSelectService(svc)}
+                          aria-label={language === 'zh' ? `移除 ${svc.name}` : `Remove ${svc.name}`}
                           className="rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/15"
                         >
                           <X className="h-3 w-3" />
@@ -938,6 +935,7 @@ export function QuickPickModal({
                     type="button"
                     role="switch"
                     aria-checked={isPaid}
+                    aria-label={t('quickPickPaidToggle')}
                     data-testid="quick-pick-paid-switch"
                     onClick={() => setIsPaid((v) => !v)}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${

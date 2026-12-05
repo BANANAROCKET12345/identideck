@@ -1136,10 +1136,27 @@ export function TopBar({
                       </div>
 
                       {/* Compact Keyboard Shortcuts Strip */}
-                      <div className="flex items-center justify-between border-t border-black/[0.06] px-1 pt-2 text-xs text-zinc-500 dark:border-white/[0.07] dark:text-zinc-400">
-                        <span>⌘K / {language === 'zh' ? '搜索' : 'Search'}</span>
-                        <span>1-9 {language === 'zh' ? '直达卡' : 'Cards'}</span>
-                        <span>P {language === 'zh' ? '隐私' : 'Mask'}</span>
+                      <div
+                        data-testid="shortcut-hints"
+                        className="hidden grid-cols-3 gap-x-2 gap-y-1.5 border-t border-black/[0.06] px-1 pt-2 text-[11px] text-fg-3 sm:grid dark:border-white/[0.07]"
+                      >
+                        {(
+                          [
+                            ['⌘K', language === 'zh' ? '搜索' : 'Search'],
+                            ['[ ]', language === 'zh' ? '切换卡' : 'Prev/next'],
+                            ['1-9', language === 'zh' ? '直达卡' : 'Cards'],
+                            ['N', language === 'zh' ? '添加 App' : 'Add apps'],
+                            ['G', language === 'zh' ? '关系图' : 'Graph'],
+                            ['P', language === 'zh' ? '隐私' : 'Mask'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <span key={k} className="flex items-center gap-1.5 whitespace-nowrap">
+                            <kbd className="min-w-[1.5rem] rounded border border-black/[0.08] bg-black/[0.03] px-1 py-px text-center font-mono text-[10px] leading-4 text-fg-2 dark:border-white/[0.1] dark:bg-white/[0.06]">
+                              {k}
+                            </kbd>
+                            {label}
+                          </span>
+                        ))}
                       </div>
                     </div>
                   </motion.div>

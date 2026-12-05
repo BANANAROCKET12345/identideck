@@ -18,6 +18,7 @@ import { VibeCodingIntro } from './components/VibeCodingIntro';
 import { WalletDeck } from './components/WalletDeck';
 import { useT } from './i18n/translations';
 import { useVaultStore } from './store/useVaultStore';
+import { hasOpenDialogLayer } from './hooks/useDialogLayer';
 import type { AppBinding, IdentityCard, IdentityType } from './types/vault';
 
 /* --------------------------------------------------------------------------
@@ -245,126 +246,6 @@ export function App() {
     });
   }, [runSidebarTransition]);
 
-  // Global keyboard shortcuts: Cmd/Ctrl + K or '/', P (Privacy toggle), 1-9 (Quick card select), and Escape
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (isIntroOpen) return;
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsSearchOpen((prev) => !prev);
-        return;
-      }
-
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      const isTypingTarget =
-        tag === 'input' ||
-        tag === 'textarea' ||
-        tag === 'select' ||
-        Boolean(target?.isContentEditable);
-
-      const hasOpenOverlay =
-        isSearchOpen ||
-        isSubOverviewOpen ||
-        isEcosystemOpen ||
-        isSyncOpen ||
-        Boolean(migrationIdentityId) ||
-        quickPickState.isOpen ||
-        identityEditorState.isOpen;
-
-      // '/' opens global Spotlight search when idle
-      if (
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !isTypingTarget &&
-        !hasOpenOverlay &&
-        e.key === '/'
-      ) {
-        e.preventDefault();
-        setIsSearchOpen(true);
-        return;
-      }
-
-      // Single-key 'P' toggles Privacy Mode when no text field is focused
-      if (
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !e.repeat &&
-        !isTypingTarget &&
-        e.key.toLowerCase() === 'p'
-      ) {
-        e.preventDefault();
-        togglePrivacyMode();
-        return;
-      }
-
-      // Keys '1'–'9' pull card #N directly to foreground of Wallet Deck
-      if (
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !e.repeat &&
-        !isTypingTarget &&
-        !hasOpenOverlay &&
-        /^[1-9]$/.test(e.key)
-      ) {
-        const idx = Number(e.key) - 1;
-        const card = identities[idx];
-        if (card) {
-          e.preventDefault();
-          const nextGroup = card.type === 'bank' ? 'bank' : 'identity';
-          runSidebarTransition(() => {
-            setSelectedIdentityId(card.id);
-            setActiveView('wallet');
-            setSidebarSelection({ group: nextGroup, id: card.id });
-          });
-          return;
-        }
-      }
-
-      if (e.key === 'Escape') {
-        if (isSearchOpen) {
-          setIsSearchOpen(false);
-        } else if (isEcosystemOpen) {
-          setIsEcosystemOpen(false);
-        } else if (isSubOverviewOpen) {
-          handleCloseSubOverview();
-        } else if (isSyncOpen) {
-          setIsSyncOpen(false);
-        } else if (migrationIdentityId) {
-          setMigrationIdentityId(null);
-        } else if (quickPickState.isOpen) {
-          setQuickPickState(INITIAL_QUICK_PICK_STATE);
-        } else if (identityEditorState.isOpen) {
-          setIdentityEditorState({ isOpen: false, editingIdentity: null });
-        } else if (isMobileSidebarOpen) {
-          setIsMobileSidebarOpen(false);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    isIntroOpen,
-    isSearchOpen,
-    isSubOverviewOpen,
-    isEcosystemOpen,
-    isSyncOpen,
-    migrationIdentityId,
-    quickPickState.isOpen,
-    identityEditorState.isOpen,
-    isMobileSidebarOpen,
-    identities,
-    togglePrivacyMode,
-    handleCloseSubOverview,
-    runSidebarTransition,
-    setSelectedIdentityId,
-    setActiveView,
-  ]);
 
   // Sidebar & Deck Navigation Callbacks (all powered by grouped View Transitions)
   const handleSidebarSelectView = useCallback(
@@ -446,6 +327,112 @@ export function App() {
     },
     [selectedIdentityId, identities],
   );
+
+  // Global keyboard shortcuts. Escape is owned by the dialog layer stack
+  // (useDialogLayer), so it always closes only the top-most layer.
+  //   Cmd/Ctrl+K or /  search      P  privacy      1–9  jump to card
+  //   [ / ]  previous / next card  N  add apps     G    wallet ⇄ graph
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isIntroOpen || e.isComposing) return;
+
+      const overlayOpen =
+        hasOpenDialogLayer() ||
+        isSearchOpen ||
+        isSubOverviewOpen ||
+        isEcosystemOpen ||
+        isSyncOpen ||
+        Boolean(migrationIdentityId) ||
+        quickPickState.isOpen ||
+        identityEditorState.isOpen ||
+        isMobileSidebarOpen;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isSearchOpen) setIsSearchOpen(false);
+        else if (!overlayOpen) setIsSearchOpen(true);
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isTypingTarget =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable);
+
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget || overlayOpen) return;
+
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+
+      if (key === '/') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+        return;
+      }
+      if (e.repeat && key !== '[' && key !== ']') return;
+
+      const jumpTo = (card: IdentityCard) => {
+        e.preventDefault();
+        const nextGroup = card.type === 'bank' ? 'bank' : 'identity';
+        runSidebarTransition(() => {
+          setSelectedIdentityId(card.id);
+          setActiveView('wallet');
+          setSidebarSelection({ group: nextGroup, id: card.id });
+        });
+      };
+
+      if (key === 'p') {
+        e.preventDefault();
+        togglePrivacyMode();
+        return;
+      }
+      if (/^[1-9]$/.test(key)) {
+        const card = identities[Number(key) - 1];
+        if (card) jumpTo(card);
+        return;
+      }
+      if ((key === '[' || key === ']') && identities.length > 0) {
+        const cur = identities.findIndex((c) => c.id === selectedIdentityId);
+        const step = key === ']' ? 1 : -1;
+        const next = identities[(Math.max(0, cur) + step + identities.length) % identities.length];
+        if (next) jumpTo(next);
+        return;
+      }
+      if (key === 'n' && identities.length > 0) {
+        e.preventDefault();
+        handleOpenQuickPick();
+        return;
+      }
+      if (key === 'g') {
+        e.preventDefault();
+        handleSidebarSelectView(activeView === 'graph' ? 'wallet' : 'graph');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    isIntroOpen,
+    isSearchOpen,
+    isSubOverviewOpen,
+    isEcosystemOpen,
+    isSyncOpen,
+    migrationIdentityId,
+    quickPickState.isOpen,
+    identityEditorState.isOpen,
+    isMobileSidebarOpen,
+    identities,
+    selectedIdentityId,
+    activeView,
+    togglePrivacyMode,
+    runSidebarTransition,
+    setSelectedIdentityId,
+    setActiveView,
+    handleOpenQuickPick,
+    handleSidebarSelectView,
+  ]);
 
   const handleEditBinding = useCallback((binding: AppBinding) => {
     setQuickPickState({

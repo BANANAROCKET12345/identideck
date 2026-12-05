@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Landmark, Plus, X } from 'lucide-react';
@@ -65,14 +66,8 @@ export function EcosystemAtlasModal({
   const { language } = useT();
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef });
 
   if (typeof document === 'undefined') return null;
 
@@ -85,6 +80,7 @@ export function EcosystemAtlasModal({
     <AnimatePresence>
       {isOpen && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={

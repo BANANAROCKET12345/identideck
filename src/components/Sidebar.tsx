@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -7,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogLayer } from '../hooks/useDialogLayer';
 import {
   Network,
   Plus,
@@ -379,14 +379,8 @@ export function Sidebar({
 }: SidebarProps) {
   const { t } = useT();
 
-  useEffect(() => {
-    if (!isMobileOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseMobile();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMobileOpen, onCloseMobile]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogLayer({ isOpen: isMobileOpen, onClose: onCloseMobile, containerRef: dialogRef });
 
   return (
     <>
@@ -410,7 +404,8 @@ export function Sidebar({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            role="dialog"
+            ref={dialogRef}
+          role="dialog"
             aria-modal="true"
             aria-label="Mobile Navigation Drawer"
             data-testid="mobile-sidebar-drawer"
