@@ -2,11 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
-  Check,
-  ChevronDown,
-  CreditCard,
-  Filter,
-  GitBranch,
   Network,
   RotateCcw,
   ShieldAlert,
@@ -20,14 +15,11 @@ import {
 } from '../data/serviceCatalog';
 import {
   getAuthMethodLabel,
-  getBillingCycleLabel,
-  getCategoryLabel,
   useT,
 } from '../i18n/translations';
 import { getBindingsForIdentity, useVaultStore } from '../store/useVaultStore';
 import {
   type AppBinding,
-  type CardTheme,
   type IdentityCard,
   type ServiceCategory,
 } from '../types/vault';
@@ -39,13 +31,20 @@ import {
 } from '../utils/renewal';
 import { ScrambleText } from './MotionPrimitives';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
+import { GraphLegend } from './graph/GraphLegend';
+import { GraphToolbar } from './graph/GraphToolbar';
+import {
+  SPRING_FAST,
+  formatPriceOnly,
+  getBillingStrokeColor,
+  getEdgeColor,
+  type GraphMode,
+} from './graph/graphUtils';
 
 export type GraphFocusTarget =
   | { kind: 'identity'; id: string }
   | { kind: 'service'; serviceId: string }
   | null;
-
-type GraphMode = 'all' | 'login' | 'billing';
 
 export interface RelationshipGraphProps {
   externalFocus?: GraphFocusTarget;
@@ -89,42 +88,6 @@ interface MeasuredEdge extends GraphEdge {
   labelX: number;
   labelY: number;
   strokeColor: string;
-}
-
-const SPRING_FAST = { type: 'spring', stiffness: 420, damping: 32 } as const;
-
-function getEdgeColor(theme: CardTheme, isDark: boolean): string {
-  const palette: Record<CardTheme, { light: string; dark: string }> = {
-    titanium: { light: '#27272A', dark: '#E4E4E7' },
-    navy: { light: '#1D4ED8', dark: '#60A5FA' },
-    emerald: { light: '#059669', dark: '#34D399' },
-    silver: { light: '#52525B', dark: '#A1A1AA' },
-    amber: { light: '#B45309', dark: '#FBBF24' },
-  };
-  const pair = palette[theme] ?? palette.titanium;
-  return isDark ? pair.dark : pair.light;
-}
-
-function getBillingStrokeColor(isDark: boolean): string {
-  return isDark ? '#F59E0B' : '#D97706';
-}
-
-function formatPriceOnly(
-  binding: AppBinding,
-  language: 'zh' | 'en',
-  includeCycle = true,
-): string | null {
-  const sub = binding.subscription;
-  if (!sub?.isPaid) return null;
-  const cycle =
-    includeCycle && sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : '';
-  if (typeof sub.price === 'number' && sub.price > 0) {
-    const amt = Number.isInteger(sub.price)
-      ? sub.price.toString()
-      : sub.price.toFixed(2);
-    return `${sub.currency ?? 'MYR'} ${amt}${cycle}`;
-  }
-  return sub.planName?.trim() || (language === 'zh' ? '付费' : 'Paid');
 }
 
 export function RelationshipGraph({
@@ -681,215 +644,23 @@ export function RelationshipGraph({
   return (
     <section className="mx-auto max-w-[1120px] px-3 pb-32 pt-3 sm:px-6 sm:pb-8 sm:pt-5">
       {/* Compact Single-Screen Header & Balanced Mobile/Desktop Filters */}
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="flex items-baseline gap-2.5">
-            <h1 className="text-xl sm:text-[22px] font-semibold tracking-[-0.025em] text-fg">
-              {t('graphTitle')}
-            </h1>
-            <span className="text-xs tabular-nums text-fg-3">
-              {edges.length} {language === 'zh' ? '条链路' : 'links'}
-            </span>
-          </div>
-
-          {isolation.active && (
-            <button
-              type="button"
-              onClick={handleResetFocus}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-2.5 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-zinc-800 sm:hidden dark:border dark:border-white/[0.15] dark:bg-white/[0.12] dark:text-[#FAFAFA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/[0.18]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {t('graphResetFocus')}
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          {/* Graph Mode Switcher: Full-width 3-column pill on mobile, inline on sm+ */}
-          {hasBankCards && (
-            <div
-              role="group"
-              aria-label={language === 'zh' ? '图谱视图模式' : 'Graph link mode'}
-              data-testid="graph-mode-switcher"
-              className="grid w-full grid-cols-3 h-8.5 items-center rounded-xl bg-black/[0.045] p-0.5 sm:inline-flex sm:w-auto dark:bg-white/[0.05]"
-            >
-              {(
-                [
-                  { id: 'all' as const, label: t('graphModeAll') },
-                  { id: 'login' as const, label: t('graphModeLogin') },
-                  { id: 'billing' as const, label: t('graphModeBilling') },
-                ]
-              ).map((mode) => {
-                const active = graphMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    data-testid={`graph-mode-${mode.id}`}
-                    onClick={() => setGraphMode(mode.id)}
-                    className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'text-white dark:text-[#FAFAFA]'
-                        : 'text-fg-2 hover:text-fg'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="graph-mode-pill"
-                        transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                        className="absolute inset-0 rounded-lg bg-[#111113] shadow-2xs dark:bg-white/[0.14] dark:ring-1 dark:ring-inset dark:ring-white/[0.14]"
-                      />
-                    )}
-                    <span className="relative z-10 inline-flex items-center gap-1.5">
-                      {mode.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Balanced Row 2 on Mobile: Paid Only Toggle + Category Dropdown */}
-          <div className="flex items-center justify-between gap-2 sm:justify-start">
-            {/* Paid Only Toggle */}
-            <div
-              role="group"
-              aria-label={language === 'zh' ? '订阅筛选' : 'Subscription filter'}
-              className="inline-flex h-8.5 items-center rounded-xl bg-black/[0.045] p-0.5 dark:bg-white/[0.06]"
-            >
-              <button
-                type="button"
-                onClick={() => setPaidOnly(false)}
-                className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
-                  !paidOnly
-                    ? 'text-fg'
-                    : 'text-fg-2 hover:text-fg'
-                }`}
-              >
-                {!paidOnly && (
-                  <motion.span
-                    layoutId="graph-paid-filter-pill"
-                    transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                    className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-white/[0.14]"
-                  />
-                )}
-                <span className="relative z-10">{t('filterAll')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaidOnly(true)}
-                className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
-                  paidOnly
-                    ? 'text-fg'
-                    : 'text-fg-2 hover:text-fg'
-                }`}
-              >
-                {paidOnly && (
-                  <motion.span
-                    layoutId="graph-paid-filter-pill"
-                    transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                    className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-white/[0.14]"
-                  />
-                )}
-                <span className="relative z-10 inline-flex items-center gap-1.5">
-                  {t('filterPaidOnly')}
-                </span>
-              </button>
-            </div>
-
-            {/* Category Popover Dropdown */}
-            {availableCategories.length > 1 && (
-              <div ref={categoryDropdownRef} className="relative">
-                <button
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={isCategoryMenuOpen}
-                  aria-label={t('cat_all')}
-                  data-testid="graph-category-trigger"
-                  onClick={() => setIsCategoryMenuOpen((open) => !open)}
-                  className={`inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-all ${
-                    selectedCategory !== 'all' || isCategoryMenuOpen
-                      ? 'border-black/22 bg-white text-fg dark:border-white/25 dark:bg-[#1A1A21]'
-                      : 'border-black/[0.08] bg-white/80 text-fg-2 hover:border-black/18 hover:text-fg dark:border-white/[0.09] dark:bg-[#121216]/85 dark:hover:border-white/18'
-                  }`}
-                >
-                  <Filter className="h-3.5 w-3.5 opacity-75" />
-                  <span className="max-w-[110px] truncate">
-                    {selectedCategory === 'all'
-                      ? t('cat_all')
-                      : getCategoryLabel(language, selectedCategory)}
-                  </span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 opacity-65 transition-transform duration-200 ${
-                      isCategoryMenuOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {isCategoryMenuOpen && (
-                    <motion.div
-                      role="listbox"
-                      aria-label={t('cat_all')}
-                      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                      animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                      transition={prefersReducedMotion ? { duration: 0 } : SPRING_FAST}
-                      className="glass-pop absolute right-0 top-10 z-40 min-w-[180px] origin-top-right overflow-hidden rounded-2xl p-1.5"
-                    >
-                      {(
-                        [
-                          { id: 'all' as const, label: t('cat_all') },
-                          ...availableCategories.map((cat) => ({
-                            id: cat.id,
-                            label: getCategoryLabel(language, cat.id),
-                          })),
-                        ]
-                      ).map((option) => {
-                        const isOptionSelected = selectedCategory === option.id;
-                        return (
-                          <button
-                            key={option.id}
-                            type="button"
-                            role="option"
-                            aria-selected={isOptionSelected}
-                            onClick={() => {
-                              setSelectedCategory(option.id);
-                              setIsCategoryMenuOpen(false);
-                            }}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                              isOptionSelected
-                                ? 'bg-black/[0.06] font-semibold text-fg dark:bg-white/[0.1]'
-                                : 'text-zinc-600 hover:bg-black/[0.04] hover:text-fg dark:text-zinc-300 dark:hover:bg-white/[0.06]'
-                            }`}
-                          >
-                            <span className="truncate">{option.label}</span>
-                            {isOptionSelected && (
-                              <Check className="h-3.5 w-3.5 shrink-0 text-fg" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
-            {isolation.active && (
-              <button
-                type="button"
-                onClick={handleResetFocus}
-                className="hidden sm:inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-3 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-zinc-800 dark:border dark:border-white/[0.15] dark:bg-white/[0.12] dark:text-[#FAFAFA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/[0.18]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {t('graphResetFocus')}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <GraphToolbar
+        linkCount={edges.length}
+        isolationActive={isolation.active}
+        onResetFocus={handleResetFocus}
+        hasBankCards={hasBankCards}
+        graphMode={graphMode}
+        onGraphModeChange={setGraphMode}
+        paidOnly={paidOnly}
+        onPaidOnlyChange={setPaidOnly}
+        availableCategories={availableCategories}
+        selectedCategory={selectedCategory}
+        onSelectedCategoryChange={setSelectedCategory}
+        isCategoryMenuOpen={isCategoryMenuOpen}
+        onCategoryMenuOpenChange={setIsCategoryMenuOpen}
+        categoryDropdownRef={categoryDropdownRef}
+        prefersReducedMotion={prefersReducedMotion}
+      />
 
       {/* Contextual Floating Focus Strip when a Node is Isolated */}
       <AnimatePresence initial={false}>
@@ -1042,41 +813,7 @@ export function RelationshipGraph({
         className="dot-matrix-bg relative overflow-hidden rounded-[24px] border border-black/[0.07] bg-white/78 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_18px_44px_-28px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:p-5 dark:border-white/[0.08] dark:bg-[#0B0B0F]/84 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_24px_60px_-28px_rgba(0,0,0,0.85)]"
       >
         {/* Prominent Top Legend Bar (Compact 1-row on mobile, full descriptive on sm+) */}
-        <div
-          data-testid="graph-top-legend"
-          className="relative z-20 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2 text-xs text-fg-2 sm:mb-3.5 sm:pb-2.5 dark:border-white/[0.07]"
-        >
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 sm:gap-x-5 sm:gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5 sm:gap-2">
-              <span className="inline-block h-0.5 w-4 rounded-full bg-[#27272A] sm:w-5 dark:bg-[#E4E4E7]" />
-              <span className="sm:hidden">{language === 'zh' ? '直注' : 'Direct'}</span>
-              <span className="hidden sm:inline">
-                {language === 'zh' ? '实线 = 直注 / 手机验证' : 'Solid = Direct / SMS'}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 sm:gap-2">
-              <span className="inline-block h-0 w-4 border-t-2 border-dashed border-zinc-400 sm:w-5 dark:border-zinc-400" />
-              <GitBranch className="hidden h-3.5 w-3.5 opacity-75 sm:inline" />
-              <span className="sm:hidden">OAuth</span>
-              <span className="hidden sm:inline">
-                {language === 'zh' ? '灰虚线 = OAuth 授权' : 'Gray Dashed = OAuth'}
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 sm:gap-2">
-              <span className="inline-block h-0 w-4 border-t-2 border-dashed border-amber-500 sm:w-5" />
-              <CreditCard className="hidden h-3.5 w-3.5 text-amber-600 sm:inline dark:text-amber-400" />
-              <span className="sm:hidden">{language === 'zh' ? '银行扣款' : 'Auto-Debit'}</span>
-              <span className="hidden sm:inline">
-                {language === 'zh' ? '金虚线 = 银行自动扣款' : 'Gold Dashed = Auto-Debit'}
-              </span>
-            </span>
-          </div>
-          <span className="hidden md:inline text-xs text-fg-3">
-            {language === 'zh'
-              ? '点击任意节点隔离路径 · ESC 恢复'
-              : 'Click any node to isolate · ESC resets'}
-          </span>
-        </div>
+        <GraphLegend />
 
         {/* SVG Real-Time Cubic Bezier Energy-Flow Layer */}
         {canvasSize.width > 0 && canvasSize.height > 0 && (

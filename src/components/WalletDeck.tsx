@@ -12,26 +12,20 @@ import {
   SortableContext,
   arrayMove,
   sortableKeyboardCoordinates,
-  useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRightLeft,
   Check,
   ChevronRight,
   Copy,
-  CreditCard,
   EyeOff,
-  Mail,
   MoreHorizontal,
   Pencil,
   Plus,
   ReceiptText,
   Shuffle,
-  Smartphone,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { resolveIdentityAuraHex } from '../data/bankCardSkins';
@@ -65,6 +59,9 @@ import {
 } from './MotionPrimitives';
 import { IdentityLogoBadge } from './ServiceBadge';
 import { BindingRow } from './wallet/BindingRow';
+import { EmptyWallet } from './wallet/EmptyWallet';
+import { SortableStackedCard } from './wallet/SortableStackedCard';
+import { SpendProportionBar } from './wallet/SpendProportionBar';
 import {
   CURRENCY_WEIGHT_MYR,
   SPEND_SEGMENT_CLASSES,
@@ -85,82 +82,6 @@ export interface WalletDeckProps {
   onOpenSubOverview?: () => void;
   onSelectCard?: (cardId: string) => void;
   highlightedBindingId?: string | null;
-}
-
-
-interface SortableStackedCardProps {
-  identity: IdentityCard;
-  privacyMode: boolean;
-  isActive: boolean;
-  isShuffling?: boolean;
-  topPx: number;
-  scale: number;
-  zIndex: number;
-  prefersReducedMotion: boolean;
-  onSelect: () => void;
-}
-
-function SortableStackedCard({
-  identity,
-  privacyMode,
-  isActive,
-  isShuffling = false,
-  topPx,
-  scale,
-  zIndex,
-  prefersReducedMotion,
-  onSelect,
-}: SortableStackedCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: identity.id });
-
-  const dndTransform = CSS.Transform.toString(transform);
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        top: `${topPx}px`,
-        zIndex: isDragging ? 50 : isShuffling ? 42 : zIndex,
-        transform: dndTransform
-          ? `${dndTransform} scale(${scale})`
-          : `scale(${scale})`,
-        transformOrigin: 'top center',
-        transition: isDragging
-          ? transition
-          : prefersReducedMotion
-            ? 'none'
-            : 'top 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
-      }}
-      className="absolute inset-x-0"
-    >
-      <div
-        className={`${isShuffling && !prefersReducedMotion ? 'identideck-card-shuffle-arc ' : ''}${
-          isActive
-            ? 'shadow-[0_18px_42px_-16px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_54px_-16px_rgba(0,0,0,0.88)] rounded-[20px] sm:rounded-[22px]'
-            : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.9] saturate-[0.55] dark:brightness-[0.7] hover:brightness-100 hover:saturate-100 dark:hover:brightness-100 ${
-                prefersReducedMotion
-                  ? ''
-                  : 'transition-[transform,filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2.5'
-              }`
-        }`}
-      >
-        <IdentityCardVisual
-          identity={identity}
-          privacyMode={privacyMode}
-          isActive={isActive}
-          onClick={onSelect}
-          dragHandleProps={{ ...attributes, ...listeners }}
-        />
-      </div>
-    </div>
-  );
 }
 
 export function WalletDeck({
@@ -619,59 +540,12 @@ export function WalletDeck({
 
   // ======================== EMPTY WALLET STATE ========================
   if (identities.length === 0 || !activeIdentity) {
-    const triggerAddType = (kind: IdentityType) => {
-      if (onAddIdentityWithType) onAddIdentityWithType(kind);
-      else onAddIdentity();
-    };
-
     return (
-      <section className="mx-auto max-w-2xl px-4 pb-28 pt-10 sm:px-6 sm:py-16">
-        <div className="liquid-glass rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-12">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[26%] bg-black/[0.05] text-fg dark:bg-white/[0.08]">
-            <CreditCard className="h-7 w-7" />
-          </div>
-          <h2 className="mt-5 text-xl font-semibold tracking-tight text-fg">
-            {t('emptyWalletTitle')}
-          </h2>
-          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-fg-2">
-            {t('emptyWalletDesc')}
-          </p>
-
-          <div className="mt-7 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {(
-              [
-                { kind: 'email' as const, label: t('emptyAddEmail'), Icon: Mail },
-                { kind: 'phone' as const, label: t('emptyAddPhone'), Icon: Smartphone },
-                { kind: 'bank' as const, label: t('emptyAddBank'), Icon: CreditCard },
-              ] as const
-            ).map(({ kind, label, Icon }) => (
-              <button
-                key={kind}
-                type="button"
-                data-testid={`empty-add-${kind}`}
-                onClick={() => triggerAddType(kind)}
-                className="tactile-press group flex h-12 sm:h-auto sm:flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.08] bg-white/85 px-4 py-3 text-xs font-semibold text-fg transition-all hover:-translate-y-0.5 hover:border-black/20 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fg text-white transition-transform group-hover:scale-105 dark:text-[#09090B]">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="whitespace-nowrap">{label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-5 flex justify-center">
-            <button
-              type="button"
-              onClick={resetDemoData}
-              className="tactile-press inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-black/[0.045] px-5 text-xs font-medium text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.11]"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{t('loadDemoData')}</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      <EmptyWallet
+        onAddIdentity={onAddIdentity}
+        onAddIdentityWithType={onAddIdentityWithType}
+        onLoadDemo={resetDemoData}
+      />
     );
   }
 
@@ -1490,71 +1364,13 @@ export function WalletDeck({
 
               {/* Interactive 6px Rounded Segmented Spend Proportion Bar (Monochrome Titanium Scale) */}
               {spendBreakdown.length > 1 && (
-                <div
-                  data-testid="spend-proportion-bar"
-                  className="space-y-2"
-                >
-                  <div
-                    role="group"
-                    aria-label={t('spendBreakdownTitle')}
-                    className="flex h-1.5 w-full gap-[2px] overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]"
-                  >
-                    {spendBreakdown.map((seg) => {
-                      const isDimmed = hoveredSpendId !== null && hoveredSpendId !== seg.id;
-                      return (
-                        <button
-                          key={seg.id}
-                          type="button"
-                          onMouseEnter={() => setHoveredSpendId(seg.id)}
-                          onMouseLeave={() => setHoveredSpendId(null)}
-                          onClick={() => handleFocusSpendBinding(seg.id)}
-                          aria-label={`${seg.name}: ${seg.displayAmount} (${seg.percent}%)`}
-                          title={`${seg.name}: ${seg.displayAmount} (${seg.percent}%)`}
-                          style={{
-                            width: `${Math.max(3, seg.rawPercent)}%`,
-                            opacity: isDimmed ? 0.32 : 1,
-                          }}
-                          className={`h-full cursor-pointer first:rounded-l-full last:rounded-r-full transition-[width,opacity] duration-200 focus:outline-none ${seg.toneClass}`}
-                        />
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:gap-x-4">
-                    {spendBreakdown.map((seg) => {
-                      const isDimmed = hoveredSpendId !== null && hoveredSpendId !== seg.id;
-                      const isSelectedSeg = expandedBindingId === seg.id;
-                      return (
-                        <button
-                          key={seg.id}
-                          type="button"
-                          onMouseEnter={() => setHoveredSpendId(seg.id)}
-                          onMouseLeave={() => setHoveredSpendId(null)}
-                          onClick={() => handleFocusSpendBinding(seg.id)}
-                          style={{ opacity: isDimmed ? 0.45 : 1 }}
-                          className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md transition-opacity duration-150 ${
-                            isSelectedSeg
-                              ? 'text-fg'
-                              : 'text-fg-2 hover:text-fg'
-                          }`}
-                        >
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${seg.toneClass}`}
-                          />
-                          <span className="font-medium text-fg">
-                            {seg.name}
-                          </span>
-                          <span className="tabular-nums">
-                            {seg.displayAmount}
-                          </span>
-                          <span className="tabular-nums text-fg-3">
-                            {seg.percent}%
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <SpendProportionBar
+                  segments={spendBreakdown}
+                  hoveredId={hoveredSpendId}
+                  onHoverChange={setHoveredSpendId}
+                  onSelectSegment={handleFocusSpendBinding}
+                  selectedId={expandedBindingId}
+                />
               )}
 
               {/* Quiet Section Header + Minimal Text Filter */}

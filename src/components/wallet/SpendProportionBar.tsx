@@ -1,0 +1,99 @@
+import { useT } from '../../i18n/translations';
+
+export interface SpendSegment {
+  id: string;
+  name: string;
+  displayAmount: string;
+  percent: number;
+  rawPercent: number;
+  toneClass: string;
+}
+
+export interface SpendProportionBarProps {
+  segments: SpendSegment[];
+  hoveredId: string | null;
+  onHoverChange: (id: string | null) => void;
+  onSelectSegment: (id: string) => void;
+  selectedId: string | null;
+}
+
+/**
+ * Interactive 6px Rounded Segmented Spend Proportion Bar (Monochrome Titanium Scale)
+ */
+export function SpendProportionBar({
+  segments,
+  hoveredId,
+  onHoverChange,
+  onSelectSegment,
+  selectedId,
+}: SpendProportionBarProps) {
+  const { t } = useT();
+
+  return (
+    <div
+      data-testid="spend-proportion-bar"
+      className="space-y-2"
+    >
+      <div
+        role="group"
+        aria-label={t('spendBreakdownTitle')}
+        className="flex h-1.5 w-full gap-[2px] overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]"
+      >
+        {segments.map((seg) => {
+          const isDimmed = hoveredId !== null && hoveredId !== seg.id;
+          return (
+            <button
+              key={seg.id}
+              type="button"
+              onMouseEnter={() => onHoverChange(seg.id)}
+              onMouseLeave={() => onHoverChange(null)}
+              onClick={() => onSelectSegment(seg.id)}
+              aria-label={`${seg.name}: ${seg.displayAmount} (${seg.percent}%)`}
+              title={`${seg.name}: ${seg.displayAmount} (${seg.percent}%)`}
+              style={{
+                width: `${Math.max(3, seg.rawPercent)}%`,
+                opacity: isDimmed ? 0.32 : 1,
+              }}
+              className={`h-full cursor-pointer first:rounded-l-full last:rounded-r-full transition-[width,opacity] duration-200 focus:outline-none ${seg.toneClass}`}
+            />
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:gap-x-4">
+        {segments.map((seg) => {
+          const isDimmed = hoveredId !== null && hoveredId !== seg.id;
+          const isSelectedSeg = selectedId === seg.id;
+          return (
+            <button
+              key={seg.id}
+              type="button"
+              onMouseEnter={() => onHoverChange(seg.id)}
+              onMouseLeave={() => onHoverChange(null)}
+              onClick={() => onSelectSegment(seg.id)}
+              style={{ opacity: isDimmed ? 0.45 : 1 }}
+              className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md transition-opacity duration-150 ${
+                isSelectedSeg
+                  ? 'text-fg'
+                  : 'text-fg-2 hover:text-fg'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${seg.toneClass}`}
+              />
+              <span className="font-medium text-fg">
+                {seg.name}
+              </span>
+              <span className="tabular-nums">
+                {seg.displayAmount}
+              </span>
+              <span className="tabular-nums text-fg-3">
+                {seg.percent}%
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
