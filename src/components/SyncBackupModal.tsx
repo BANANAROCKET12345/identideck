@@ -465,7 +465,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                   >
                     {t('syncModalTitle')}
                   </h2>
-                  <p className="font-mono text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400">
                     PBKDF2-SHA256 · AES-256-GCM · {t('zeroPasswordBadge')}
                   </p>
                 </div>
@@ -678,7 +678,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         {t('syncGistIdLabel')}
                       </label>
                       {lastSyncedFormatted && (
-                        <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
                           {t('syncLastSynced', { time: lastSyncedFormatted })}
                         </span>
                       )}
@@ -926,7 +926,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                           {t('localImportPassPrompt')}
                         </p>
                         {pendingFileName && (
-                          <p className="mt-0.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                             {pendingFileName}
                           </p>
                         )}

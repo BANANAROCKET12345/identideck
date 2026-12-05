@@ -69,7 +69,7 @@ export function UndoToast() {
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{t('undoButton')}</span>
-              <span className="font-mono text-[10.5px] opacity-70">
+              <span className="text-[10.5px] opacity-70">
                 {secondsLeft}s
               </span>
             </button>

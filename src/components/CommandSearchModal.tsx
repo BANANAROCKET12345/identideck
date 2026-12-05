@@ -394,7 +394,7 @@ export function CommandSearchModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="hidden cursor-pointer rounded-full border border-black/[0.08] bg-black/[0.035] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-zinc-500 hover:text-[#111113] sm:inline-block dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:text-[#FAFAFA]"
+                className="hidden cursor-pointer rounded-full border border-black/[0.08] bg-black/[0.035] px-2.5 py-0.5 text-[10.5px] font-medium text-zinc-500 hover:text-[#111113] sm:inline-block dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:text-[#FAFAFA]"
               >
                 ESC
               </button>
@@ -464,19 +464,19 @@ export function CommandSearchModal({
                                       {binding.serviceName}
                                     </span>
                                     <ArrowRight className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                                    <span className="truncate font-mono text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                                    <span className="truncate text-xs font-medium text-zinc-700 dark:text-zinc-200">
                                       <ScrambleText text={maskedId} triggerKey={privacyMode} />
                                     </span>
                                   </div>
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                     {paidText && (
-                                      <span className="inline-flex items-center gap-1 rounded-md bg-[#10B981]/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#059669] dark:bg-[#10B981]/18 dark:text-[#34D399]">
+                                      <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]">
                                         <CreditCard className="h-2.5 w-2.5" />
                                         {paidText}
                                       </span>
                                     )}
                                     {billingCard && (
-                                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/14 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900 dark:bg-amber-400/15 dark:text-amber-300">
+                                      <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] bg-black/[0.035] font-medium text-[#52525B] dark:bg-white/[0.06] dark:text-[#A1A1AA]">
                                         {t('billingChipPrefix')}：
                                         {billingCard.bankName || billingCard.label}{' '}
                                         <ScrambleText
@@ -494,7 +494,7 @@ export function CommandSearchModal({
                                       {getAuthMethodLabel(language, binding.authMethod)}
                                     </span>
                                     {binding.accountName && (
-                                      <span className="truncate font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+                                      <span className="truncate text-[10px] text-zinc-500 dark:text-zinc-400">
                                         <ScrambleText
                                           text={formatAccountName(
                                             binding.accountName,
@@ -574,9 +574,9 @@ export function CommandSearchModal({
                                       {identity.label}
                                     </span>
                                     <span
-                                      className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
                                         isBank
-                                          ? 'bg-amber-500/14 font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300'
+                                          ? 'font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]'
                                           : 'bg-black/[0.045] text-zinc-600 dark:bg-white/[0.07] dark:text-zinc-300'
                                       }`}
                                     >
@@ -585,7 +585,7 @@ export function CommandSearchModal({
                                         : t('appsBoundCount', { count: boundCount })}
                                     </span>
                                   </div>
-                                  <p className="truncate font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                                     <ScrambleText text={maskedId} triggerKey={privacyMode} />
                                   </p>
                                 </div>
@@ -657,13 +657,13 @@ export function CommandSearchModal({
                                   )}
                                 </div>
                                 {service.domain && (
-                                  <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                                  <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
                                     {service.domain}
                                   </p>
                                 )}
                               </div>
                               {alreadyBoundCount > 0 && (
-                                <span className="rounded-full bg-[#10B981]/12 px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-[#10B981]/16 dark:text-[#34D399]">
+                                <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]">
                                   {language === 'zh'
                                     ? `已绑 ${alreadyBoundCount}`
                                     : `${alreadyBoundCount} bound`}
@@ -696,7 +696,7 @@ export function CommandSearchModal({
                   {language === 'zh' ? '右侧图标聚焦关系图' : 'Graph icon isolates node'}
                 </span>
               </div>
-              <span className="font-mono">{t('cmdHintEsc')}</span>
+              {t('cmdHintEsc')}
             </div>
           </motion.div>
         </div>

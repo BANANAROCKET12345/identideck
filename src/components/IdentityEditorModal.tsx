@@ -550,7 +550,7 @@ export function IdentityEditorModal({
                       >
                         <span>{reg.label}</span>
                         {reg.count !== null && (
-                          <span className="font-mono text-[10px] opacity-70">
+                          <span className="text-[10px] opacity-70">
                             {reg.count}
                           </span>
                         )}
@@ -876,7 +876,7 @@ export function IdentityEditorModal({
                               </span>
                             )}
                             <span>{preset.silkscreen}</span>
-                            <span className="font-mono text-[10px] opacity-65">
+                            <span className="text-[10px] opacity-65">
                               {preset.region}
                             </span>
                           </button>

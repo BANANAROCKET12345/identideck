@@ -749,7 +749,7 @@ export function QuickPickModal({
                           <span className="block truncate text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
                             {card.label}
                           </span>
-                          <span className="block truncate font-mono text-[11px] text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="block truncate text-[11px] text-[#71717A] dark:text-[#8E8E98]">
                             {formatIdentityIdentifier(
                               card.identifier,
                               card.type,
@@ -1028,7 +1028,7 @@ export function QuickPickModal({
                                 <span className="block truncate text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
                                   {bank.bankName || bank.label}
                                 </span>
-                                <span className="block truncate font-mono text-[10.5px] text-[#71717A] dark:text-[#8E8E98]">
+                                <span className="block truncate text-[10.5px] text-[#71717A] dark:text-[#8E8E98]">
                                   {formatIdentityIdentifier(
                                     bank.identifier,
                                     'bank',

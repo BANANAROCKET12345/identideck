@@ -245,7 +245,7 @@ function SidebarNavContent({
         </span>
         <span className="relative z-10 min-w-0 flex-1 truncate">{label}</span>
         {trailing && (
-          <span className="relative z-10 shrink-0 font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+          <span className="relative z-10 shrink-0 text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
             {trailing}
           </span>
         )}

@@ -692,7 +692,7 @@ export function RelationshipGraph({
             <h1 className="text-xl sm:text-[22px] font-semibold tracking-[-0.025em] text-[#111113] dark:text-[#FAFAFA]">
               {t('graphTitle')}
             </h1>
-            <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+            <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
               {edges.length} {language === 'zh' ? '条链路' : 'links'}
             </span>
           </div>
@@ -916,7 +916,7 @@ export function RelationshipGraph({
                       <span className="truncate text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
                         {focusedIdentity.label}
                       </span>
-                      <span className="truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                      <span className="truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
                         <ScrambleText
                           text={formatIdentityIdentifier(
                             focusedIdentity.identifier,
@@ -1282,7 +1282,7 @@ export function RelationshipGraph({
                       />
                       <span>{isBilling ? t('billingChipPrefix') : authLabel}</span>
                       {isBilling && priceTag && (
-                        <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                           {priceTag}
                         </span>
                       )}
@@ -1407,12 +1407,12 @@ export function RelationshipGraph({
                               {card.label}
                             </span>
                           </div>
-                          <span className="hidden sm:inline shrink-0 font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="hidden sm:inline shrink-0 text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                             {stats.total}
                           </span>
                         </div>
 
-                        <p className="hidden sm:block mt-0.5 truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        <p className="hidden sm:block mt-0.5 truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
                           <ScrambleText text={formattedId} triggerKey={privacyMode} />
                         </p>
                       </div>
@@ -1543,7 +1543,7 @@ export function RelationshipGraph({
                           {group.serviceName}
                         </span>
                         {isMultiAccount && (
-                          <span className="shrink-0 font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
+                          <span className="shrink-0 text-xs font-semibold text-amber-700 dark:text-amber-300">
                             ×{group.bindings.length}
                           </span>
                         )}
@@ -1558,7 +1558,7 @@ export function RelationshipGraph({
                             group.soonestRenewal.urgency === 'soon') && (
                             <span
                               data-testid={`graph-renewal-chip-${group.serviceId}`}
-                              className={`hidden sm:inline font-mono text-xs font-medium ${
+                              className={`hidden sm:inline text-xs font-medium ${
                                 group.soonestRenewal.urgency === 'urgent'
                                   ? 'text-rose-600 dark:text-rose-400'
                                   : 'text-amber-700 dark:text-amber-300'
@@ -1578,7 +1578,7 @@ export function RelationshipGraph({
                           </span>
                         )}
                         {priceTagDesktop && (
-                          <span className="hidden sm:inline font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                          <span className="hidden sm:inline text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                             {priceTagDesktop}
                           </span>
                         )}

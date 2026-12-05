@@ -291,7 +291,7 @@ export function SubscriptionOverviewModal({
                     })}
                   </div>
 
-                  <span className="font-mono text-[11px] font-medium text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-[11px] font-medium text-[#71717A] dark:text-[#8E8E98]">
                     {isAnnual ? '×12 EST.' : 'MONTHLY'}
                   </span>
                 </div>
@@ -319,10 +319,10 @@ export function SubscriptionOverviewModal({
                             : '';
                         return (
                           <div key={item.currency} className="flex items-baseline gap-1.5">
-                            <span className="font-mono text-xs font-semibold tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
+                            <span className="text-xs font-semibold tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
                               {item.currency}
                             </span>
-                            <span className="font-mono text-2xl sm:text-[30px] font-bold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                            <span className="text-2xl sm:text-[30px] font-bold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                               <AnimatedNumber
                                 value={value}
                                 decimals={Number.isInteger(value) ? 0 : 2}
@@ -397,7 +397,7 @@ export function SubscriptionOverviewModal({
                                       : t('subOverviewUnassigned')}
                                   </span>
                                   {bank && (
-                                    <span className="shrink-0 font-mono text-[11px] text-[#71717A] dark:text-[#8E8E98]">
+                                    <span className="shrink-0 text-[11px] text-[#71717A] dark:text-[#8E8E98]">
                                       {formatIdentityIdentifier(
                                         bank.identifier,
                                         'bank',
@@ -414,7 +414,7 @@ export function SubscriptionOverviewModal({
                             </div>
 
                             <div className="flex shrink-0 items-center gap-1.5">
-                              <span className="font-mono text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                              <span className="text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                                 {row.totals.length > 0
                                   ? row.totals.map((item, idx) => {
                                       const val = isAnnual
@@ -571,7 +571,7 @@ export function SubscriptionOverviewModal({
                                     </span>
                                   )}
                                   {paymentCard && (
-                                    <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-amber-800 dark:text-amber-300">
+                                    <span className="inline-flex items-center gap-1.5 text-[10.5px] text-amber-800 dark:text-amber-300">
                                       <IdentityLogoBadge
                                         identity={paymentCard}
                                         size="micro"
@@ -593,7 +593,7 @@ export function SubscriptionOverviewModal({
 
                             <div className="flex shrink-0 flex-col items-end gap-1">
                               {typeof sub?.price === 'number' && sub.price > 0 && (
-                                <span className="font-mono text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                                <span className="text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                                   {sub.currency ?? 'MYR'} {formatAmount(sub.price)}
                                   <span className="font-normal text-[#71717A] dark:text-[#8E8E98]">
                                     {getBillingCycleLabel(

@@ -596,9 +596,7 @@ export function App() {
                   title={language === 'zh' ? 'PWA 离线可用' : 'PWA Offline Ready'}
                 />
               )}
-              <span className="font-mono tracking-tight">
-                IdentiDeck · Local-First · Zero Passwords · AES-256-GCM
-              </span>
+              <span>{language === 'zh' ? '本地优先 · 同步数据加密' : 'Local-first · Encrypted sync'}</span>
               <span aria-hidden="true" className="opacity-45">
                 ·
               </span>

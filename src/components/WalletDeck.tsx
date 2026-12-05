@@ -120,7 +120,7 @@ function getRenewalTone(urgency: RenewalUrgency): {
       return {
         text: 'text-[#3F3F46] dark:text-[#D4D4D8]',
         bar: 'bg-zinc-500 dark:bg-zinc-400',
-        dot: 'bg-amber-400/75',
+        dot: 'bg-zinc-500 dark:bg-zinc-300',
       };
     default:
       return {
@@ -774,7 +774,7 @@ export function WalletDeck({
             {t('totalSpendSummary')}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+        <div className="flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
           <span>
             {activeGlobalTotals.map((item, idx) => {
               const val =
@@ -845,7 +845,7 @@ export function WalletDeck({
                   <IdentityLogoBadge identity={card} size="micro" />
                   <span className="max-w-[176px] truncate">{chipLabel}</span>
                   {bankLast4 && (
-                    <span className="font-mono text-xs opacity-70">
+                    <span className="text-xs opacity-70">
                       {bankLast4}
                     </span>
                   )}
@@ -1051,106 +1051,64 @@ export function WalletDeck({
           {/* DESKTOP ONLY: 1px Hairline 3-Cell Metric Strip + Hardware Identifier & Quiet Controls */}
           {isDesktop && (
             <>
+              {/* Calm single-line meta row: counts on the left, quiet icon actions on the right */}
               <div
                 data-testid="card-metrics-bar"
-                className="mt-3 grid grid-cols-3 divide-x divide-black/[0.07] overflow-hidden rounded-2xl border border-black/[0.07] bg-white/75 dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#111116]/75"
+                className="mt-3 flex items-center justify-between gap-2 px-1"
               >
-                <div className="flex flex-col items-center justify-center px-2 py-2">
-                  <span className="font-mono text-sm font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                <p className="min-w-0 truncate text-[13px] text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                     {activeBindingLinks.length}
-                  </span>
-                  <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
-                    {t('metricBound')}
-                  </span>
-                </div>
-
-                <div className="flex flex-col items-center justify-center px-2 py-2">
-                  <span className="font-mono text-sm font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                  </span>{' '}
+                  {t('metricBound')}
+                  <span aria-hidden="true" className="mx-1.5 opacity-50">·</span>
+                  <span className="font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                     {paidBindingsCount}
-                  </span>
-                  <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
-                    {t('metricPaid')}
-                  </span>
-                </div>
-
-                {!isBankActive && !privacyMode ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyIdentifier(activeIdentity)}
-                    className="flex flex-col items-center justify-center px-2 py-2 text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.05]"
-                  >
-                    {copiedId === activeIdentity.id ? (
-                      <>
-                        <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                        <span className="mt-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                          {t('copied')}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-4 w-4 text-[#52525B] dark:text-[#A1A1AA]" />
-                        <span className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
-                          {t('metricCopy')}
-                        </span>
-                      </>
+                  </span>{' '}
+                  {t('metricPaid')}
+                  <span data-testid="active-identity-identifier" className="sr-only">
+                    {formatIdentityIdentifier(
+                      activeIdentity.identifier,
+                      activeIdentity.type,
+                      privacyMode,
+                      { last4: activeIdentity.cardLast4, compact: true },
                     )}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onEditIdentity(activeIdentity)}
-                    className="flex flex-col items-center justify-center px-2 py-2 text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.05]"
-                  >
-                    <Pencil className="h-4 w-4 text-[#52525B] dark:text-[#A1A1AA]" />
-                    <span className="mt-0.5 text-xs text-[#52525B] dark:text-[#A1A1AA]">
-                      {t('metricEdit')}
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-2 flex items-center justify-between gap-2 px-1">
-                <div className="flex min-w-0 items-center gap-1.5 text-xs text-[#71717A] dark:text-[#8E8E98]">
-                  <span className="truncate font-medium text-[#52525B] dark:text-[#A1A1AA]">
-                    {activeIdentity.label}
                   </span>
-                  <span aria-hidden="true">·</span>
-                  <span
-                    data-testid="active-identity-identifier"
-                    className={`truncate font-mono ${
-                      privacyMode ? 'privacy-masked-text' : ''
-                    }`}
-                  >
-                    <ScrambleText
-                      text={formatIdentityIdentifier(
-                        activeIdentity.identifier,
-                        activeIdentity.type,
-                        privacyMode,
-                        { last4: activeIdentity.cardLast4, compact: true },
-                      )}
-                      triggerKey={privacyMode}
-                    />
-                  </span>
-                </div>
+                </p>
 
                 <div className="flex shrink-0 items-center gap-0.5">
+                  {!isBankActive && !privacyMode && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyIdentifier(activeIdentity)}
+                      aria-label={t('metricCopy')}
+                      title={t('metricCopy')}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+                    >
+                      {copiedId === activeIdentity.id ? (
+                        <Check className="h-4 w-4 text-[#111113] dark:text-[#FAFAFA]" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onEditIdentity(activeIdentity)}
                     aria-label={t('editCard')}
                     title={t('editCard')}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => deleteIdentity(activeIdentity.id)}
                     aria-label={t('deleteCard')}
                     title={t('deleteCard')}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-[#8E8E98] dark:hover:bg-red-500/15 dark:hover:text-red-400"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-[#8E8E98] dark:hover:bg-red-500/15 dark:hover:text-red-400"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
@@ -1184,7 +1142,7 @@ export function WalletDeck({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                       {activeTotals.length > 0 ? (
-                        <h2 className="font-mono text-2xl sm:text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                        <h2 className="text-2xl sm:text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                           {activeTotals.map((sub, idx) => {
                             const val =
                               sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
@@ -1282,7 +1240,7 @@ export function WalletDeck({
                           : t('migrationChecklist')}
                       </span>
                       {activeMigrationStats && activeMigrationStats.migrated > 0 && (
-                        <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                        <span className="text-xs font-semibold tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                           {activeMigrationStats.migrated}/{activeMigrationStats.total}
                         </span>
                       )}
@@ -1300,7 +1258,7 @@ export function WalletDeck({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         {activeTotals.length > 0 ? (
-                          <h2 className="font-mono text-[22px] font-semibold leading-tight tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                          <h2 className="text-[22px] font-semibold leading-tight tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                             {activeTotals.map((sub, idx) => {
                               const val =
                                 sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
@@ -1338,7 +1296,7 @@ export function WalletDeck({
                         {isBankActive ? (
                           <span
                             data-testid="active-identity-identifier"
-                            className={`inline-flex items-center rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono text-xs font-medium text-[#52525B] dark:bg-white/[0.08] dark:text-[#A1A1AA] ${
+                            className={`inline-flex items-center rounded-md bg-black/[0.05] px-1.5 py-0.5 text-xs font-medium text-[#52525B] dark:bg-white/[0.08] dark:text-[#A1A1AA] ${
                               privacyMode ? 'privacy-masked-text' : ''
                             }`}
                           >
@@ -1395,7 +1353,7 @@ export function WalletDeck({
                       </p>
                     </div>
 
-                    <div className="shrink-0 text-right font-mono text-xs tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
+                    <div className="shrink-0 text-right text-xs tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
                       {isBankActive
                         ? language === 'zh'
                           ? `${activeBindingLinks.length} 项扣款`
@@ -1655,10 +1613,10 @@ export function WalletDeck({
                           <span className="font-medium text-[#111113] dark:text-[#FAFAFA]">
                             {seg.name}
                           </span>
-                          <span className="font-mono tabular-nums">
+                          <span className="tabular-nums">
                             {seg.displayAmount}
                           </span>
-                          <span className="font-mono tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                             {seg.percent}%
                           </span>
                         </button>
@@ -1674,7 +1632,7 @@ export function WalletDeck({
                   <h3 className="text-xs font-semibold tracking-wide text-[#52525B] uppercase dark:text-[#A1A1AA]">
                     {isBankActive ? t('bankBoundSubsSection') : t('boundAppsSection')}
                   </h3>
-                  <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                     {filteredBindingLinks.length}
                   </span>
                 </div>
@@ -1856,7 +1814,7 @@ export function WalletDeck({
 
                             <div className="flex shrink-0 items-center gap-2 sm:pr-7">
                               {rightPriceDisplay ? (
-                                <span className="font-mono text-[13px] font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                                <span className="text-[13px] font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
                                   {rightPriceDisplay}
                                 </span>
                               ) : (
@@ -1970,14 +1928,14 @@ export function WalletDeck({
                                           className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-medium transition-colors ${
                                             billingBankCard.id === activeIdentity.id
                                               ? 'border-black/[0.08] bg-white/80 text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#FAFAFA]'
-                                              : 'border-amber-500/30 bg-amber-500/[0.07] text-amber-900 hover:bg-amber-500/[0.14] dark:border-amber-400/30 dark:bg-amber-400/[0.1] dark:text-amber-200 dark:hover:bg-amber-400/[0.18]'
+                                              : 'border-black/[0.08] bg-black/[0.025] text-[#3F3F46] hover:bg-black/[0.06] hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#D4D4D8] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]'
                                           }`}
                                         >
                                           <IdentityLogoBadge identity={billingBankCard} size="micro" />
                                           <span className="max-w-[140px] truncate">
                                             {billingBankCard.bankName || billingBankCard.label}
                                           </span>
-                                          <span className="font-mono text-xs opacity-75">
+                                          <span className="text-xs opacity-75">
                                             {formatIdentityIdentifier(
                                               billingBankCard.identifier,
                                               'bank',
@@ -2031,7 +1989,7 @@ export function WalletDeck({
                                         <span>{t('accountLabel')}:</span>
                                         <span
                                           data-testid="binding-account-name"
-                                          className={`truncate font-mono font-medium text-[#111113] dark:text-[#FAFAFA] ${
+                                          className={`truncate font-medium text-[#111113] dark:text-[#FAFAFA] ${
                                             privacyMode ? 'privacy-masked-text' : ''
                                           }`}
                                         >

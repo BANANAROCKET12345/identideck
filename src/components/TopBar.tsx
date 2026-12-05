@@ -633,7 +633,7 @@ export function TopBar({
                       <span className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
                         {language === 'zh' ? '快捷切换身份与银行卡' : 'Quick-Jump Cards'}
                       </span>
-                      <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                      <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                         {identities.length}
                       </span>
                     </div>
@@ -677,12 +677,12 @@ export function TopBar({
                                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#111113] dark:bg-[#FAFAFA]" />
                                     )}
                                   </div>
-                                  <div className="truncate font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                                  <div className="truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
                                     {maskedSub}
                                   </div>
                                 </div>
                               </div>
-                              <span className="shrink-0 font-mono text-xs tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
+                              <span className="shrink-0 text-xs tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
                                 {language === 'zh' ? `${linkCount} 项` : `${linkCount}`}
                               </span>
                             </button>
@@ -834,7 +834,7 @@ export function TopBar({
               onClick={onOpenSearch}
               aria-label={t('searchShortcut')}
               data-testid="topbar-search-trigger"
-              className="inline-flex h-8 w-8 sm:h-8.5 sm:w-auto items-center justify-center sm:gap-2 rounded-lg border border-black/[0.08] bg-white/75 sm:px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/15 hover:bg-white hover:text-[#111113] dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/18 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+              className="hidden sm:inline-flex h-8 w-8 sm:h-8.5 sm:w-auto items-center justify-center sm:gap-2 rounded-lg border border-black/[0.08] bg-white/75 sm:px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/15 hover:bg-white hover:text-[#111113] dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/18 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t('searchShortcut')}</span>

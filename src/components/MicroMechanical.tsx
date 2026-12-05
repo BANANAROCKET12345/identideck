@@ -154,7 +154,7 @@ export function OpticalFocusRuler({
       </div>
 
       {/* Precision Monospace Card Index Readout */}
-      <span className="font-mono text-xs tabular-nums tracking-tight text-[#52525B] dark:text-[#9898A2]">
+      <span className="text-xs tabular-nums tracking-tight text-[#52525B] dark:text-[#9898A2]">
         {String(activeIndex + 1).padStart(2, '0')}
         <span className="opacity-50">/{String(count).padStart(2, '0')}</span>
       </span>
@@ -589,10 +589,10 @@ export function SwissPrecisionDial({
 
       {/* Center Monospace Instrument Readout */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-        <span className="font-mono text-xs font-medium tracking-wider text-[#71717A] dark:text-[#8E8E98]">
+        <span className="text-xs font-medium tracking-wider text-[#71717A] dark:text-[#8E8E98]">
           {secondaryLabel}
         </span>
-        <span className="mt-0.5 font-mono text-[15px] font-semibold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+        <span className="mt-0.5 text-[15px] font-semibold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
           {primaryLabel}
         </span>
         {caption && (

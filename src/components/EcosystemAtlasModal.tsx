@@ -173,7 +173,7 @@ export function EcosystemAtlasModal({
                       ? '官方品牌真标 · 悬停暂停'
                       : 'Official Brand Marks · Hover to Pause'}
                   </span>
-                  <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                     52 + 21
                   </span>
                 </div>
@@ -225,7 +225,7 @@ export function EcosystemAtlasModal({
                       ? '精选实体真卡面 · 左右滑动浏览'
                       : 'Curated 1:1 Physical Cards · Scroll Horizontally'}
                   </span>
-                  <span className="font-mono text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
                     10 / 52
                   </span>
                 </div>
@@ -267,7 +267,7 @@ export function EcosystemAtlasModal({
 
             {/* Quiet Action Footer */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] px-5 py-3.5 sm:px-6 dark:border-white/[0.07]">
-              <span className="font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+              <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
                 {language === 'zh'
                   ? '离线可用 · 零外部图床依赖'
                   : 'Offline Ready · Zero External Image Dependencies'}

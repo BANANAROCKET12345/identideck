@@ -189,7 +189,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                   >
                     {identity.label}
                   </h2>
-                  <p className="truncate font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                     {formatIdentityIdentifier(
                       identity.identifier,
                       identity.type,
@@ -239,7 +239,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                         style={{ transition: 'stroke-dashoffset 320ms cubic-bezier(0.22,1,0.36,1)' }}
                       />
                     </svg>
-                    <span className="absolute font-mono text-xs font-bold text-[#111113] dark:text-[#FAFAFA]">
+                    <span className="absolute text-xs font-bold text-[#111113] dark:text-[#FAFAFA]">
                       {stats.percentage}%
                     </span>
                   </div>
@@ -353,7 +353,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                           isDone
                             ? 'border-[#10B981]/25 bg-[#10B981]/[0.06] opacity-70 dark:border-[#10B981]/20 dark:bg-[#10B981]/[0.08]'
                             : isPaid
-                              ? 'border-amber-500/30 bg-white shadow-[0_2px_10px_-6px_rgba(0,0,0,0.08)] hover:border-amber-500/50 dark:border-amber-400/25 dark:bg-[#121216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-amber-400/45'
+                              ? 'border-black/[0.12] bg-white shadow-[0_2px_10px_-6px_rgba(0,0,0,0.08)] hover:border-black/25 dark:border-white/[0.14] dark:bg-[#121216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-amber-400/45'
                               : 'border-black/[0.07] bg-white shadow-[0_2px_10px_-6px_rgba(0,0,0,0.06)] hover:border-black/15 dark:border-white/[0.08] dark:bg-[#121216] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:hover:border-white/18'
                         }`}
                       >
@@ -387,7 +387,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                               {binding.serviceName}
                             </span>
                             {binding.accountName && (
-                              <span className="truncate font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                              <span className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                                 {formatAccountName(binding.accountName, privacyMode)}
                               </span>
                             )}
@@ -399,7 +399,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                               <UserCheck className="h-3 w-3 shrink-0 text-zinc-500 dark:text-zinc-400" />
                               <span className="truncate">
                                 {t('accountOriginPrefix')}: {owningAccount.label} (
-                                <span className="font-mono">
+                                <span>
                                   {formatIdentityIdentifier(
                                     owningAccount.identifier,
                                     owningAccount.type,
@@ -413,13 +413,13 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             {isPaid && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/14 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-amber-900 dark:bg-amber-400/15 dark:text-amber-300">
+                              <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]">
                                 <CreditCard className="h-3 w-3" />
                                 {priceLabel || t('paidBadge')}
                               </span>
                             )}
                             {billingCard && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-black/[0.045] px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-zinc-700 dark:bg-white/[0.07] dark:text-zinc-200">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-black/[0.045] px-1.5 py-0.5 text-[10.5px] font-medium text-zinc-700 dark:bg-white/[0.07] dark:text-zinc-200">
                                 {t('billingChipPrefix')}: {billingCard.bankName || billingCard.label}{' '}
                                 {formatIdentityIdentifier(
                                   billingCard.identifier,
