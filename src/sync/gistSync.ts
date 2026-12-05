@@ -206,8 +206,12 @@ async function extractEnvelopeFromGist(
     );
   }
 
-  const gistUpdatedAt = raw.updated_at ? Date.parse(raw.updated_at) : 0;
-  const updatedAtMs = Math.max(parsed.updatedAt || 0, Number.isFinite(gistUpdatedAt) ? gistUpdatedAt : 0);
+  // Version identity = the vault's own logical timestamp written by the client.
+  // The Gist server's `updated_at` is deliberately ignored: it always lands a
+  // little after the envelope timestamp, which used to make every follow-up
+  // sync think the cloud had changed (false conflicts), and it is subject to
+  // clock skew between devices.
+  const updatedAtMs = Number.isFinite(parsed.updatedAt) ? parsed.updatedAt : 0;
 
   return {
     id: raw.id,
@@ -279,8 +283,12 @@ export async function pushEncryptedVault(
         targetGistId,
         fetcher,
       );
-      const knownRemote = config.lastRemoteUpdatedAt ?? 0;
-      if (remote.updatedAtMs > knownRemote && remote.updatedAtMs > vault.updatedAt) {
+      const baseline = config.lastRemoteUpdatedAt;
+      const remoteMovedOn =
+        baseline !== undefined
+          ? remote.updatedAtMs !== baseline && remote.updatedAtMs !== vault.updatedAt
+          : remote.updatedAtMs > vault.updatedAt;
+      if (remoteMovedOn) {
         throw new GistSyncError(
           'CONFLICT',
           'Remote cloud vault is newer than your local version. Pull first or choose Force Push.',
@@ -442,8 +450,10 @@ export async function twoWaySyncVault(
     fetcher,
   );
 
-  const remoteChanged = remote.updatedAtMs > (config.lastRemoteUpdatedAt ?? 0);
-  const localChanged = localVault.updatedAt > (config.lastSyncedAt ?? 0);
+  // `lastRemoteUpdatedAt` is the sync baseline: the vault version both sides
+  // agreed on at the last successful sync. Compare by identity (!==), never by
+  // "which clock is later", so device clock skew cannot flip the decision.
+  const baseline = config.lastRemoteUpdatedAt;
 
   if (remote.updatedAtMs === localVault.updatedAt) {
     return {
@@ -455,7 +465,12 @@ export async function twoWaySyncVault(
     };
   }
 
-  if (remoteChanged && localChanged && config.lastSyncedAt) {
+  const remoteChanged = baseline === undefined || remote.updatedAtMs !== baseline;
+  const localChanged = baseline === undefined || localVault.updatedAt !== baseline;
+  // First sync on this device: demo data never blocks adopting the cloud vault.
+  const firstSyncWithRealLocalData = baseline === undefined && !localVault.isDemoData;
+
+  if (remoteChanged && localChanged && (baseline !== undefined || firstSyncWithRealLocalData)) {
     return {
       action: 'conflict',
       gistId: remote.id,
@@ -464,7 +479,7 @@ export async function twoWaySyncVault(
     };
   }
 
-  if (remote.updatedAtMs > localVault.updatedAt) {
+  if (remoteChanged) {
     try {
       const vault = await decryptVault(remote.envelope, passphrase);
       return {

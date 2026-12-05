@@ -677,8 +677,14 @@ describe('IdentiDeck — GitHub & Gitee Private Gist E2EE Sync Engine', () => {
     expect(pulled.gistId).toBe('gist-123');
     expect(pulled.vault.identities).toHaveLength(5);
 
-    // 3. Simulate newer remote timestamp -> push without force raises CONFLICT
-    storedUpdatedAt = new Date(demo.updatedAt + 60_000).toISOString();
+    // 3. Another device pushes a newer vault -> push without force raises CONFLICT
+    await pushEncryptedVault(
+      { provider: 'github', token: 'ghp_test_token', gistId: 'gist-123' },
+      { ...demo, updatedAt: demo.updatedAt + 60_000 },
+      pass,
+      { force: true, fetcher: mockFetch },
+    );
+    storedUpdatedAt = new Date(demo.updatedAt + 61_000).toISOString();
     await expect(
       pushEncryptedVault(
         {
@@ -713,6 +719,116 @@ describe('IdentiDeck — GitHub & Gitee Private Gist E2EE Sync Engine', () => {
       { fetcher: mockFetch },
     );
     expect(twoWay.action).toBe('conflict');
+  });
+});
+
+describe('IdentiDeck — Two-way sync decisions (no false conflicts)', () => {
+  const pass = 'SyncRegression#1';
+
+  // In-memory Gist whose server updated_at is always "now" (later than the envelope),
+  // exactly like the real GitHub/Gitee APIs.
+  function makeGist() {
+    let content = '';
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      const serverNow = new Date(Date.now() + 5_000).toISOString();
+      if (method === 'GET' && url.includes('/gists?')) {
+        return new Response(
+          JSON.stringify(content ? [{ id: 'g1', files: { [GIST_FILENAME]: { content } } }] : []),
+          { status: 200 },
+        );
+      }
+      if (method === 'POST' || method === 'PATCH') {
+        const body = JSON.parse(String(init?.body)) as { files: Record<string, { content: string }> };
+        content = body.files[GIST_FILENAME].content;
+        return new Response(JSON.stringify({ id: 'g1', updated_at: serverNow }), { status: 200 });
+      }
+      if (method === 'GET' && url.includes('/gists/g1')) {
+        return new Response(
+          JSON.stringify({ id: 'g1', updated_at: serverNow, files: { [GIST_FILENAME]: { content } } }),
+          { status: 200 },
+        );
+      }
+      return new Response('Not found', { status: 404 });
+    }) as unknown as typeof fetch;
+    return { fetcher };
+  }
+
+  const base = (): VaultData => ({ ...createDemoVault(), isDemoData: false, updatedAt: 1_700_000_000_000 });
+  const cfg = (lastRemoteUpdatedAt?: number) => ({
+    provider: 'github' as const,
+    token: 'ghp_x',
+    gistId: 'g1',
+    lastSyncedAt: lastRemoteUpdatedAt ? lastRemoteUpdatedAt + 10 : undefined,
+    lastRemoteUpdatedAt,
+  });
+
+  it('reports up_to_date right after a push even though the server timestamp is later', async () => {
+    const { fetcher } = makeGist();
+    const v = base();
+    const pushed = await pushEncryptedVault({ ...cfg(), gistId: '' }, v, pass, { force: true, fetcher });
+    const r = await twoWaySyncVault(cfg(pushed.updatedAt), v, pass, { fetcher });
+    expect(r.action).toBe('up_to_date');
+  });
+
+  it('pushes (not conflict) when only the local vault changed since the last sync', async () => {
+    const { fetcher } = makeGist();
+    const v = base();
+    const pushed = await pushEncryptedVault({ ...cfg(), gistId: '' }, v, pass, { force: true, fetcher });
+    const edited = { ...v, updatedAt: v.updatedAt + 1_000 };
+    const r = await twoWaySyncVault(cfg(pushed.updatedAt), edited, pass, { fetcher });
+    expect(r.action).toBe('pushed');
+    expect(r.remoteUpdatedAt).toBe(edited.updatedAt);
+  });
+
+  it('non-forced push after a previous sync does not raise CONFLICT', async () => {
+    const { fetcher } = makeGist();
+    const v = base();
+    const pushed = await pushEncryptedVault({ ...cfg(), gistId: '' }, v, pass, { force: true, fetcher });
+    const edited = { ...v, updatedAt: v.updatedAt + 2_000 };
+    await expect(pushEncryptedVault(cfg(pushed.updatedAt), edited, pass, { fetcher })).resolves.toMatchObject({
+      updatedAt: edited.updatedAt,
+    });
+  });
+
+  it('pulls when only the remote changed, even if the remote device clock was behind', async () => {
+    const { fetcher } = makeGist();
+    const v = base();
+    await pushEncryptedVault({ ...cfg(), gistId: '' }, v, pass, { force: true, fetcher });
+    // Other device with a slow clock writes an OLDER timestamp — still a change.
+    const other = { ...v, updatedAt: v.updatedAt - 50_000, identities: v.identities.slice(0, 2) };
+    await pushEncryptedVault(cfg(v.updatedAt), other, pass, { force: true, fetcher });
+    const r = await twoWaySyncVault(cfg(v.updatedAt), v, pass, { fetcher });
+    expect(r.action).toBe('pulled');
+    expect(r.vault?.identities).toHaveLength(2);
+  });
+
+  it('flags a real conflict only when both sides changed', async () => {
+    const { fetcher } = makeGist();
+    const v = base();
+    await pushEncryptedVault({ ...cfg(), gistId: '' }, v, pass, { force: true, fetcher });
+    await pushEncryptedVault(cfg(v.updatedAt), { ...v, updatedAt: v.updatedAt + 9_000 }, pass, { force: true, fetcher });
+    const r = await twoWaySyncVault(cfg(v.updatedAt), { ...v, updatedAt: v.updatedAt + 4_000 }, pass, { fetcher });
+    expect(r.action).toBe('conflict');
+  });
+
+  it('first sync on a fresh device adopts the cloud vault instead of the demo data', async () => {
+    const { fetcher } = makeGist();
+    const v = base();
+    await pushEncryptedVault({ ...cfg(), gistId: '' }, v, pass, { force: true, fetcher });
+    const demoLocal = { ...createDemoVault(), isDemoData: true, updatedAt: Date.now() };
+    const r = await twoWaySyncVault(cfg(), demoLocal, pass, { fetcher });
+    expect(r.action).toBe('pulled');
+  });
+
+  it('first sync with real local data asks the user instead of silently overwriting', async () => {
+    const { fetcher } = makeGist();
+    const v = base();
+    await pushEncryptedVault({ ...cfg(), gistId: '' }, v, pass, { force: true, fetcher });
+    const local = { ...v, updatedAt: v.updatedAt + 77 };
+    const r = await twoWaySyncVault(cfg(), local, pass, { fetcher });
+    expect(r.action).toBe('conflict');
   });
 });
 
