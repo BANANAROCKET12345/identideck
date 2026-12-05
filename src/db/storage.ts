@@ -14,6 +14,7 @@ const KEYS = {
   syncConfig: 'identideck_sync_config_v1',
   prePullSnapshot: 'identideck_pre_pull_snapshot_v1',
   deviceKey: 'identideck_device_key_v1',
+  unreadableVaultBackup: 'identideck_vault_unreadable_backup_v1',
 } as const;
 
 interface IdentiDeckDB extends DBSchema {
@@ -121,18 +122,68 @@ async function kvDelete(key: string): Promise<void> {
   }
 }
 
-export async function loadVaultFromStorage(): Promise<VaultData | null> {
-  const raw = await kvGet<VaultData>(KEYS.vault);
-  if (!raw || typeof raw !== 'object') return null;
-  if (!Array.isArray(raw.identities) || !Array.isArray(raw.bindings)) {
-    return null;
-  }
-  return sanitizeVaultData(raw);
+/* --------------------------------------------------------------------------
+ * Vault at-rest encryption
+ *
+ * The vault (and the pre-pull snapshot) are sealed with the same
+ * non-extractable device key as the sync token, so a copy of the browser's
+ * storage files is unreadable elsewhere. Plaintext vaults from older versions
+ * load normally and are sealed on the next save. Without IndexedDB (no device
+ * key) the vault is stored as before. If a sealed vault ever cannot be opened,
+ * the ciphertext is copied to a backup key first and is never overwritten.
+ * ------------------------------------------------------------------------ */
+
+interface SealedVaultRecord {
+  sealedVault: SealedToken;
 }
 
-export async function saveVaultToStorage(vault: VaultData): Promise<void> {
+function isSealedVaultRecord(value: unknown): value is SealedVaultRecord {
+  return Boolean(value && typeof value === 'object' && isSealedToken((value as SealedVaultRecord).sealedVault));
+}
+
+function asVault(raw: unknown): VaultData | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const v = raw as VaultData;
+  if (!Array.isArray(v.identities) || !Array.isArray(v.bindings)) return null;
+  return sanitizeVaultData(v);
+}
+
+async function sealVault(vault: VaultData): Promise<SealedVaultRecord | VaultData> {
   const clean = sanitizeVaultData(vault);
-  await kvSet(KEYS.vault, clean);
+  const sealed = await sealToken(JSON.stringify(clean));
+  return sealed ? { sealedVault: sealed } : clean;
+}
+
+async function readVaultRecord(key: string): Promise<VaultData | null> {
+  const raw = await kvGet<unknown>(key);
+  if (!raw) return null;
+  if (!isSealedVaultRecord(raw)) return asVault(raw);
+  const json = await unsealToken(raw.sealedVault);
+  if (json) {
+    try {
+      return asVault(JSON.parse(json));
+    } catch {
+      // fall through to the backup path
+    }
+  }
+  if (key === KEYS.vault) {
+    // Keep the unreadable ciphertext safe before the app starts fresh.
+    await kvSet(KEYS.unreadableVaultBackup, { ...raw, backedUpAt: Date.now() });
+  }
+  return null;
+}
+
+let vaultWriteChain: Promise<void> = Promise.resolve();
+
+export async function loadVaultFromStorage(): Promise<VaultData | null> {
+  return readVaultRecord(KEYS.vault);
+}
+
+export function saveVaultToStorage(vault: VaultData): Promise<void> {
+  vaultWriteChain = vaultWriteChain
+    .catch(() => undefined)
+    .then(async () => kvSet(KEYS.vault, await sealVault(vault)));
+  return vaultWriteChain;
 }
 
 /* --------------------------------------------------------------------------
@@ -285,13 +336,11 @@ async function writeSyncConfig(config: SyncConfig): Promise<void> {
 }
 
 export async function savePrePullSnapshot(vault: VaultData): Promise<void> {
-  await kvSet(KEYS.prePullSnapshot, sanitizeVaultData(vault));
+  await kvSet(KEYS.prePullSnapshot, await sealVault(vault));
 }
 
 export async function loadPrePullSnapshot(): Promise<VaultData | null> {
-  const raw = await kvGet<VaultData>(KEYS.prePullSnapshot);
-  if (!raw) return null;
-  return sanitizeVaultData(raw);
+  return readVaultRecord(KEYS.prePullSnapshot);
 }
 
 export async function clearAllVaultStorage(): Promise<void> {

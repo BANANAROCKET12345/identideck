@@ -52,6 +52,10 @@ import {
 } from '../data/serviceCatalog';
 import {
   clearAllVaultStorage,
+  loadPrePullSnapshot,
+  loadVaultFromStorage,
+  savePrePullSnapshot,
+  saveVaultToStorage,
   loadSyncConfigFromStorage,
   saveSyncConfigToStorage,
   setDeviceKeyProviderForTesting,
@@ -787,6 +791,66 @@ describe('IdentiDeck — Sync token is never stored in plaintext', () => {
       ),
     );
     expect((await loadSyncConfigFromStorage())?.token).toBe(TOKEN);
+  });
+});
+
+describe('IdentiDeck — Local vault is sealed at rest', () => {
+  const newKey = () =>
+    crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const raw = () => JSON.stringify({ ...localStorage });
+
+  beforeEach(() => localStorage.clear());
+  afterEach(() => setDeviceKeyProviderForTesting(null));
+
+  it('stores no plaintext identities and round-trips the vault', async () => {
+    const key = await newKey();
+    setDeviceKeyProviderForTesting(async () => key);
+    const demo = createDemoVault();
+    await saveVaultToStorage(demo);
+    expect(raw()).not.toContain('roy.dev@gmail.com');
+    expect(raw()).toContain('sealedVault');
+    const loaded = await loadVaultFromStorage();
+    expect(loaded?.identities).toHaveLength(demo.identities.length);
+    expect(loaded?.updatedAt).toBe(demo.updatedAt);
+  });
+
+  it('reads a legacy plaintext vault and seals it on the next save', async () => {
+    const key = await newKey();
+    setDeviceKeyProviderForTesting(async () => key);
+    const demo = createDemoVault();
+    localStorage.setItem('identideck_vault_v1', JSON.stringify(demo));
+    const loaded = await loadVaultFromStorage();
+    expect(loaded?.identities).toHaveLength(demo.identities.length);
+    await saveVaultToStorage(loaded!);
+    expect(raw()).not.toContain('roy.dev@gmail.com');
+  });
+
+  it('never destroys a vault it cannot open: ciphertext is backed up first', async () => {
+    const key = await newKey();
+    setDeviceKeyProviderForTesting(async () => key);
+    await saveVaultToStorage(createDemoVault());
+    const sealedBefore = localStorage.getItem('identideck_vault_v1');
+    const otherKey = await newKey();
+    setDeviceKeyProviderForTesting(async () => otherKey);
+    expect(await loadVaultFromStorage()).toBeNull();
+    const backup = JSON.parse(localStorage.getItem('identideck_vault_unreadable_backup_v1') ?? '{}');
+    expect(JSON.stringify(backup.sealedVault)).toBe(JSON.stringify(JSON.parse(sealedBefore!).sealedVault));
+  });
+
+  it('seals the pre-pull snapshot too', async () => {
+    const key = await newKey();
+    setDeviceKeyProviderForTesting(async () => key);
+    await savePrePullSnapshot(createDemoVault());
+    expect(raw()).not.toContain('roy.dev@gmail.com');
+    expect((await loadPrePullSnapshot())?.identities.length).toBeGreaterThan(0);
+  });
+
+  it('rapid saves land in order', async () => {
+    const key = await newKey();
+    setDeviceKeyProviderForTesting(async () => key);
+    const demo = createDemoVault();
+    await Promise.all([1, 2, 3, 4].map((n) => saveVaultToStorage({ ...demo, updatedAt: n })));
+    expect((await loadVaultFromStorage())?.updatedAt).toBe(4);
   });
 });
 
