@@ -73,8 +73,12 @@ async function dialogCount(page) {
 
 async function pressEscapeAndExpect(page, tag, name, expectedAfter) {
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(350);
-  const n = await dialogCount(page);
+  // Wait for exit animations (up to 1.5s) before counting.
+  let n = await dialogCount(page);
+  for (let i = 0; i < 15 && n !== expectedAfter; i += 1) {
+    await page.waitForTimeout(100);
+    n = await dialogCount(page);
+  }
   if (n !== expectedAfter) fail(tag, `${name}: expected ${expectedAfter} dialog(s) after Escape, got ${n}`);
 }
 
@@ -139,7 +143,7 @@ async function tour(browser, kind, theme) {
 
   // Search
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
-  await page.waitForTimeout(350);
+  await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT', null, { timeout: 3000 });
   await page.keyboard.type('net');
   await page.waitForTimeout(200);
   await snap(page, tag, '07-search');
