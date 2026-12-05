@@ -81,6 +81,16 @@ describe('QuickPick — batch add with per-app subscription details', () => {
     expect((screen.getByLabelText(/Currency/i) as HTMLSelectElement).value).toBe('USD');
     expect(screen.getByTestId(`billing-card-${bankCard.id}`).className).toContain('ring-1');
   });
+  it('can be closed and reopened without breaking the rules of hooks', () => {
+    const identityId = firstEmailIdentityId();
+    const view = render(<QuickPickModal isOpen initialIdentityId={identityId} onClose={() => {}} />);
+    expect(() =>
+      view.rerender(<QuickPickModal isOpen={false} initialIdentityId={identityId} onClose={() => {}} />),
+    ).not.toThrow();
+    view.rerender(<QuickPickModal isOpen initialIdentityId={identityId} onClose={() => {}} />);
+    expect(screen.getByTestId('paste-import-toggle')).toBeTruthy();
+  });
+
   it('paste to recognise: pre-fills each app and stores the prices after confirming', async () => {
     const identityId = firstEmailIdentityId();
     const beforeIds = new Set(useVaultStore.getState().bindings.map((b) => b.id));

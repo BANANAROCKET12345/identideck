@@ -284,6 +284,11 @@ export function QuickPickModal({
     );
   }, [selectedServices, identities, bindings, editingBinding]);
 
+  const existingServiceIds = useMemo(
+    () => new Set(existingServiceMap.keys()),
+    [existingServiceMap],
+  );
+
   if (!isOpen) return null;
 
   const toggleSelectService = (item: ServiceCatalogItem) => {
@@ -295,11 +300,6 @@ export function QuickPickModal({
       return [...prev, item];
     });
   };
-
-  const existingServiceIds = useMemo(
-    () => new Set(existingServiceMap.keys()),
-    [existingServiceMap],
-  );
 
   /** Merge recognised apps into the selection and pre-fill what the paste told us. */
   const applyPastedGuesses = (guesses: PastedServiceGuess[]) => {

@@ -238,7 +238,11 @@ const browser = await chromium.launch({ executablePath, headless: true });
 try {
   for (const kind of Object.keys(VIEWPORTS)) {
     for (const theme of ['dark', 'light']) {
-      await tour(browser, kind, theme);
+      try {
+        await tour(browser, kind, theme);
+      } catch (err) {
+        fail(`${kind}-${theme}`, `aborted: ${String(err?.message ?? err).split('\n')[0]}`);
+      }
     }
   }
 } finally {
