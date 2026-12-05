@@ -62,10 +62,56 @@ function onKeyDown(e: KeyboardEvent) {
   }
 }
 
+/*
+ * Back button / back gesture closes the top-most layer instead of leaving the app
+ * (Android back, iOS edge swipe, mouse back button). Every history entry we push
+ * records how many layers were open ("depth"). On each popstate the open layers are
+ * brought in line with the depth of the entry we landed on, so the two can never
+ * drift apart, even when several closes or a close-and-open happen in one tick.
+ */
+const DEPTH_KEY = 'identideckLayerDepth';
+let backPending = false;
+
+function historyDepth(): number {
+  const depth = (window.history.state as Record<string, unknown> | null)?.[DEPTH_KEY];
+  return typeof depth === 'number' ? depth : 0;
+}
+
+function syncHistoryUp() {
+  if (historyDepth() >= stack.length) return;
+  try {
+    window.history.pushState({ ...(window.history.state ?? {}), [DEPTH_KEY]: stack.length }, '');
+  } catch {
+    /* history unavailable (sandboxed iframe): Escape and close buttons still work */
+  }
+}
+
+function syncHistoryDown() {
+  if (backPending || historyDepth() <= stack.length) return;
+  backPending = true;
+  window.history.back();
+}
+
+function onPopState() {
+  if (backPending) {
+    // Our own back() landed. Layers may have opened meanwhile (close-then-open in one
+    // tick), so only re-align the history; never close anything here.
+    backPending = false;
+    syncHistoryUp();
+    syncHistoryDown();
+    return;
+  }
+  const closing = stack.slice(historyDepth()).reverse();
+  for (const layer of closing) layer.close();
+  // A layer may refuse to close: give it its entry back so the next back press works too.
+  if (closing.length > 0) setTimeout(syncHistoryUp, 150);
+}
+
 function ensureListener() {
   if (listening || typeof window === 'undefined') return;
   // Capture phase: runs before component-level and App-level key handlers.
   window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('popstate', onPopState);
   listening = true;
 }
 
@@ -156,6 +202,7 @@ export function useDialogLayer({
     ensureListener();
     const layer: Layer = { id: nextId++, close: () => closeRef.current(), container: containerRef };
     stack.push(layer);
+    syncHistoryUp();
     if (lockBodyScroll) lockScroll();
 
     const opener = document.activeElement as HTMLElement | null;
@@ -180,6 +227,7 @@ export function useDialogLayer({
       cancelAnimationFrame(raf);
       const idx = stack.findIndex((l) => l.id === layer.id);
       if (idx !== -1) stack.splice(idx, 1);
+      syncHistoryDown();
       if (lockBodyScroll) unlockScroll();
       // The dialog may stay on screen for its exit animation. During that time it
       // must not keep keyboard focus or swallow clicks meant for the page below.

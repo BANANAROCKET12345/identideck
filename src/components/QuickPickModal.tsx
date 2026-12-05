@@ -579,7 +579,7 @@ export function QuickPickModal({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className={`font-semibold transition-colors ${
+                  className={`hit-area font-semibold transition-colors ${
                     step === 1
                       ? 'text-fg'
                       : 'text-fg-3 hover:text-fg'
@@ -594,7 +594,7 @@ export function QuickPickModal({
                   onClick={() => {
                     if (selectedServices.length > 0) setStep(2);
                   }}
-                  className={`font-semibold transition-colors disabled:opacity-40 ${
+                  className={`hit-area font-semibold transition-colors disabled:opacity-40 ${
                     step === 2
                       ? 'text-fg'
                       : 'text-fg-3 hover:text-fg'
@@ -610,7 +610,7 @@ export function QuickPickModal({
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
+            className="hit-area inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -626,6 +626,7 @@ export function QuickPickModal({
                   <input
                     type="text"
                     value={searchQuery}
+                    enterKeyHint="search" autoCorrect="off"
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('quickPickSearchPlaceholder')}
                     data-testid="quick-pick-search"
@@ -636,7 +637,7 @@ export function QuickPickModal({
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label={t('close')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:text-fg"
+                      className="hit-area absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:text-fg"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -649,6 +650,7 @@ export function QuickPickModal({
                     <input
                       type="text"
                       value={customInput}
+                      inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                       onChange={(e) => setCustomInput(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
@@ -700,7 +702,7 @@ export function QuickPickModal({
                 <button
                   type="button"
                   onClick={() => setActiveCategory('all')}
-                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`touch-chip shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     activeCategory === 'all'
                       ? 'bg-fg text-white dark:text-[#09090B]'
                       : 'bg-white text-fg-2 ring-1 ring-black/[0.07] hover:text-fg dark:bg-[#141418] dark:ring-white/[0.08]'
@@ -715,7 +717,7 @@ export function QuickPickModal({
                       key={cat.id}
                       type="button"
                       onClick={() => setActiveCategory(cat.id)}
-                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                      className={`touch-chip shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                         active
                           ? 'bg-fg text-white dark:text-[#09090B]'
                           : 'bg-white text-fg-2 ring-1 ring-black/[0.07] hover:text-fg dark:bg-[#141418] dark:ring-white/[0.08]'
@@ -853,7 +855,7 @@ export function QuickPickModal({
                         type="button"
                         onClick={() => toggleSelectService(svc)}
                         aria-label={t('close')}
-                        className="rounded-full p-0.5 text-zinc-400 hover:bg-black/10 hover:text-fg dark:hover:bg-white/10"
+                        className="hit-area rounded-full p-0.5 text-zinc-400 hover:bg-black/10 hover:text-fg dark:hover:bg-white/10"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -980,6 +982,7 @@ export function QuickPickModal({
                 </label>
                 <input
                   id="binding-account-input"
+                  autoCapitalize="none" autoCorrect="off" spellCheck={false}
                   type="text"
                   value={accountName}
                   onChange={(e) => setAccountName(e.target.value)}
@@ -1050,6 +1053,7 @@ export function QuickPickModal({
                         </label>
                         <input
                           id="sub-price-input"
+                          inputMode="decimal"
                           type="number"
                           min="0"
                           step="0.01"
@@ -1139,6 +1143,7 @@ export function QuickPickModal({
                         </label>
                         <input
                           id="sub-renewal-input"
+                          inputMode="numeric"
                           type="number"
                           min="1"
                           max="31"

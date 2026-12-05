@@ -153,7 +153,7 @@ export function EcosystemAtlasModal({
                 onClick={onClose}
                 data-testid="ecosystem-atlas-close"
                 aria-label={language === 'zh' ? '关闭图鉴' : 'Close atlas'}
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.05] text-fg-2 transition-colors hover:bg-black/[0.09] hover:text-fg dark:bg-white/[0.07] dark:hover:bg-white/[0.12]"
+                className="hit-area inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.05] text-fg-2 transition-colors hover:bg-black/[0.09] hover:text-fg dark:bg-white/[0.07] dark:hover:bg-white/[0.12]"
               >
                 <X className="h-4 w-4" />
               </button>

@@ -204,7 +204,7 @@ function SidebarNavContent({
           }}
           aria-label={addAria ?? title}
           title={addAria ?? title}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
+          className="hit-area inline-flex h-5 w-5 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -446,7 +446,7 @@ export function Sidebar({
                   type="button"
                   onClick={onCloseMobile}
                   aria-label={t('close')}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.05] text-fg-2 transition-colors hover:text-fg dark:bg-white/[0.07]"
+                  className="hit-area inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.05] text-fg-2 transition-colors hover:text-fg dark:bg-white/[0.07]"
                 >
                   <X className="h-4 w-4" />
                 </button>

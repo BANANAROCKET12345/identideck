@@ -251,7 +251,7 @@ export function SubscriptionOverviewModal({
                 type="button"
                 onClick={onClose}
                 aria-label={t('close')}
-                className="tactile-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
+                className="hit-area tactile-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
               >
                 <X className="h-4 w-4" />
               </button>

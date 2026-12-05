@@ -237,7 +237,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
               type="button"
               onClick={finish}
               data-testid="intro-skip-btn"
-              className="tactile-press inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.1] bg-white/85 px-3 text-xs font-medium text-fg-2 backdrop-blur-md transition-colors hover:border-black/20 hover:text-fg dark:border-white/[0.12] dark:bg-white/[0.06] dark:hover:border-white/25"
+              className="hit-area tactile-press inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.1] bg-white/85 px-3 text-xs font-medium text-fg-2 backdrop-blur-md transition-colors hover:border-black/20 hover:text-fg dark:border-white/[0.12] dark:bg-white/[0.06] dark:hover:border-white/25"
             >
               <span>{t('introSkip')}</span>
               <kbd className="hidden sm:inline font-mono text-xs opacity-65">ESC</kbd>

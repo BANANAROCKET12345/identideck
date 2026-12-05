@@ -702,7 +702,7 @@ export function WalletDeck({
             aria-label={t('addIdentityCard')}
             title={t('addIdentityCard')}
             data-testid="mobile-ribbon-add-btn"
-            className="tactile-press inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-dashed border-black/20 bg-white/80 text-fg-2 transition-colors hover:border-black/35 hover:text-fg dark:border-white/20 dark:bg-white/[0.05] dark:hover:border-white/35"
+            className="hit-area tactile-press inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-dashed border-black/20 bg-white/80 text-fg-2 transition-colors hover:border-black/35 hover:text-fg dark:border-white/20 dark:bg-white/[0.05] dark:hover:border-white/35"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -1434,7 +1434,7 @@ export function WalletDeck({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setFilterMode(id)}
-                          className={`relative pb-1 font-medium transition-colors ${
+                          className={`hit-area relative pb-1 font-medium transition-colors ${
                             active ? 'text-fg' : 'text-fg-3 hover:text-fg'
                           }`}
                         >

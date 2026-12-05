@@ -439,7 +439,7 @@ export function TopBar({
               onClick={onOpenMobileSidebar}
               aria-label={language === 'zh' ? '打开导航侧边栏' : 'Open sidebar navigation'}
               data-testid="mobile-menu-trigger"
-              className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
+              className="hit-area inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
             >
               <Menu className="h-4.5 w-4.5" />
             </button>
@@ -499,7 +499,7 @@ export function TopBar({
                         : 'Click again to clear demo data'
                       : t('demoBannerText')
                   }
-                  className={`${
+                  className={`hit-area ${
                     showMobileStickyPill ? 'hidden sm:inline-flex' : 'inline-flex'
                   } h-5.5 shrink-0 cursor-pointer items-center gap-1 rounded-md border px-1.5 text-xs font-medium transition-colors ${
                     confirmClearDemo
@@ -860,7 +860,7 @@ export function TopBar({
               aria-label={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
               title={privacyMode ? t('privacyModeOn') : t('privacyModeOff')}
               data-testid="privacy-toggle"
-              className={`tactile-press inline-flex h-8 sm:h-8.5 items-center justify-center gap-1.5 rounded-lg border transition-colors ${
+              className={`hit-area tactile-press inline-flex h-8 sm:h-8.5 items-center justify-center gap-1.5 rounded-lg border transition-colors ${
                 privacyMode
                   ? 'w-8 sm:w-auto sm:px-2.5 border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/16 dark:text-emerald-300'
                   : 'w-8 sm:w-8.5 border-transparent text-fg-2 hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]'
@@ -904,7 +904,7 @@ export function TopBar({
               aria-label={statusDot.title}
               title={statusDot.title}
               data-testid="sync-trigger"
-              className="inline-flex h-8 w-7 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
+              className="hit-area inline-flex h-8 w-7 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
             >
               <span className="relative flex h-2 w-2 items-center justify-center">
                 <span
@@ -942,7 +942,7 @@ export function TopBar({
                 aria-label={language === 'zh' ? '设置' : 'Settings'}
                 title={language === 'zh' ? '设置' : 'Settings'}
                 data-testid="settings-trigger"
-                className={`inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                className={`hit-area inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                   isSettingsOpen
                     ? 'bg-[#111113] text-white dark:bg-white/[0.14] dark:text-[#FAFAFA] dark:ring-1 dark:ring-inset dark:ring-white/[0.14]'
                     : 'text-fg-2 hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]'
@@ -979,7 +979,7 @@ export function TopBar({
                         type="button"
                         onClick={() => setIsSettingsOpen(false)}
                         aria-label={language === 'zh' ? '关闭设置' : 'Close settings'}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
+                        className="hit-area inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>

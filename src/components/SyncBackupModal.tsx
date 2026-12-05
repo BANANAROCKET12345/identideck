@@ -542,7 +542,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label={t('close')}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.045] text-zinc-600 transition-colors hover:bg-black/[0.085] hover:text-fg dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
+                className="hit-area flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.045] text-zinc-600 transition-colors hover:bg-black/[0.085] hover:text-fg dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -564,7 +564,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                      className={`hit-area relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                         active
                           ? 'text-white dark:text-[#09090B]'
                           : 'text-zinc-600 hover:text-fg dark:text-zinc-400'
@@ -650,7 +650,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         href={tokenHelpUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-fg underline-offset-4 hover:underline"
+                        className="hit-area inline-flex items-center gap-1 text-xs font-semibold text-fg underline-offset-4 hover:underline"
                       >
                         {t('syncTokenHelp')}
                         <ExternalLink className="h-3 w-3" />
@@ -659,6 +659,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                     <div className="relative">
                       <input
                         id="sync-token-input"
+                        autoCapitalize="none" autoCorrect="off" spellCheck={false}
                         type={showToken ? 'text' : 'password'}
                         value={syncConfig.token}
                         onChange={(e) => updateSyncConfig({ token: e.target.value })}
@@ -670,7 +671,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         type="button"
                         onClick={() => setShowToken((v) => !v)}
                         aria-label={showToken ? 'Hide token' : 'Show token'}
-                        className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
+                        className="hit-area absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
                       >
                         {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -689,6 +690,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                       <input
                         id="sync-passphrase-input"
+                        autoCapitalize="none" autoCorrect="off" spellCheck={false}
                         type={showCloudPass ? 'text' : 'password'}
                         value={cloudPassphrase}
                         onChange={(e) => setCloudPassphrase(e.target.value)}
@@ -700,7 +702,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         type="button"
                         onClick={() => setShowCloudPass((v) => !v)}
                         aria-label={showCloudPass ? 'Hide passphrase' : 'Show passphrase'}
-                        className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
+                        className="hit-area absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
                       >
                         {showCloudPass ? (
                           <EyeOff className="h-4 w-4" />
@@ -753,6 +755,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                     <div className="flex gap-2">
                       <input
                         id="sync-gist-id-input"
+                        autoCapitalize="none" autoCorrect="off" spellCheck={false}
                         type="text"
                         value={syncConfig.gistId}
                         onChange={(e) => updateSyncConfig({ gistId: e.target.value })}
@@ -892,6 +895,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         <input
                           type={showExportPass ? 'text' : 'password'}
                           value={exportPassphrase}
+                          autoCapitalize="none" autoCorrect="off" spellCheck={false}
                           onChange={(e) => setExportPassphrase(e.target.value)}
                           placeholder={
                             language === 'zh'
@@ -905,7 +909,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                           type="button"
                           onClick={() => setShowExportPass((v) => !v)}
                           aria-label={showExportPass ? 'Hide' : 'Show'}
-                          className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
+                          className="hit-area absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
                         >
                           {showExportPass ? (
                             <EyeOff className="h-3.5 w-3.5" />
@@ -1003,6 +1007,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                             <input
                               type={showImportPass ? 'text' : 'password'}
                               value={importPassphrase}
+                              autoCapitalize="none" autoCorrect="off" spellCheck={false}
                               onChange={(e) => setImportPassphrase(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') void handleDecryptAndImport();
@@ -1014,7 +1019,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                               type="button"
                               onClick={() => setShowImportPass((v) => !v)}
                               aria-label={showImportPass ? 'Hide' : 'Show'}
-                              className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center text-zinc-400"
+                              className="hit-area absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center text-zinc-400"
                             >
                               {showImportPass ? (
                                 <EyeOff className="h-3.5 w-3.5" />

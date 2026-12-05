@@ -92,4 +92,47 @@ describe('useDialogLayer', () => {
     expect(dialog.style.pointerEvents).toBe('');
     expect(document.activeElement).toBe(view.getByLabelText('q'));
   });
+
+  it('the back button / back gesture closes only the top-most layer, and stays in step after other closes', async () => {
+    const settle = () => act(async () => {
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await settle(); // let the previous test’s cleanup finish its own history step
+    const view = render(<Harness />);
+    window.history.back();
+    await settle();
+    expect(view.queryByRole('dialog', { name: 'inner' })).toBeNull();
+    expect(view.getByRole('dialog', { name: 'outer' })).toBeTruthy();
+
+    // Closed some other way: its history entry is taken back quietly, closing nothing else.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await settle();
+    expect(hasOpenDialogLayer()).toBe(false);
+    view.unmount();
+
+    // A fresh dialog: one back press closes it.
+    const next = render(<Layer name="next" onClose={() => next.rerender(<></>)} />);
+    window.history.back();
+    await settle();
+    expect(next.queryByRole('dialog')).toBeNull();
+  });
+  it("closing one dialog and opening the next in the same tick keeps the next one open, and back closes it", async () => {
+    const settle = () => act(async () => {
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await settle();
+    function Swap() {
+      const [which, setWhich] = useState<"editor" | "pick" | null>("editor");
+      if (which === "editor") return <Layer name="editor" onClose={() => setWhich("pick")} />;
+      if (which === "pick") return <Layer name="pick" onClose={() => setWhich(null)} />;
+      return null;
+    }
+    const view = render(<Swap />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    await settle();
+    expect(view.getByRole("dialog", { name: "pick" })).toBeTruthy();
+    window.history.back();
+    await settle();
+    expect(view.queryByRole("dialog")).toBeNull();
+  });
 });

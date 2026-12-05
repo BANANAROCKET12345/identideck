@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpDown, Check } from 'lucide-react';
 import { useT } from '../../i18n/translations';
@@ -29,6 +29,18 @@ export function SortMenu({ value, onChange, reduceMotion }: SortMenuProps) {
   const lang = language === 'zh' ? 'zh' : 'en';
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [dropUp, setDropUp] = useState(false);
+
+  // Open upward when the menu would run under the screen edge or the phone’s bottom dock.
+  useLayoutEffect(() => {
+    if (!open || !wrapRef.current || !menuRef.current) return;
+    const trigger = wrapRef.current.getBoundingClientRect();
+    const dock = document.querySelector('[data-testid="mobile-bottom-dock"]')?.getBoundingClientRect();
+    const floor = dock && dock.height > 0 ? Math.min(window.innerHeight, dock.top) : window.innerHeight;
+    const need = menuRef.current.offsetHeight + 8;
+    setDropUp(floor - trigger.bottom < need && trigger.top > need);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -60,7 +72,7 @@ export function SortMenu({ value, onChange, reduceMotion }: SortMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex items-center gap-1 whitespace-nowrap pb-1 text-xs font-medium transition-colors ${
+        className={`hit-area inline-flex items-center gap-1 whitespace-nowrap pb-1 text-xs font-medium transition-colors ${
           value !== 'default' || open ? 'text-fg' : 'text-fg-3 hover:text-fg'
         }`}
       >
@@ -70,8 +82,10 @@ export function SortMenu({ value, onChange, reduceMotion }: SortMenuProps) {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={menuRef}
             role="menu"
             data-testid="sort-menu"
+            data-placement={dropUp ? 'top' : 'bottom'}
             initial={reduceMotion ? false : { opacity: 0, y: -4, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.97 }}
@@ -86,7 +100,9 @@ export function SortMenu({ value, onChange, reduceMotion }: SortMenuProps) {
               const next = (cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
               items[next]?.focus();
             }}
-            className="glass-pop absolute right-0 top-full z-40 mt-1.5 w-44 origin-top-right overflow-hidden rounded-2xl p-1.5"
+            className={`glass-pop absolute right-0 z-40 w-44 overflow-hidden rounded-2xl p-1.5 ${
+              dropUp ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right'
+            }`}
           >
             {BINDING_SORT_MODES.map((mode) => {
               const checked = mode === value;

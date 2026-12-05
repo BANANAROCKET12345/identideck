@@ -424,6 +424,7 @@ export function CommandSearchModal({
                 ref={attachInput}
                 type="text"
                 value={query}
+                enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={inputPlaceholder}
                 className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-zinc-400 focus:outline-none dark:placeholder:text-zinc-500"
@@ -444,9 +445,17 @@ export function CommandSearchModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="hidden cursor-pointer rounded-full border border-black/[0.08] bg-black/[0.035] px-2.5 py-0.5 text-[10.5px] font-medium text-zinc-500 hover:text-fg sm:inline-block dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-400"
+                className="touch-hidden hidden cursor-pointer rounded-full border border-black/[0.08] bg-black/[0.035] px-2.5 py-0.5 text-[10.5px] font-medium text-zinc-500 hover:text-fg sm:inline-block dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-400"
               >
                 ESC
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                data-testid="command-search-cancel"
+                className="hit-area touch-only -mr-1 shrink-0 cursor-pointer px-1 py-1 text-sm font-medium text-fg-2 hover:text-fg"
+              >
+                {language === 'zh' ? '取消' : 'Cancel'}
               </button>
             </div>
 
@@ -486,7 +495,7 @@ export function CommandSearchModal({
                               </span>
                               <span className="flex-1 truncate text-sm font-medium text-fg">{entry.action.label}</span>
                               {entry.action.hint && (
-                                <kbd className="rounded border border-black/[0.08] bg-black/[0.03] px-1.5 py-px font-mono text-[10px] text-fg-2 dark:border-white/[0.1] dark:bg-white/[0.06]">
+                                <kbd className="touch-hidden rounded border border-black/[0.08] bg-black/[0.03] px-1.5 py-px font-mono text-[10px] text-fg-2 dark:border-white/[0.1] dark:bg-white/[0.06]">
                                   {entry.action.hint}
                                 </kbd>
                               )}
@@ -612,7 +621,7 @@ export function CommandSearchModal({
                                   onClose();
                                   onSelectBindingGraph(binding.serviceId);
                                 }}
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg dark:text-zinc-400 dark:hover:bg-white/[0.1]"
+                                className="hit-area flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg dark:text-zinc-400 dark:hover:bg-white/[0.1]"
                               >
                                 <Network className="h-4 w-4" />
                               </button>
@@ -694,7 +703,7 @@ export function CommandSearchModal({
                                   onClose();
                                   onSelectIdentityGraph(identity.id);
                                 }}
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg dark:text-zinc-400 dark:hover:bg-white/[0.1]"
+                                className="hit-area flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg dark:text-zinc-400 dark:hover:bg-white/[0.1]"
                               >
                                 <Network className="h-4 w-4" />
                               </button>
@@ -774,7 +783,7 @@ export function CommandSearchModal({
             </div>
 
             {/* Quiet Monochrome Hint Footer */}
-            <div className="flex items-center justify-between border-t border-black/[0.06] bg-black/[0.02] px-4 py-2.5 text-[11px] text-zinc-500 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-zinc-400">
+            <div className="touch-hidden flex items-center justify-between border-t border-black/[0.06] bg-black/[0.02] px-4 py-2.5 text-[11px] text-zinc-500 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-zinc-400">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <Wallet className="h-3 w-3" />

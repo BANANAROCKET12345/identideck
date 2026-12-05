@@ -936,3 +936,59 @@ html.theme-fallback-transition section {
     animation: none !important;
   }
 }
+
+/* ── Touch screens ────────────────────────────────────────────────────────────
+   Phones get finger-sized targets and readable text without changing the look.
+   (pointer: coarse) = the primary pointer is a finger, so desktop is untouched. */
+@layer components {
+  @media (pointer: coarse) {
+    /* Invisible tap area of at least 44×44 around small icon buttons. Lives in the
+       components layer so a positioning utility on the element (absolute) still wins. */
+    .hit-area {
+      position: relative;
+    }
+    .hit-area::before {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc(50% - 22px));
+    }
+    .touch-chip {
+      min-height: 34px;
+    }
+    [role='menuitem'],
+    [role='menuitemradio'] {
+      min-height: 44px;
+    }
+  }
+  /* Keyboard-only hints (Esc, ↵, shortcuts) mean nothing on a phone, and vice versa. */
+  @media (pointer: coarse) {
+    .touch-hidden {
+      display: none !important;
+    }
+  }
+  @media not (pointer: coarse) {
+    .touch-only {
+      display: none !important;
+    }
+  }
+  /* Scrolling to the end of a sheet must not start scrolling the page behind it. */
+  [role='dialog'] .overflow-y-auto,
+  [role='dialog'].overflow-y-auto {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (pointer: coarse) {
+  /* 16px inputs: iOS Safari zooms the page when a smaller input gets focus. This is
+     what lets the viewport allow pinch-zoom again. Unlayered so it beats text-* utilities. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  /* Nothing under 11px on a phone. */
+  .text-\[10px\],
+  .text-\[10\.5px\] {
+    font-size: 11px;
+  }
+}

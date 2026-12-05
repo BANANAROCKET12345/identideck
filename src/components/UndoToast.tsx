@@ -86,7 +86,7 @@ export function UndoToast() {
               type="button"
               onClick={() => dismissUndo(activeEntry.id)}
               aria-label={t('close')}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+              className="hit-area inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>

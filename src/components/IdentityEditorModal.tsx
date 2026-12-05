@@ -31,6 +31,7 @@ import {
 } from '../types/vault';
 import { IdentityCardVisual } from './IdentityCardVisual';
 import { ServiceBadge } from './ServiceBadge';
+import { formatExpiryInput } from '../utils/cardInput';
 
 export interface IdentityEditorModalProps {
   isOpen: boolean;
@@ -419,7 +420,7 @@ export function IdentityEditorModal({
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
+            className="hit-area inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -483,6 +484,7 @@ export function IdentityEditorModal({
                   <input
                     type="text"
                     value={bankSearch}
+                    enterKeyHint="search" autoCorrect="off"
                     onChange={(e) => {
                       setBankSearch(e.target.value);
                       if (bankRegion === 'custom') setBankRegion('all');
@@ -538,7 +540,7 @@ export function IdentityEditorModal({
                             setProvider('custom');
                           }
                         }}
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
+                        className={`touch-chip inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                           active
                             ? 'bg-fg text-white dark:text-[#09090B]'
                             : 'bg-black/[0.045] text-fg-2 hover:text-fg dark:bg-white/[0.06]'
@@ -672,7 +674,8 @@ export function IdentityEditorModal({
                     type="text"
                     maxLength={5}
                     value={cardExpiry}
-                    onChange={(e) => setCardExpiry(e.target.value.slice(0, 5))}
+                    inputMode="numeric"
+                    onChange={(e) => setCardExpiry(formatExpiryInput(e.target.value))}
                     placeholder={t('bankExpiryPlaceholder')}
                     className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                   />
@@ -698,7 +701,7 @@ export function IdentityEditorModal({
                           key={net.id}
                           type="button"
                           onClick={() => setCardNetwork(net.id)}
-                          className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                          className={`touch-chip rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                             active
                               ? 'bg-fg text-white dark:text-[#09090B]'
                               : 'bg-black/[0.045] text-fg-2 hover:text-fg dark:bg-white/[0.06]'
@@ -776,6 +779,7 @@ export function IdentityEditorModal({
                   </label>
                   <input
                     id="identity-identifier-input"
+                    autoCapitalize="none" autoCorrect="off" spellCheck={false}
                     type={type === 'phone' ? 'tel' : 'email'}
                     value={identifier}
                     onChange={(e) => {
@@ -905,6 +909,7 @@ export function IdentityEditorModal({
                         </label>
                         <input
                           id="sim-cc-input"
+                          inputMode="tel"
                           type="text"
                           value={simCountryCode}
                           onChange={(e) => setSimCountryCode(e.target.value)}
