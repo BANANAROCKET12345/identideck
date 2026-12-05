@@ -76,6 +76,11 @@ export interface AnimatedNumberProps {
  * - Smoothly interpolates on subsequent value changes via rAF + cubic-out easing.
  * - Snaps immediately when `prefers-reduced-motion: reduce` is enabled.
  */
+/** "1234567.8" -> "1,234,567.80" (fixed number of decimals). */
+function groupThousands(value: number, decimals: number): string {
+  return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
 export function AnimatedNumber({
   value,
   decimals,
@@ -150,11 +155,11 @@ export function AnimatedNumber({
   const renderedText = format
     ? format(normalizedForFormat)
     : decimals !== undefined && Number.isFinite(displayValue)
-      ? displayValue.toFixed(decimals)
+      ? groupThousands(displayValue, decimals)
       : Number.isFinite(displayValue)
         ? Number.isInteger(value)
-          ? String(Math.round(displayValue))
-          : displayValue.toFixed(2)
+          ? groupThousands(Math.round(displayValue), 0)
+          : groupThousands(displayValue, 2)
         : String(displayValue);
 
   return (

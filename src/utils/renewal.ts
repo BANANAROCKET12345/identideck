@@ -363,14 +363,40 @@ export function computeBankSpendBreakdown(
   return rows;
 }
 
-/** Paid charges (renewals and trial ends) falling within the next `days` days, soonest first. */
+/**
+ * Every paid charge (renewals and trial ends) from today through `days` days ahead,
+ * soonest first. A plan can charge twice in the window (Feb 1 and Mar 1, or a trial
+ * end followed by the first renewal), so each occurrence is listed; `daysUntil` is
+ * always counted from today.
+ */
 export function getRenewalsWithin(
   bindings: AppBinding[],
   identities: IdentityCard[],
   days: number,
   now: Date = new Date(),
 ): UpcomingRenewalItem[] {
-  return getUpcomingRenewals(bindings, identities, now).filter((item) => item.countdown.daysUntil <= days);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const items: UpcomingRenewalItem[] = [];
+  for (const first of getUpcomingRenewals(bindings, identities, now)) {
+    let countdown: RenewalCountdownInfo | null = first.countdown;
+    // Guard: only a few occurrences of one plan can fit in a month-sized window.
+    for (let i = 0; countdown && i < 6; i += 1) {
+      const daysUntil = diffCalendarDays(today, countdown.nextDate);
+      if (daysUntil > days) break;
+      items.push({ ...first, countdown: { ...countdown, daysUntil } });
+      const dayAfter = new Date(
+        countdown.nextDate.getFullYear(),
+        countdown.nextDate.getMonth(),
+        countdown.nextDate.getDate() + 1,
+      );
+      countdown = getSubscriptionCountdown(first.binding.subscription, dayAfter);
+    }
+  }
+  return items.sort(
+    (a, b) =>
+      a.countdown.daysUntil - b.countdown.daysUntil ||
+      a.binding.serviceName.localeCompare(b.binding.serviceName),
+  );
 }
 
 export interface TimelineSlot {

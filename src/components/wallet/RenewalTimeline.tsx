@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CalendarPlus, Check } from 'lucide-react';
 import { getBindingDisplayName, getServiceById } from '../../data/serviceCatalog';
 import type { AppBinding, CurrencyCode, IdentityCard, Language } from '../../types/vault';
@@ -17,6 +17,34 @@ const LANE_PX = 44;
 const AXIS_Y = 21; // the axis line, under the date labels
 const AXIS_PX = 34; // first lane starts here
 
+const startOfToday = () => {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+};
+
+/**
+ * Today's local midnight, refreshed when the date changes (timer at midnight, and
+ * on returning to the tab), so a PWA left open overnight doesn't show yesterday.
+ */
+function useToday(): number {
+  const [today, setToday] = useState(startOfToday);
+  useEffect(() => {
+    const sync = () => setToday(startOfToday());
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+    const timer = window.setTimeout(sync, nextMidnight - now.getTime() + 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [today]);
+  return today;
+}
+
 interface RenewalTimelineProps {
   bindings: AppBinding[];
   identities: IdentityCard[];
@@ -34,6 +62,11 @@ export function RenewalTimeline({ bindings, identities, language, onJump }: Rene
   const axisRef = useRef<HTMLDivElement | null>(null);
   const [axisWidth, setAxisWidth] = useState(0);
   const [exported, setExported] = useState(false);
+  useEffect(() => {
+    if (!exported) return;
+    const timer = window.setTimeout(() => setExported(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [exported]);
 
   useLayoutEffect(() => {
     const el = axisRef.current;
@@ -46,9 +79,10 @@ export function RenewalTimeline({ bindings, identities, language, onJump }: Rene
     return () => ro.disconnect();
   }, []);
 
+  const today = useToday();
   const items = useMemo(
-    () => getRenewalsWithin(bindings, identities, WINDOW_DAYS),
-    [bindings, identities],
+    () => getRenewalsWithin(bindings, identities, WINDOW_DAYS, new Date(today)),
+    [bindings, identities, today],
   );
 
   const slots = useMemo(() => {
@@ -74,15 +108,15 @@ export function RenewalTimeline({ bindings, identities, language, onJump }: Rene
 
   // Week ticks: today, +7, +14, +21, +28 (dated, so the axis reads as a calendar).
   const ticks = useMemo(() => {
-    const today = new Date();
+    const base = new Date(today);
     return [0, 7, 14, 21, 28].map((offset) => {
-      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
       return {
         offset,
         label: offset === 0 ? (zh ? '今天' : 'Today') : `${d.getMonth() + 1}/${d.getDate()}`,
       };
     });
-  }, [zh]);
+  }, [zh, today]);
 
   if (items.length === 0) return null;
 
@@ -114,10 +148,7 @@ export function RenewalTimeline({ bindings, identities, language, onJump }: Rene
           data-testid="timeline-export-calendar"
           onClick={() => {
             const n = exportRenewalCalendar(bindings, language, (b) => getBindingDisplayName(b, language));
-            if (n > 0) {
-              setExported(true);
-              window.setTimeout(() => setExported(false), 2400);
-            }
+            if (n > 0) setExported(true);
           }}
           title={zh ? '导出 .ics 到日历（扣款前一天提醒）' : 'Export .ics to your calendar (reminder the day before)'}
           aria-label={zh ? '导出到日历' : 'Add to calendar'}
@@ -162,7 +193,7 @@ export function RenewalTimeline({ bindings, identities, language, onJump }: Rene
           const top = AXIS_PX + slot.lane * LANE_PX;
           const markerX = pct(countdown.daysUntil);
           return (
-            <div key={binding.id}>
+            <div key={`${binding.id}:${countdown.daysUntil}`}>
               {/* Marker on the axis + a hairline stem down to its label (labels sit above stems) */}
               <span
                 aria-hidden="true"
@@ -178,7 +209,12 @@ export function RenewalTimeline({ bindings, identities, language, onJump }: Rene
               />
               <button
                 type="button"
-                data-testid={`timeline-item-${binding.id}`}
+                // A plan's later charge in the same window gets a day suffix.
+                data-testid={
+                  items.findIndex((x) => x.binding.id === binding.id) === i
+                    ? `timeline-item-${binding.id}`
+                    : `timeline-item-${binding.id}-${countdown.daysUntil}`
+                }
                 onClick={() => onJump(binding.identityId, binding.id)}
                 aria-label={[name, relative, amount].filter(Boolean).join(zh ? '，' : ', ')}
                 className="tactile-press group absolute z-10 flex items-center gap-2 rounded-xl bg-white/85 py-1 pl-1 pr-2 text-left transition-colors hover:bg-zinc-100 dark:bg-[#111116]/85 dark:hover:bg-[#1c1c22]"

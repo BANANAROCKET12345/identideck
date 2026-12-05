@@ -81,6 +81,7 @@ import {
   type BindingSortMode,
 } from './wallet/walletUtils';
 import { haptic } from '../utils/haptics';
+import { formatAmount } from '../utils/money';
 
 export interface WalletDeckProps {
   onAddIdentity: () => void;
@@ -335,7 +336,8 @@ export function WalletDeck({
     return raw.map((item) => ({
       ...item,
       color: spendSegmentColor(item.brandColor, theme),
-      percent: Math.max(2, Math.round((item.weightMyr / totalWeight) * 100)),
+      // Honest share; the bar keeps a minimum width separately so tiny items stay clickable.
+      percent: Math.round((item.weightMyr / totalWeight) * 100),
       rawPercent: (item.weightMyr / totalWeight) * 100,
     }));
   }, [activeBindingLinks, language, theme]);
@@ -1000,11 +1002,7 @@ export function WalletDeck({
                                 )}
                                 <span>{sub.currency} </span>
                                 <SplitFlapValue
-                                  text={
-                                    Number.isInteger(val)
-                                      ? val.toString()
-                                      : val.toFixed(2)
-                                  }
+                                  text={formatAmount(val)}
                                 />
                                 {sub.monthlyTotal > 0 && idx === activeTotals.length - 1 && (
                                   <span className="ml-0.5 font-sans text-sm font-normal text-fg-3">
@@ -1114,11 +1112,7 @@ export function WalletDeck({
                                   )}
                                   <span>{sub.currency} </span>
                                   <SplitFlapValue
-                                    text={
-                                      Number.isInteger(val)
-                                        ? val.toString()
-                                        : val.toFixed(2)
-                                    }
+                                    text={formatAmount(val)}
                                   />
                                   {sub.monthlyTotal > 0 &&
                                     idx === activeTotals.length - 1 && (
@@ -1414,16 +1408,17 @@ export function WalletDeck({
 
               {/* Quiet Section Header + Minimal Text Filter */}
               <div className="flex items-center justify-between gap-2 pt-0.5">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
+                {/* Narrow phones: the title may wrap, the controls on the right never do. */}
+                <div className="flex min-w-0 items-center gap-2">
+                  <h3 className="min-w-0 text-xs font-semibold leading-snug tracking-wide text-fg-2 uppercase">
                     {isBankActive ? t('bankBoundSubsSection') : t('boundAppsSection')}
                   </h3>
-                  <span className="text-xs tabular-nums text-fg-3">
+                  <span className="shrink-0 text-xs tabular-nums text-fg-3">
                     {filteredBindingLinks.length}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
                 {!isBankActive && paidBindingsCount > 0 && (
                   <div className="flex items-center gap-3 text-xs">
                     {(

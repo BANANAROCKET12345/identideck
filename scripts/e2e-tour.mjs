@@ -279,6 +279,56 @@ async function trialAndTimelineChecks(page, tag, kind) {
   await page.waitForTimeout(300);
 }
 
+/**
+ * New user: clear the demo, pick an app in search before any card exists, add a
+ * card, and land straight in binding that app (the pick used to be forgotten).
+ */
+async function emptyStateJourney(browser, kind, theme) {
+  const tag = `${kind}-${theme}-new-user`;
+  const context = await browser.newContext({ ...VIEWPORTS[kind], colorScheme: theme });
+  await context.addInitScript((t) => {
+    localStorage.setItem('identideck_theme', t);
+    sessionStorage.setItem('identideck_vibe_intro_seen_v1', '1');
+  }, theme);
+  const page = await context.newPage();
+  page.on('console', (m) => {
+    if (m.type() === 'error') fail(tag, `console: ${m.text().slice(0, 200)}`);
+  });
+  page.on('pageerror', (e) => fail(tag, `pageerror: ${e.message.slice(0, 200)}`));
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.getByTestId('clear-demo-btn').click();
+  await page.getByTestId('clear-demo-btn').click();
+  await page.waitForTimeout(500);
+  await snap(page, tag, '01-empty');
+
+  if (kind === 'desktop') {
+    await page.keyboard.press('Control+k');
+  } else {
+    await page.locator('button:has-text("搜索"):visible').first().click();
+  }
+  await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT', null, { timeout: 3000, polling: 50 });
+  await page.keyboard.type('netflix');
+  await page.waitForTimeout(250);
+  await page.locator('[role="dialog"] button:has-text("绑定"), [role="dialog"] button:has-text("Bind")').first().click();
+  await page.waitForTimeout(500);
+  await page.locator('#identity-label-input').fill('我的邮箱');
+  await page.locator('#identity-identifier-input').fill('me@example.com');
+  await snap(page, tag, '02-add-card');
+  await page.getByTestId('save-identity-btn').click();
+  await page.waitForTimeout(800);
+  const continued = await page.getByTestId('quick-pick-confirm-btn').isVisible().catch(() => false);
+  const mentionsNetflix = await page.locator('[role="dialog"]:visible').filter({ hasText: /Netflix/ }).count();
+  if (!continued || !mentionsNetflix) fail(tag, 'new user: picking an app before adding a card was forgotten');
+  await snap(page, tag, '03-continues-to-bind');
+  await page.getByTestId('quick-pick-confirm-btn').click();
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[data-testid^="binding-row-"]').filter({ hasText: /Netflix/ }).count())) {
+    fail(tag, 'new user: Netflix was not bound to the new card');
+  }
+  await snap(page, tag, '04-first-app');
+  await context.close();
+}
+
 async function tour(browser, kind, theme) {
   const tag = `${kind}-${theme}`;
   const context = await browser.newContext({ ...VIEWPORTS[kind], colorScheme: theme });
@@ -455,6 +505,11 @@ try {
         await tour(browser, kind, theme);
       } catch (err) {
         fail(`${kind}-${theme}`, `aborted: ${String(err?.message ?? err).split('\n').slice(0, 12).join(' | ')}`);
+      }
+      try {
+        await emptyStateJourney(browser, kind, theme);
+      } catch (err) {
+        fail(`${kind}-${theme}-new-user`, `aborted: ${String(err?.message ?? err).split('\n').slice(0, 12).join(' | ')}`);
       }
     }
   }

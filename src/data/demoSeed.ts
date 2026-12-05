@@ -242,3 +242,22 @@ export function createDemoVault(): VaultData {
     ],
   };
 }
+
+/** Demo cards and bindings all use ids starting with "demo-". */
+export function isDemoId(id: string): boolean {
+  return id.startsWith('demo-');
+}
+
+/** True if the user added any card or app of their own (even on top of the demo). */
+export function hasUserItems(vault: Pick<VaultData, 'identities' | 'bindings'>): boolean {
+  return vault.identities.some((c) => !isDemoId(c.id)) || vault.bindings.some((b) => !isDemoId(b.id));
+}
+
+/** Only demo items, none of them ever edited: safe to replace with a newer demo. */
+export function isPristineDemo(vault: Pick<VaultData, 'identities' | 'bindings'>): boolean {
+  return (
+    !hasUserItems(vault) &&
+    vault.identities.every((c) => c.updatedAt === undefined) &&
+    vault.bindings.every((b) => b.updatedAt === undefined)
+  );
+}

@@ -37,6 +37,7 @@ import {
 } from '../store/useVaultStore';
 import type { IdentityCard, ThemeMode } from '../types/vault';
 import { formatIdentityIdentifier } from '../utils/mask';
+import { formatAmount } from '../utils/money';
 import { usePrefersReducedMotion } from './MotionPrimitives';
 import { VariableWeightWave } from './MicroMechanical';
 import { IdentityLogoBadge } from './ServiceBadge';
@@ -252,7 +253,7 @@ export function TopBar({
     if (primary) {
       const cycleSuffix = language === 'zh' ? '/月' : '/mo';
       const more = recurring.length > 1 ? ` +${recurring.length - 1}` : '';
-      return `${primary.currency} ${primary.monthlyTotal.toFixed(2)}${cycleSuffix}${more}`;
+      return `${primary.currency} ${formatAmount(primary.monthlyTotal, { fixed: true })}${cycleSuffix}${more}`;
     }
     return activeIdentity.label;
   }, [activeIdentity, bindings, identities, language]);

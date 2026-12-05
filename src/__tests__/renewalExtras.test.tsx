@@ -230,7 +230,9 @@ describe('30-day timeline', () => {
         onJump={onJump}
       />,
     );
-    expect(screen.getByTestId('renewal-timeline').textContent).toContain('MYR 89.90 + USD 10');
+    // Notion charges twice in the window: trial end (Dec 12) and its renewal day (Dec 20).
+    expect(screen.getByTestId('renewal-timeline').textContent).toContain('3 笔 · MYR 89.90 + USD 20');
+    expect(screen.getByTestId('timeline-item-notion-15').textContent).toContain('15天后');
     expect(screen.getByTestId('timeline-item-notion').textContent).toContain('试用剩7天');
     fireEvent.click(screen.getByTestId('timeline-item-claude'));
     expect(onJump).toHaveBeenCalledWith('id-1', 'claude');

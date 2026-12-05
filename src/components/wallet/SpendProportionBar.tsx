@@ -1,4 +1,5 @@
 import { useT } from '../../i18n/translations';
+import { percentLabel } from './walletUtils';
 
 export interface SpendSegment {
   id: string;
@@ -50,8 +51,8 @@ export function SpendProportionBar({
               onMouseEnter={() => onHoverChange(seg.id)}
               onMouseLeave={() => onHoverChange(null)}
               onClick={() => onSelectSegment(seg.id)}
-              aria-label={`${seg.name}: ${seg.displayAmount} (${seg.percent}%)`}
-              title={`${seg.name}: ${seg.displayAmount} (${seg.percent}%)`}
+              aria-label={`${seg.name}: ${seg.displayAmount} (${percentLabel(seg)})`}
+              title={`${seg.name}: ${seg.displayAmount} (${percentLabel(seg)})`}
               style={{
                 width: `${Math.max(3, seg.rawPercent)}%`,
                 opacity: isDimmed ? 0.32 : 1,
@@ -89,7 +90,7 @@ export function SpendProportionBar({
                 {seg.displayAmount}
               </span>
               <span className="tabular-nums text-fg-3">
-                {seg.percent}%
+                {percentLabel(seg)}
               </span>
             </button>
           );

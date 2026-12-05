@@ -60,7 +60,7 @@ export function SortMenu({ value, onChange, reduceMotion }: SortMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex items-center gap-1 pb-1 text-xs font-medium transition-colors ${
+        className={`inline-flex items-center gap-1 whitespace-nowrap pb-1 text-xs font-medium transition-colors ${
           value !== 'default' || open ? 'text-fg' : 'text-fg-3 hover:text-fg'
         }`}
       >

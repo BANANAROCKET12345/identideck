@@ -379,8 +379,10 @@ export function sanitizeLast4(raw?: string): string | undefined {
 }
 
 export function sanitizeVaultData(vault: VaultData): VaultData {
-  const cleanIdentities: IdentityCard[] = (vault.identities ?? []).map(
-    (card, index) => {
+  // Skip malformed entries (null, numbers…) instead of crashing the whole load.
+  const cleanIdentities: IdentityCard[] = (Array.isArray(vault.identities) ? vault.identities : [])
+    .filter((card) => card !== null && typeof card === 'object')
+    .map((card, index) => {
       const safe = stripForbiddenSecretFields(card);
       const resolvedType: IdentityType =
         safe.type === 'phone'
@@ -404,7 +406,8 @@ export function sanitizeVaultData(vault: VaultData): VaultData {
         label: String(safe.label ?? '').trim(),
         identifier: String(safe.identifier ?? '').trim(),
         provider: String(safe.provider ?? 'custom').trim(),
-        cardTheme: (safe.cardTheme in CARD_THEMES
+        // Own keys only: "toString" / "constructor" are not themes.
+        cardTheme: (typeof safe.cardTheme === 'string' && Object.hasOwn(CARD_THEMES, safe.cardTheme)
           ? safe.cardTheme
           : 'titanium') as CardTheme,
         ...(typeof safe.useAuthenticSkin === 'boolean'
@@ -429,7 +432,7 @@ export function sanitizeVaultData(vault: VaultData): VaultData {
 
   const validIdentityIds = new Set(cleanIdentities.map((c) => c.id));
 
-  const cleanBindings: AppBinding[] = (vault.bindings ?? [])
+  const cleanBindings: AppBinding[] = (Array.isArray(vault.bindings) ? vault.bindings : [])
     .filter((b) => b && validIdentityIds.has(String(b.identityId)))
     .map((binding) => {
       const safe = stripForbiddenSecretFields(binding);

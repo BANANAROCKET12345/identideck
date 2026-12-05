@@ -14,6 +14,7 @@ import { getBankPresetById } from '../data/bankCatalog';
 import { getBankLogoDomain } from '../data/brandIcons';
 import { getBindingDisplayName, getServiceById } from '../data/serviceCatalog';
 import { exportRenewalCalendar } from '../utils/calendarExport';
+import { formatAmount } from '../utils/money';
 import { getBillingCycleLabel, useT } from '../i18n/translations';
 import { computeSubscriptionTotals, useVaultStore } from '../store/useVaultStore';
 import type { CurrencyCode, CurrencySubtotal } from '../types/vault';
@@ -50,9 +51,6 @@ const APPROX_MYR_WEIGHT: Record<CurrencyCode, number> = {
   CNY: 0.62,
 };
 
-function formatAmount(value: number): string {
-  return Number.isInteger(value) ? value.toString() : value.toFixed(2);
-}
 
 function estimateNormalizedSpend(totals: CurrencySubtotal[], annual: boolean): number {
   let sum = 0;

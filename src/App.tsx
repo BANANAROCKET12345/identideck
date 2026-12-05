@@ -162,6 +162,8 @@ export function App() {
     editingIdentity: IdentityCard | null;
     defaultType?: IdentityType;
   }>({ isOpen: false, editingIdentity: null });
+  // An app picked in search before any card exists: offered again once a card is saved.
+  const pendingBindServiceRef = useRef<string | null>(null);
   const [quickPickState, setQuickPickState] = useState<QuickPickModalState>(
     INITIAL_QUICK_PICK_STATE,
   );
@@ -432,9 +434,11 @@ export function App() {
         if (next) jumpTo(next);
         return;
       }
-      if (key === 'n' && identities.length > 0) {
+      if (key === 'n') {
         e.preventDefault();
-        handleOpenQuickPick();
+        // With no card yet, the only possible next step is adding one.
+        if (identities.length > 0) handleOpenQuickPick();
+        else setIdentityEditorState({ isOpen: true, editingIdentity: null });
         return;
       }
       if (key === 'g') {
@@ -528,6 +532,7 @@ export function App() {
   const handleQuickBindFromSearch = useCallback(
     (serviceId: string) => {
       if (identities.length === 0) {
+        pendingBindServiceRef.current = serviceId;
         setIdentityEditorState({ isOpen: true, editingIdentity: null });
         return;
       }
@@ -829,9 +834,21 @@ export function App() {
         isOpen={identityEditorState.isOpen}
         editingIdentity={identityEditorState.editingIdentity}
         defaultType={identityEditorState.defaultType}
-        onClose={() =>
-          setIdentityEditorState({ isOpen: false, editingIdentity: null })
-        }
+        onClose={() => {
+          setIdentityEditorState({ isOpen: false, editingIdentity: null });
+          const pendingServiceId = pendingBindServiceRef.current;
+          pendingBindServiceRef.current = null;
+          const saved = useVaultStore.getState().identities;
+          if (pendingServiceId && saved.length > 0) {
+            // Finish what the user started: bind the app they picked to the new card.
+            setQuickPickState({
+              isOpen: true,
+              initialIdentityId: saved[saved.length - 1]?.id ?? null,
+              editingBinding: null,
+              initialServiceId: pendingServiceId,
+            });
+          }
+        }}
       />
       </MountOnFirstOpen>
 

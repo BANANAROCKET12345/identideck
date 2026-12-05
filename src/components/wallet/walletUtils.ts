@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AppBinding, CurrencyCode } from '../../types/vault';
 import { getSubscriptionCountdown, type RenewalUrgency } from '../../utils/renewal';
+import { formatAmount } from '../../utils/money';
 
 /** Relative luminance (0 black – 1 white) of a #rgb / #rrggbb colour. */
 export function hexLuminance(hex: string): number {
@@ -63,8 +64,13 @@ export function getRenewalTone(urgency: RenewalUrgency): {
   }
 }
 
+/** "53%", or "<1%" for a sliver (never rounds a tiny share up to look bigger). */
+export function percentLabel(seg: { percent: number; rawPercent: number }): string {
+  return seg.rawPercent > 0 && seg.rawPercent < 1 ? '<1%' : `${seg.percent}%`;
+}
+
 export function formatPriceAmount(amount: number): string {
-  return Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
+  return formatAmount(amount);
 }
 
 export function useIsDesktopLg(): boolean {

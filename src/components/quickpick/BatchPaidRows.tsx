@@ -1,12 +1,16 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { useT } from '../../i18n/translations';
-import type { CurrencyCode, ServiceCatalogItem } from '../../types/vault';
+import { getBillingCycleLabel, useT } from '../../i18n/translations';
+import type { BillingCycle, CurrencyCode, ServiceCatalogItem } from '../../types/vault';
 import { ServiceBadge } from '../ServiceBadge';
 
 export interface PerServicePaidRow {
   planName: string;
   price: string;
   renewalDay: string;
+  /** Set when this app's pasted line named its own currency / cycle; else the shared one applies. */
+  currency?: CurrencyCode;
+  cycle?: BillingCycle;
+  renewalMonth?: number;
 }
 
 export interface BatchPaidRowsProps {
@@ -14,6 +18,7 @@ export interface BatchPaidRowsProps {
   perService: Record<string, PerServicePaidRow>;
   onPerServiceChange: Dispatch<SetStateAction<Record<string, PerServicePaidRow>>>;
   currency: CurrencyCode;
+  cycle: BillingCycle;
 }
 
 /**
@@ -24,6 +29,7 @@ export function BatchPaidRows({
   perService,
   onPerServiceChange,
   currency,
+  cycle,
 }: BatchPaidRowsProps) {
   const { t, language } = useT();
 
@@ -39,6 +45,13 @@ export function BatchPaidRows({
         const update = (patch: Partial<typeof row>) =>
           onPerServiceChange((prev) => ({ ...prev, [svc.id]: { ...row, ...patch } }));
         const svcName = language === 'zh' ? svc.nameZh || svc.name : svc.name;
+        const rowCurrency = row.currency ?? currency;
+        const rowCycle = row.cycle ?? cycle;
+        // Only shown when this app differs from the shared currency / cycle above.
+        const ownTerms = [
+          rowCurrency !== currency ? rowCurrency : '',
+          rowCycle !== cycle ? getBillingCycleLabel(language, rowCycle) : '',
+        ].filter(Boolean).join(' · ');
         return (
           <div
             key={svc.id}
@@ -47,6 +60,14 @@ export function BatchPaidRows({
             <div className="flex min-w-0 items-center gap-2">
               <ServiceBadge service={svc} size="xxs" />
               <span className="truncate text-xs font-semibold text-fg">{svcName}</span>
+              {ownTerms && (
+                <span
+                  data-testid={`batch-row-terms-${svc.id}`}
+                  className="shrink-0 rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-semibold text-fg-2 dark:bg-white/[0.08]"
+                >
+                  {ownTerms}
+                </span>
+              )}
             </div>
             <input
               aria-label={`${svcName} ${t('quickPickPlanName')}`}
@@ -64,7 +85,7 @@ export function BatchPaidRows({
               inputMode="decimal"
               value={row.price}
               onChange={(e) => update({ price: e.target.value })}
-              placeholder={currency}
+              placeholder={rowCurrency}
               className="h-8 w-full rounded-lg border border-black/[0.1] bg-white px-2 text-xs tabular-nums text-fg placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418]"
             />
             <input

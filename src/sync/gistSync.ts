@@ -10,6 +10,7 @@ import type {
   SyncProvider,
   VaultData,
 } from '../types/vault';
+import { isPristineDemo } from '../data/demoSeed';
 
 export const GIST_FILENAME = 'identideck-vault.enc.json';
 export const GIST_DESCRIPTION =
@@ -28,7 +29,9 @@ export type GistSyncErrorCode =
   | 'NETWORK_ERROR'
   | 'CONFLICT'
   | 'INVALID_REMOTE_DATA'
-  | 'DECRYPTION_FAILED';
+  | 'DECRYPTION_FAILED'
+  /** The local vault changed while a pull was in flight; nothing was overwritten. */
+  | 'LOCAL_CHANGED';
 
 export class GistSyncError extends Error {
   public readonly code: GistSyncErrorCode;
@@ -467,8 +470,10 @@ export async function twoWaySyncVault(
 
   const remoteChanged = baseline === undefined || remote.updatedAtMs !== baseline;
   const localChanged = baseline === undefined || localVault.updatedAt !== baseline;
-  // First sync on this device: demo data never blocks adopting the cloud vault.
-  const firstSyncWithRealLocalData = baseline === undefined && !localVault.isDemoData;
+  // First sync on this device: an untouched demo never blocks adopting the cloud vault,
+  // but a demo the user edited or added to is their data and must not be overwritten silently.
+  const firstSyncWithRealLocalData =
+    baseline === undefined && (!localVault.isDemoData || !isPristineDemo(localVault));
 
   if (remoteChanged && localChanged && (baseline !== undefined || firstSyncWithRealLocalData)) {
     return {

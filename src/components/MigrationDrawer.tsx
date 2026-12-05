@@ -24,6 +24,7 @@ import {
   useVaultStore,
 } from '../store/useVaultStore';
 import { formatAccountName, formatIdentityIdentifier } from '../utils/mask';
+import { formatAmount } from '../utils/money';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
 import { getBindingDisplayName } from '../data/serviceCatalog';
 
@@ -324,7 +325,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                         ? [
                             sub.planName,
                             typeof sub.price === 'number' && sub.price > 0
-                              ? `${sub.currency ?? 'MYR'} ${Number.isInteger(sub.price) ? sub.price : sub.price.toFixed(2)}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
+                              ? `${sub.currency ?? 'MYR'} ${formatAmount(sub.price)}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
                               : '',
                           ]
                             .filter(Boolean)

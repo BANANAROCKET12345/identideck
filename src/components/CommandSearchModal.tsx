@@ -28,6 +28,7 @@ import {
   type ServiceCatalogItem,
 } from '../types/vault';
 import { formatAccountName, formatIdentityIdentifier } from '../utils/mask';
+import { formatAmount } from '../utils/money';
 import { ScrambleText, usePrefersReducedMotion } from './MotionPrimitives';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
 
@@ -519,7 +520,7 @@ export function CommandSearchModal({
                             ? [
                                 sub.planName,
                                 typeof sub.price === 'number' && sub.price > 0
-                                  ? `${sub.currency ?? 'MYR'} ${Number.isInteger(sub.price) ? sub.price : sub.price.toFixed(2)}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
+                                  ? `${sub.currency ?? 'MYR'} ${formatAmount(sub.price)}${sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : ''}`
                                   : '',
                               ]
                                 .filter(Boolean)

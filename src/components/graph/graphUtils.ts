@@ -1,5 +1,6 @@
 import { getBillingCycleLabel } from '../../i18n/translations';
 import type { AppBinding, CardTheme } from '../../types/vault';
+import { formatAmount } from '../../utils/money';
 
 export type GraphMode = 'all' | 'login' | 'billing';
 
@@ -31,9 +32,7 @@ export function formatPriceOnly(
   const cycle =
     includeCycle && sub.cycle ? getBillingCycleLabel(language, sub.cycle, true) : '';
   if (typeof sub.price === 'number' && sub.price > 0) {
-    const amt = Number.isInteger(sub.price)
-      ? sub.price.toString()
-      : sub.price.toFixed(2);
+    const amt = formatAmount(sub.price);
     return `${sub.currency ?? 'MYR'} ${amt}${cycle}`;
   }
   return sub.planName?.trim() || (language === 'zh' ? '付费' : 'Paid');

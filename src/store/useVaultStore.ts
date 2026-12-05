@@ -7,7 +7,7 @@ import {
   serializePlainExport,
   VaultCryptoError,
 } from '../crypto/vaultCrypto';
-import { createDemoVault } from '../data/demoSeed';
+import { createDemoVault, isDemoId, isPristineDemo } from '../data/demoSeed';
 import {
   loadSyncConfigFromStorage,
   loadVaultFromStorage,
@@ -128,6 +128,39 @@ function getInitialPrivacyMode(): boolean {
  *   AND auto-debit subscription billing links (`b.subscription?.paymentCardId === identity.id`),
  *   deduplicated by `binding.id`.
  */
+/**
+ * After a card changes type, remove links it can no longer hold: a card that is no
+ * longer a bank card stops billing subscriptions, and a card that became a bank
+ * card stops being an OAuth provider. Returns the same array if nothing changed.
+ */
+export function unlinkAfterTypeChange(
+  bindings: AppBinding[],
+  cardId: string,
+  fromType: IdentityCard['type'] | undefined,
+  toType: IdentityCard['type'] | undefined,
+  now: number,
+): AppBinding[] {
+  if (!toType || !fromType || toType === fromType) return bindings;
+  const dropBilling = fromType === 'bank';
+  const dropOauth = toType === 'bank';
+  let changed = false;
+  const next = bindings.map((b) => {
+    const billingHit = dropBilling && b.subscription?.paymentCardId === cardId;
+    const oauthHit = dropOauth && b.oauthProviderId === cardId;
+    if (!billingHit && !oauthHit) return b;
+    changed = true;
+    const copy: AppBinding = { ...b, updatedAt: now };
+    if (oauthHit) delete copy.oauthProviderId;
+    if (billingHit && copy.subscription) {
+      const sub = { ...copy.subscription };
+      delete sub.paymentCardId;
+      copy.subscription = sub;
+    }
+    return copy;
+  });
+  return changed ? next : bindings;
+}
+
 export function getBindingsForIdentity(
   bindings: AppBinding[],
   identity: IdentityCard,
@@ -530,8 +563,11 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
         loadSyncConfigFromStorage(),
       ]);
 
+      // Old demo layouts get the current demo, but only while the user has never
+      // touched them: an edited demo, or one with their own cards, is their data.
       const shouldUpgradeLegacyDemo =
         Boolean(storedVault?.isDemoData) &&
+        isPristineDemo(storedVault!) &&
         (!storedVault!.identities.some((card) => card.type === 'bank') ||
           storedVault!.bindings.some(
             (b) =>
@@ -542,6 +578,9 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
         !storedVault || shouldUpgradeLegacyDemo
           ? createDemoVault()
           : storedVault;
+      if (shouldUpgradeLegacyDemo) {
+        await savePrePullSnapshot(storedVault!).catch(() => {});
+      }
       if (!storedVault || shouldUpgradeLegacyDemo) {
         await saveVaultToStorage(vault);
       }
@@ -676,6 +715,15 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
               : card,
           )
           .sort((a, b) => a.order - b.order),
+        // A type change can break links: only bank cards can be billed, and only
+        // non-bank cards can be an OAuth provider. Drop links that no longer fit.
+        bindings: unlinkAfterTypeChange(
+          state.bindings,
+          id,
+          state.identities.find((c) => c.id === id)?.type,
+          patch.type,
+          now,
+        ),
         updatedAt: now,
       }));
       persistCurrentVault();
@@ -918,13 +966,15 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       const existingUpdatedBindings = restoredCardId
         ? state.bindings.map((b) => {
             let next = b;
-            if (restoredPaymentSet.has(b.id) && next.subscription) {
+            // Put a link back only if it is still empty: never overwrite a choice
+            // the user made after the delete (e.g. switching that app to another card).
+            if (restoredPaymentSet.has(b.id) && next.subscription && !next.subscription.paymentCardId) {
               next = {
                 ...next,
                 subscription: { ...next.subscription, paymentCardId: restoredCardId },
               };
             }
-            if (restoredOauthSet.has(b.id)) {
+            if (restoredOauthSet.has(b.id) && !next.oauthProviderId) {
               next = { ...next, oauthProviderId: restoredCardId };
             }
             return next;
@@ -1043,11 +1093,27 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       void savePrePullSnapshot(get().getVaultSnapshot()).catch(() => {});
       clearAllUndoTimers();
       const now = Date.now();
+      // Remove the demo only: cards and apps the user added on top of it stay.
+      const state = get();
+      const keptIdentities = state.identities.filter((c) => !isDemoId(c.id));
+      const keptIds = new Set(keptIdentities.map((c) => c.id));
+      const keptBindings = state.bindings
+        .filter((b) => !isDemoId(b.id) && keptIds.has(b.identityId))
+        .map((b) => {
+          const next = { ...b };
+          if (next.oauthProviderId && !keptIds.has(next.oauthProviderId)) delete next.oauthProviderId;
+          if (next.subscription?.paymentCardId && !keptIds.has(next.subscription.paymentCardId)) {
+            const { paymentCardId: _dropped, ...sub } = next.subscription;
+            void _dropped;
+            next.subscription = sub;
+          }
+          return next;
+        });
       set({
-        identities: [],
-        bindings: [],
+        identities: keptIdentities,
+        bindings: keptBindings,
         isDemoData: false,
-        selectedIdentityId: null,
+        selectedIdentityId: keptIdentities[0]?.id ?? null,
         undoStack: [],
         updatedAt: now,
       });
@@ -1194,9 +1260,16 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
     pullSync: async (passphrase) => {
       set({ syncStatus: 'syncing', syncMessage: null });
       try {
-        await savePrePullSnapshot(get().getVaultSnapshot());
-
+        // What this pull will replace. It only becomes the restore point once the
+        // pull succeeds, so a failed pull (offline, wrong passphrase) never
+        // overwrites a good restore point.
+        const localSnapshot = get().getVaultSnapshot();
         const result = await pullEncryptedVault(get().syncConfig, passphrase);
+        if (get().updatedAt !== localSnapshot.updatedAt) {
+          // Edited during the network round-trip: applying would silently drop that edit.
+          throw new GistSyncError('LOCAL_CHANGED', 'Local vault changed during pull.');
+        }
+        await savePrePullSnapshot(localSnapshot);
         const sortedIdentities = [...result.vault.identities].sort(
           (a, b) => a.order - b.order,
         );
@@ -1281,6 +1354,10 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
         };
 
         if (result.action === 'pulled' && result.vault) {
+          if (get().updatedAt !== localSnapshot.updatedAt) {
+            // Edited while syncing: don't drop that edit (config untouched, so the next sync re-decides).
+            throw new GistSyncError('LOCAL_CHANGED', 'Local vault changed during sync.');
+          }
           await savePrePullSnapshot(localSnapshot);
           const sortedIdentities = [...result.vault.identities].sort(
             (a, b) => a.order - b.order,

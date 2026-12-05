@@ -115,4 +115,24 @@ describe('QuickPick — batch add with per-app subscription details', () => {
     expect(bySvc.netflix).toMatchObject({ isPaid: true, price: 54.9, currency: 'MYR', renewalDay: 3 });
     expect(bySvc.spotify).toMatchObject({ isPaid: true, price: 15.9, renewalDay: 21 });
   });
+  it('paste: each app keeps its own currency and cycle (RM monthly, US$ monthly, RM yearly)', async () => {
+    const identityId = firstEmailIdentityId();
+    const beforeIds = new Set(useVaultStore.getState().bindings.map((b) => b.id));
+    render(<QuickPickModal isOpen initialIdentityId={identityId} onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('paste-import-toggle'));
+    fireEvent.change(screen.getByTestId('paste-import-text'), {
+      target: { value: ['Netflix RM54.90 monthly', 'Spotify US$11.99 monthly', 'Notion RM400 yearly'].join(String.fromCharCode(10)) },
+    });
+    fireEvent.click(screen.getByTestId('paste-import-run'));
+    fireEvent.click(screen.getByTestId('paste-import-apply'));
+    // Rows that differ from the shared currency / cycle say so before saving.
+    expect(screen.getByTestId('batch-row-terms-spotify').textContent).toContain('USD');
+    expect(screen.getByTestId('batch-row-terms-notion').textContent).toMatch(/Yearly|年/);
+    fireEvent.click(screen.getByText('Bind Selected (3)'));
+    const added = useVaultStore.getState().bindings.filter((b) => !beforeIds.has(b.id));
+    const bySvc = Object.fromEntries(added.map((b) => [b.serviceId, b.subscription]));
+    expect(bySvc.netflix).toMatchObject({ price: 54.9, currency: 'MYR', cycle: 'monthly' });
+    expect(bySvc.spotify).toMatchObject({ price: 11.99, currency: 'USD', cycle: 'monthly' });
+    expect(bySvc.notion).toMatchObject({ price: 400, currency: 'MYR', cycle: 'yearly' });
+  });
 });

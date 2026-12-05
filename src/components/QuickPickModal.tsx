@@ -339,6 +339,10 @@ export function QuickPickModal({
           ...row,
           price: g.price !== undefined ? String(g.price) : row.price,
           renewalDay: g.renewalDay ? String(g.renewalDay) : row.renewalDay,
+          // Each pasted line keeps its own currency / cycle (e.g. RM monthly + US$ yearly).
+          ...(g.currency ? { currency: g.currency } : {}),
+          ...(g.cycle ? { cycle: g.cycle } : {}),
+          ...(g.renewalMonth ? { renewalMonth: g.renewalMonth } : {}),
         };
       }
       return next;
@@ -423,11 +427,16 @@ export function QuickPickModal({
       const day = row?.renewalDay.trim()
         ? Math.min(31, Math.max(1, Math.round(Number(row.renewalDay))))
         : undefined;
+      const rowCycle = row?.cycle ?? subscription.cycle;
       return {
         ...subscription,
         planName: row?.planName.trim() || undefined,
         price: price !== undefined && Number.isFinite(price) && price >= 0 ? price : undefined,
         renewalDay: day !== undefined && Number.isFinite(day) ? day : undefined,
+        currency: row?.currency ?? subscription.currency,
+        cycle: rowCycle,
+        renewalMonth:
+          rowCycle === 'yearly' ? (row?.renewalMonth ?? subscription.renewalMonth) : undefined,
       };
     };
 
@@ -1189,6 +1198,7 @@ export function QuickPickModal({
                         perService={perService}
                         onPerServiceChange={setPerService}
                         currency={currency}
+                        cycle={cycle}
                       />
                     )}
 

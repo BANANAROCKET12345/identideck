@@ -1,4 +1,5 @@
 import type { AppBinding, Language } from '../types/vault';
+import { formatAmount } from './money';
 import { getRenewalCountdown, getTrialCountdown } from './renewal';
 
 /**
@@ -88,7 +89,7 @@ export function renewalRule(day: number, yearlyMonth?: number): string | null {
 function priceLabel(binding: AppBinding, language: Language): string {
   const sub = binding.subscription;
   if (!sub || typeof sub.price !== 'number' || sub.price <= 0) return '';
-  const amount = Number.isInteger(sub.price) ? String(sub.price) : sub.price.toFixed(2);
+  const amount = formatAmount(sub.price);
   const per =
     sub.cycle === 'yearly'
       ? language === 'zh' ? '/年' : '/yr'
@@ -210,14 +211,23 @@ export function downloadFile(filename: string, content: string, mime: string): v
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-/** Build and download identideck-renewals.ics. Returns how many events it held. */
+let lastExport = { at: 0, count: 0 };
+
+/**
+ * Build and download identideck-renewals.ics. Returns how many events it held.
+ * A second click within 1.5s (double-click) is ignored, so it never saves a
+ * duplicate "identideck-renewals (1).ics".
+ */
 export function exportRenewalCalendar(
   bindings: AppBinding[],
   language: Language,
   nameOf: (binding: AppBinding) => string,
+  now: number = Date.now(),
 ): number {
+  if (now - lastExport.at < 1500) return lastExport.count;
   const { ics, eventCount } = buildRenewalCalendar(bindings, { language, nameOf });
   if (eventCount === 0) return 0;
   downloadFile('identideck-renewals.ics', ics, 'text/calendar;charset=utf-8');
+  lastExport = { at: now, count: eventCount };
   return eventCount;
 }
