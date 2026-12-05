@@ -29,6 +29,8 @@ import {
 import { useT } from '../i18n/translations';
 import { useVaultStore } from '../store/useVaultStore';
 import { SYNC_TOKEN_HELP_URLS } from '../sync/gistSync';
+import { loadPrePullSnapshot } from '../db/storage';
+import { describeError } from '../utils/errorMessages';
 import type { SyncProvider } from '../types/vault';
 
 export interface SyncBackupModalProps {
@@ -76,6 +78,9 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
   const importJsonPayload = useVaultStore((s) => s.importJsonPayload);
   const resetDemoData = useVaultStore((s) => s.resetDemoData);
   const clearAllData = useVaultStore((s) => s.clearAllData);
+  const restorePreviousSnapshot = useVaultStore((s) => s.restorePreviousSnapshot);
+  const currentIdentityCount = useVaultStore((s) => s.identities.length);
+  const currentBindingCount = useVaultStore((s) => s.bindings.length);
 
   const [activeTab, setActiveTab] = useState<ModalTab>('cloud');
 
@@ -101,6 +106,13 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     text: string;
   } | null>(null);
   const [confirmClearStep, setConfirmClearStep] = useState(false);
+  const [pendingPlain, setPendingPlain] = useState<{
+    raw: string;
+    fileName: string;
+    identities: number;
+    bindings: number;
+  } | null>(null);
+  const [hasSnapshot, setHasSnapshot] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -109,9 +121,17 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     setCloudNotice(null);
     setLocalNotice(null);
     setConfirmClearStep(false);
+    setPendingPlain(null);
+    let alive = true;
+    void loadPrePullSnapshot()
+      .then((snap) => {
+        if (alive) setHasSnapshot(Boolean(snap));
+      })
+      .catch(() => {});
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      alive = false;
       document.body.style.overflow = prevOverflow;
     };
   }, [isOpen]);
@@ -204,6 +224,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
               : `Encrypted & pushed to private Gist (${res.gistId.slice(0, 10)}…)`,
         });
       } else if (res.action === 'pulled') {
+        setHasSnapshot(true);
         setCloudNotice({
           kind: 'success',
           text:
@@ -223,7 +244,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     } catch (err) {
       setCloudNotice({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Sync failed.',
+        text: describeError(err, language, language === 'zh' ? '操作失败，请重试。' : 'Sync failed.'),
       });
     }
   };
@@ -243,7 +264,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     } catch (err) {
       setCloudNotice({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Push failed.',
+        text: describeError(err, language, language === 'zh' ? '操作失败，请重试。' : 'Push failed.'),
       });
     }
   };
@@ -253,6 +274,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     setCloudNotice(null);
     try {
       const res = await pullSync(cloudPassphrase);
+      setHasSnapshot(true);
       setCloudNotice({
         kind: 'success',
         text:
@@ -263,7 +285,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     } catch (err) {
       setCloudNotice({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Pull failed.',
+        text: describeError(err, language, language === 'zh' ? '操作失败，请重试。' : 'Pull failed.'),
       });
     }
   };
@@ -293,7 +315,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     } catch (err) {
       setLocalNotice({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Export failed.',
+        text: describeError(err, language, language === 'zh' ? '操作失败，请重试。' : 'Export failed.'),
       });
     }
   };
@@ -323,7 +345,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     } catch (err) {
       setLocalNotice({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Encrypted export failed.',
+        text: describeError(err, language, language === 'zh' ? '操作失败，请重试。' : 'Encrypted export failed.'),
       });
     }
   };
@@ -359,18 +381,60 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
         return;
       }
 
-      const result = await importJsonPayload(rawText);
-      setLocalNotice({
-        kind: 'success',
-        text:
-          language === 'zh'
-            ? `导入成功：${result.importedIdentities} 张身份卡、${result.importedBindings} 个 App 绑定。`
-            : `Imported ${result.importedIdentities} identities and ${result.importedBindings} bindings.`,
+      const obj = (parsed ?? {}) as { identities?: unknown; bindings?: unknown };
+      setPendingPlain({
+        raw: rawText,
+        fileName: file.name,
+        identities: Array.isArray(obj.identities) ? obj.identities.length : 0,
+        bindings: Array.isArray(obj.bindings) ? obj.bindings.length : 0,
       });
     } catch (err) {
       setLocalNotice({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Import failed.',
+        text: describeError(err, language, language === 'zh' ? '操作失败，请重试。' : 'Import failed.'),
+      });
+    }
+  };
+
+  const handleConfirmPlainImport = async () => {
+    if (!pendingPlain) return;
+    try {
+      const result = await importJsonPayload(pendingPlain.raw);
+      setPendingPlain(null);
+      setHasSnapshot(true);
+      setLocalNotice({
+        kind: 'success',
+        text:
+          language === 'zh'
+            ? `导入成功：${result.importedIdentities} 张身份卡、${result.importedBindings} 个 App 绑定。原数据已存为快照，可在下方恢复。`
+            : `Imported ${result.importedIdentities} identities and ${result.importedBindings} bindings. Your previous data was saved and can be restored below.`,
+      });
+    } catch (err) {
+      setPendingPlain(null);
+      setLocalNotice({
+        kind: 'error',
+        text: describeError(err, language, language === 'zh' ? '导入失败。' : 'Import failed.'),
+      });
+    }
+  };
+
+  const handleRestoreSnapshot = async () => {
+    try {
+      const ok = await restorePreviousSnapshot();
+      setLocalNotice({
+        kind: ok ? 'success' : 'error',
+        text: ok
+          ? language === 'zh'
+            ? '已恢复到上次替换前的数据（替换掉的那份也已保存，可再次切回）。'
+            : 'Restored the data from before the last replace (the replaced copy was kept, so you can switch back).'
+          : language === 'zh'
+            ? '没有可恢复的快照。'
+            : 'No snapshot to restore.',
+      });
+    } catch (err) {
+      setLocalNotice({
+        kind: 'error',
+        text: describeError(err, language, language === 'zh' ? '恢复失败。' : 'Restore failed.'),
       });
     }
   };
@@ -390,6 +454,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
       setPendingEncryptedRaw(null);
       setPendingFileName('');
       setImportPassphrase('');
+      setHasSnapshot(true);
       setLocalNotice({
         kind: 'success',
         text:
@@ -400,12 +465,13 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
     } catch (err) {
       setLocalNotice({
         kind: 'error',
-        text:
-          err instanceof Error
-            ? err.message
-            : language === 'zh'
-              ? '解密失败：口令错误或文件已损坏。'
-              : 'Decryption failed: wrong passphrase or tampered file.',
+        text: describeError(
+          err,
+          language,
+          language === 'zh'
+            ? '解密失败：口令错误或文件已损坏。'
+            : 'Decryption failed: wrong passphrase or tampered file.',
+        ),
       });
     }
   };
@@ -714,7 +780,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                     <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 dark:border-amber-400/25 dark:bg-amber-400/12">
                       <div className="flex items-start gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                        <span>{syncMessage || t('syncConflict')}</span>
+                        <span>{t('syncConflict')}</span>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
@@ -753,7 +819,8 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       ) : (
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                       )}
-                      <span className="leading-relaxed">{cloudNotice?.text || syncMessage}</span>
+                      <span className="leading-relaxed">{cloudNotice?.text ||
+                        (language === 'zh' ? '上次同步没有成功，请重试。' : syncMessage)}</span>
                     </div>
                   )}
 
@@ -967,17 +1034,65 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                     )}
                   </div>
 
+                  {pendingPlain && (
+                    <div
+                      data-testid="plain-import-confirm"
+                      className="-mt-1 rounded-2xl border border-black/[0.09] bg-white p-3.5 dark:border-white/[0.12] dark:bg-[#16161B]"
+                    >
+                      <p className="text-xs font-semibold text-fg">
+                        {language === 'zh'
+                          ? `用文件中的 ${pendingPlain.identities} 张卡、${pendingPlain.bindings} 个绑定，替换当前的 ${currentIdentityCount} 张卡、${currentBindingCount} 个绑定？`
+                          : `Replace your current ${currentIdentityCount} cards and ${currentBindingCount} bindings with ${pendingPlain.identities} cards and ${pendingPlain.bindings} bindings from the file?`}
+                      </p>
+                      <p className="mt-1 text-[11px] text-fg-3">
+                        {pendingPlain.fileName} ·{' '}
+                        {language === 'zh'
+                          ? '替换前会自动保存一份快照，可随时恢复。'
+                          : 'A snapshot is saved first, so you can undo this.'}
+                      </p>
+                      <div className="mt-2.5 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPendingPlain(null)}
+                          className="h-8 cursor-pointer rounded-full px-3.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]"
+                        >
+                          {t('editorCancel')}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="plain-import-confirm-btn"
+                          onClick={handleConfirmPlainImport}
+                          className="h-8 cursor-pointer rounded-full bg-fg px-4 text-xs font-semibold text-white transition-transform hover:bg-zinc-800 active:scale-[0.97] dark:text-[#09090B] dark:hover:bg-zinc-200"
+                        >
+                          {language === 'zh' ? '替换并导入' : 'Replace & import'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Vault Data Management */}
                   <div className="rounded-3xl border border-black/[0.07] bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
                     <h3 className="mb-3 text-xs font-bold text-zinc-700 dark:text-zinc-300">
                       {t('localDataManagement')}
                     </h3>
 
+                    {hasSnapshot && (
+                      <button
+                        type="button"
+                        data-testid="restore-snapshot-btn"
+                        onClick={handleRestoreSnapshot}
+                        className="mb-2 inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.045] px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-black/[0.085] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        {language === 'zh' ? '恢复上次替换前的数据' : 'Restore data from before last replace'}
+                      </button>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           resetDemoData();
+                          setHasSnapshot(true);
                           setConfirmClearStep(false);
                           setLocalNotice({
                             kind: 'success',
@@ -1019,6 +1134,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                               type="button"
                               onClick={() => {
                                 clearAllData();
+                                setHasSnapshot(false);
                                 setConfirmClearStep(false);
                                 setLocalNotice({
                                   kind: 'success',

@@ -52,7 +52,9 @@ import type {
 import { formatIdentityIdentifier } from '../utils/mask';
 import {
   formatRenewalRelative,
-  getRenewalCountdown,
+  getSubscriptionCountdown,
+  formatRenewalSchedule,
+  type RenewalCountdownInfo,
 } from '../utils/renewal';
 import { IdentityCardVisual } from './IdentityCardVisual';
 import { OpticalFocusRuler, SplitFlapValue } from './MicroMechanical';
@@ -296,13 +298,12 @@ export function WalletDeck({
   const nearestRenewal = useMemo(() => {
     let best: {
       serviceName: string;
-      info: NonNullable<ReturnType<typeof getRenewalCountdown>>;
+      info: RenewalCountdownInfo;
     } | null = null;
 
     for (const { binding } of activeBindingLinks) {
       const sub = binding.subscription;
-      if (!sub?.isPaid || sub.cycle === 'lifetime' || !sub.renewalDay) continue;
-      const info = getRenewalCountdown(sub.renewalDay);
+      const info = getSubscriptionCountdown(sub);
       if (!info) continue;
       if (!best || info.daysUntil < best.info.daysUntil) {
         const catalog = getServiceById(
@@ -1121,9 +1122,7 @@ export function WalletDeck({
                               {formatRenewalRelative(nearestRenewal.info, language)}
                             </span>
                             {' '}
-                            ({language === 'zh'
-                              ? `每月 ${nearestRenewal.info.renewalDay} 日`
-                              : `Day ${nearestRenewal.info.renewalDay}`})
+                            ({formatRenewalSchedule(nearestRenewal.info, language)})
                           </span>
                         </>
                       ) : (

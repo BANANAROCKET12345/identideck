@@ -34,7 +34,7 @@ import {
 import { formatIdentityIdentifier } from '../utils/mask';
 import {
   formatRenewalRelative,
-  getRenewalCountdown,
+  getSubscriptionCountdown,
   type RenewalCountdownInfo,
 } from '../utils/renewal';
 import { ScrambleText } from './MotionPrimitives';
@@ -343,12 +343,7 @@ export function RelationshipGraph({
       const existing = map.get(b.serviceId);
       const isOAuth = b.authMethod !== 'direct' && b.authMethod !== 'phone_otp';
       const payId = b.subscription?.paymentCardId;
-      const renewalInfo =
-        b.subscription?.isPaid &&
-        b.subscription.cycle !== 'lifetime' &&
-        b.subscription.renewalDay
-          ? getRenewalCountdown(b.subscription.renewalDay)
-          : null;
+      const renewalInfo = getSubscriptionCountdown(b.subscription);
       if (existing) {
         existing.bindings.push(b);
         existing.identityIds.add(b.identityId);

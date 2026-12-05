@@ -131,6 +131,7 @@ export const translations = {
     quickPickCurrency: '币种',
     quickPickCycle: '周期',
     quickPickRenewalDay: '续费日 (1-31)',
+    quickPickRenewalMonth: '续费月份',
     quickPickNote: '备注（严禁填写密码）',
     quickPickNotePlaceholder: '例如：家庭组车长、CarPlay 常用账号 — 请勿输入任何密码',
     quickPickZeroPasswordReminder: '安全原则：此处仅记录账号关系与订阅信息，严禁保存密码或密钥。',
@@ -433,6 +434,7 @@ export const translations = {
     quickPickCurrency: 'Currency',
     quickPickCycle: 'Cycle',
     quickPickRenewalDay: 'Renewal Day (1-31)',
+    quickPickRenewalMonth: 'Renewal month',
     quickPickNote: 'Note (Never store passwords)',
     quickPickNotePlaceholder: 'e.g. Family host, CarPlay account — never type passwords here',
     quickPickZeroPasswordReminder:

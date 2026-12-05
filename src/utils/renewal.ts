@@ -4,6 +4,7 @@ import type {
   CurrencySubtotal,
   IdentityCard,
   Language,
+  SubscriptionMeta,
 } from '../types/vault';
 
 export type RenewalUrgency = 'safe' | 'soon' | 'urgent';
@@ -14,6 +15,8 @@ export interface RenewalCountdownInfo {
   cycleProgress: number;
   urgency: RenewalUrgency;
   renewalDay: number;
+  /** Set for yearly renewals (1..12) */
+  renewalMonth?: number;
 }
 
 export interface UpcomingRenewalItem {
@@ -67,6 +70,7 @@ function diffCalendarDays(fromDate: Date, toDate: Date): number {
 export function getRenewalCountdown(
   renewalDay: number | undefined,
   now: Date = new Date(),
+  renewalMonth?: number,
 ): RenewalCountdownInfo | null {
   if (
     renewalDay === undefined ||
@@ -88,8 +92,21 @@ export function getRenewalCountdown(
 
   let prevDate: Date;
   let nextDate: Date;
+  const yearlyMonth =
+    renewalMonth !== undefined && Number.isFinite(renewalMonth)
+      ? Math.min(12, Math.max(1, Math.round(renewalMonth)))
+      : undefined;
 
-  if (diffCalendarDays(today, thisMonthRenewal) >= 0) {
+  if (yearlyMonth !== undefined) {
+    const thisYear = makeClampedDate(today.getFullYear(), yearlyMonth - 1, clampedDay);
+    if (diffCalendarDays(today, thisYear) >= 0) {
+      nextDate = thisYear;
+      prevDate = makeClampedDate(today.getFullYear() - 1, yearlyMonth - 1, clampedDay);
+    } else {
+      prevDate = thisYear;
+      nextDate = makeClampedDate(today.getFullYear() + 1, yearlyMonth - 1, clampedDay);
+    }
+  } else if (diffCalendarDays(today, thisMonthRenewal) >= 0) {
     nextDate = thisMonthRenewal;
     prevDate = makeClampedDate(
       today.getFullYear(),
@@ -122,7 +139,38 @@ export function getRenewalCountdown(
     cycleProgress,
     urgency,
     renewalDay: clampedDay,
+    ...(yearlyMonth !== undefined ? { renewalMonth: yearlyMonth } : {}),
   };
+}
+
+/**
+ * Countdown for a subscription, honoring its billing cycle. Yearly plans need a
+ * renewal month; without one we can't know the date, so we return null rather
+ * than pretending it renews every month.
+ */
+export function getSubscriptionCountdown(
+  sub: SubscriptionMeta | undefined,
+  now: Date = new Date(),
+): RenewalCountdownInfo | null {
+  if (!sub?.isPaid || sub.cycle === 'lifetime' || !sub.renewalDay) return null;
+  if (sub.cycle === 'yearly') {
+    if (!sub.renewalMonth) return null;
+    return getRenewalCountdown(sub.renewalDay, now, sub.renewalMonth);
+  }
+  return getRenewalCountdown(sub.renewalDay, now);
+}
+
+/** "每月 15 日" / "每年 3月15日" / "Day 15" / "Yearly · Mar 15" */
+export function formatRenewalSchedule(
+  info: Pick<RenewalCountdownInfo, 'renewalDay' | 'renewalMonth'>,
+  lang: Language,
+): string {
+  if (info.renewalMonth) {
+    if (lang === 'zh') return `每年 ${info.renewalMonth}月${info.renewalDay}日`;
+    const mon = new Date(2000, info.renewalMonth - 1, 1).toLocaleString('en-US', { month: 'short' });
+    return `Yearly · ${mon} ${info.renewalDay}`;
+  }
+  return lang === 'zh' ? `每月 ${info.renewalDay} 日` : `Day ${info.renewalDay}`;
 }
 
 /**
@@ -162,15 +210,14 @@ export function getUpcomingRenewals(
     seen.add(binding.id);
 
     const sub = binding.subscription;
-    if (!sub?.isPaid || sub.cycle === 'lifetime') continue;
-    const countdown = getRenewalCountdown(sub.renewalDay, now);
+    const countdown = getSubscriptionCountdown(sub, now);
     if (!countdown) continue;
 
     items.push({
       binding,
       countdown,
       ownerIdentity: identityMap.get(binding.identityId),
-      paymentCard: sub.paymentCardId
+      paymentCard: sub?.paymentCardId
         ? identityMap.get(sub.paymentCardId)
         : undefined,
     });

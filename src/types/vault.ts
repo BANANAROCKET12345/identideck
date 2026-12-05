@@ -22,6 +22,9 @@ export type CurrencyCode = 'MYR' | 'USD' | 'CNY' | 'SGD';
 
 export type BillingCycle = 'monthly' | 'yearly' | 'lifetime';
 
+const VALID_CURRENCIES: readonly CurrencyCode[] = ['MYR', 'USD', 'CNY', 'SGD'];
+const VALID_CYCLES: readonly BillingCycle[] = ['monthly', 'yearly', 'lifetime'];
+
 export type CardTheme = 'titanium' | 'navy' | 'emerald' | 'silver' | 'amber';
 
 export type ServiceCategory =
@@ -141,6 +144,8 @@ export interface SubscriptionMeta {
   currency?: CurrencyCode;
   cycle?: BillingCycle;
   renewalDay?: number;
+  /** 1..12, only meaningful for yearly subscriptions */
+  renewalMonth?: number;
   /** Optional Bank/Payment IdentityCard ID charged for this subscription */
   paymentCardId?: string;
 }
@@ -230,6 +235,8 @@ export interface UndoEntry {
   deletedBindings: AppBinding[];
   /** Binding IDs whose subscription.paymentCardId pointed to a deleted bank card */
   clearedPaymentCardBindingIds?: string[];
+  /** Binding IDs whose oauthProviderId pointed to the deleted identity */
+  clearedOauthBindingIds?: string[];
   createdAt: number;
   expiresAt: number;
 }
@@ -426,10 +433,17 @@ export function sanitizeVaultData(vault: VaultData): VaultData {
             Number.isFinite(safe.subscription.price)
               ? { price: Math.max(0, safe.subscription.price) }
               : {}),
-            ...(safe.subscription.currency
+            ...(VALID_CURRENCIES.includes(safe.subscription.currency as CurrencyCode)
               ? { currency: safe.subscription.currency }
               : {}),
-            ...(safe.subscription.cycle ? { cycle: safe.subscription.cycle } : {}),
+            ...(VALID_CYCLES.includes(safe.subscription.cycle as BillingCycle)
+              ? { cycle: safe.subscription.cycle }
+              : {}),
+            ...(typeof safe.subscription.renewalMonth === 'number' &&
+            safe.subscription.renewalMonth >= 1 &&
+            safe.subscription.renewalMonth <= 12
+              ? { renewalMonth: Math.round(safe.subscription.renewalMonth) }
+              : {}),
             ...(typeof safe.subscription.renewalDay === 'number' &&
             safe.subscription.renewalDay >= 1 &&
             safe.subscription.renewalDay <= 31

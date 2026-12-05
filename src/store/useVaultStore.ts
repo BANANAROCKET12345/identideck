@@ -12,6 +12,8 @@ import {
   loadSyncConfigFromStorage,
   loadVaultFromStorage,
   savePrePullSnapshot,
+  loadPrePullSnapshot,
+  clearPrePullSnapshot,
   saveSyncConfigToStorage,
   saveVaultToStorage,
 } from '../db/storage';
@@ -261,21 +263,30 @@ export function computeSubscriptionTotals(
     };
 
     current.activePaidCount += 1;
+    // Accumulate unrounded; round once at the end so per-step rounding
+    // (e.g. several yearly / 12 amounts) can't drift the total by cents.
     if (cycle === 'monthly') {
-      current.monthlyTotal = Number((current.monthlyTotal + price).toFixed(2));
-      current.yearlyTotal = Number((current.yearlyTotal + price * 12).toFixed(2));
+      current.monthlyTotal += price;
+      current.yearlyTotal += price * 12;
     } else if (cycle === 'yearly') {
-      current.monthlyTotal = Number(
-        (current.monthlyTotal + price / 12).toFixed(2),
-      );
-      current.yearlyTotal = Number((current.yearlyTotal + price).toFixed(2));
+      current.monthlyTotal += price / 12;
+      current.yearlyTotal += price;
     } else if (cycle === 'lifetime') {
-      current.lifetimeTotal = Number((current.lifetimeTotal + price).toFixed(2));
+      current.lifetimeTotal += price;
     }
     bucket.set(currency, current);
   }
 
-  return CURRENCY_ORDER.filter((c) => bucket.has(c)).map((c) => bucket.get(c)!);
+  const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  return CURRENCY_ORDER.filter((c) => bucket.has(c)).map((c) => {
+    const t = bucket.get(c)!;
+    return {
+      ...t,
+      monthlyTotal: round2(t.monthlyTotal),
+      yearlyTotal: round2(t.yearlyTotal),
+      lifetimeTotal: round2(t.lifetimeTotal),
+    };
+  });
 }
 
 export function buildMigrationMarkdown(
@@ -441,6 +452,8 @@ export interface VaultStoreState {
     options?: { force?: boolean },
   ) => Promise<PushSyncResult>;
   pullSync: (passphrase: string) => Promise<PullSyncResult>;
+  /** Restore the vault saved right before the last pull or import. */
+  restorePreviousSnapshot: () => Promise<boolean>;
   runTwoWaySync: (
     passphrase: string,
     resolution?: 'use_local' | 'use_remote',
@@ -476,6 +489,12 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       }));
     }, UNDO_TTL_MS);
     undoTimers.set(entryId, timer);
+  };
+
+  /** Pull/import replace the whole vault: old undo entries would resurrect stale data. */
+  const clearAllUndoTimers = () => {
+    for (const timer of undoTimers.values()) clearTimeout(timer);
+    undoTimers.clear();
   };
 
   const clearUndoTimer = (entryId: string) => {
@@ -669,6 +688,7 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
 
       const removedBindings = state.bindings.filter((b) => b.identityId === id);
       const clearedPaymentCardBindingIds: string[] = [];
+      const clearedOauthBindingIds: string[] = [];
 
       const remainingIdentities = state.identities
         .filter((c) => c.id !== id)
@@ -687,6 +707,7 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
             };
           }
           if (b.oauthProviderId === id) {
+            clearedOauthBindingIds.push(b.id);
             const { oauthProviderId: _removedOauth, ...restBinding } = updated;
             updated = restBinding;
           }
@@ -703,6 +724,7 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
         ...(clearedPaymentCardBindingIds.length > 0
           ? { clearedPaymentCardBindingIds }
           : {}),
+        ...(clearedOauthBindingIds.length > 0 ? { clearedOauthBindingIds } : {}),
         createdAt: now,
         expiresAt: now + UNDO_TTL_MS,
       };
@@ -891,27 +913,51 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       );
       const restoredCardId = entry.deletedIdentity?.id;
 
-      const existingUpdatedBindings =
-        restoredCardId && restoredPaymentSet.size > 0
-          ? state.bindings.map((b) =>
-              restoredPaymentSet.has(b.id) && b.subscription
-                ? {
-                    ...b,
-                    subscription: {
-                      ...b.subscription,
-                      paymentCardId: restoredCardId,
-                    },
-                  }
-                : b,
-            )
-          : state.bindings;
+      const restoredOauthSet = new Set(entry.clearedOauthBindingIds ?? []);
 
+      const existingUpdatedBindings = restoredCardId
+        ? state.bindings.map((b) => {
+            let next = b;
+            if (restoredPaymentSet.has(b.id) && next.subscription) {
+              next = {
+                ...next,
+                subscription: { ...next.subscription, paymentCardId: restoredCardId },
+              };
+            }
+            if (restoredOauthSet.has(b.id)) {
+              next = { ...next, oauthProviderId: restoredCardId };
+            }
+            return next;
+          })
+        : state.bindings;
+
+      // Only restore bindings whose identity still exists, and drop links to
+      // identities that were deleted in the meantime.
+      const liveIdentityIds = new Set(nextIdentities.map((c) => c.id));
       const existingBindingIds = new Set(
         existingUpdatedBindings.map((b) => b.id),
       );
-      const bindingsToRestore = entry.deletedBindings.filter(
-        (b) => !existingBindingIds.has(b.id),
-      );
+      const bindingsToRestore = entry.deletedBindings
+        .filter(
+          (b) => !existingBindingIds.has(b.id) && liveIdentityIds.has(b.identityId),
+        )
+        .map((b) => {
+          let next = b;
+          if (next.subscription?.paymentCardId && !liveIdentityIds.has(next.subscription.paymentCardId)) {
+            const { paymentCardId: _gone, ...restSub } = next.subscription;
+            next = { ...next, subscription: restSub };
+          }
+          if (next.oauthProviderId && !liveIdentityIds.has(next.oauthProviderId)) {
+            const { oauthProviderId: _goneOauth, ...rest } = next;
+            next = rest;
+          }
+          return next;
+        });
+
+      if (entry.kind === 'binding' && bindingsToRestore.length === 0) {
+        set({ undoStack: remainingStack });
+        return false;
+      }
 
       set({
         identities: nextIdentities,
@@ -993,6 +1039,9 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       computeSubscriptionTotals(get().bindings, identityId, get().identities),
 
     clearDemoData: () => {
+      // Keep the replaced vault so it can be restored from Backup.
+      void savePrePullSnapshot(get().getVaultSnapshot()).catch(() => {});
+      clearAllUndoTimers();
       const now = Date.now();
       set({
         identities: [],
@@ -1006,6 +1055,9 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
     },
 
     resetDemoData: () => {
+      // Keep the replaced vault so it can be restored from Backup.
+      void savePrePullSnapshot(get().getVaultSnapshot()).catch(() => {});
+      clearAllUndoTimers();
       const demo = createDemoVault();
       set({
         identities: demo.identities,
@@ -1019,6 +1071,9 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
     },
 
     clearAllData: () => {
+      clearAllUndoTimers();
+      // A full wipe should not leave a restorable copy behind.
+      void clearPrePullSnapshot().catch(() => {});
       const now = Date.now();
       set({
         identities: [],
@@ -1074,6 +1129,8 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
         (a, b) => a.order - b.order,
       );
 
+      await savePrePullSnapshot(get().getVaultSnapshot());
+      clearAllUndoTimers();
       set({
         identities: sortedIdentities,
         bindings: vault.bindings,
@@ -1156,10 +1213,12 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
           isDemoData: result.vault.isDemoData,
           updatedAt: result.vault.updatedAt,
           selectedIdentityId: sortedIdentities[0]?.id ?? null,
+          undoStack: [],
           syncConfig: nextConfig,
           syncStatus: 'synced',
           syncMessage: null,
         });
+        clearAllUndoTimers();
         persistCurrentVault();
         void saveSyncConfigToStorage(nextConfig);
         return result;
@@ -1171,6 +1230,27 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
         });
         throw err;
       }
+    },
+
+    restorePreviousSnapshot: async () => {
+      const snapshot = await loadPrePullSnapshot();
+      if (!snapshot) return false;
+      // Keep what is being replaced, so a restore can itself be reverted.
+      await savePrePullSnapshot(get().getVaultSnapshot());
+      const sortedIdentities = [...snapshot.identities].sort(
+        (a, b) => a.order - b.order,
+      );
+      clearAllUndoTimers();
+      set({
+        identities: sortedIdentities,
+        bindings: snapshot.bindings,
+        isDemoData: snapshot.isDemoData,
+        selectedIdentityId: sortedIdentities[0]?.id ?? null,
+        undoStack: [],
+        updatedAt: Date.now(),
+      });
+      persistCurrentVault();
+      return true;
     },
 
     runTwoWaySync: async (passphrase, resolution) => {
@@ -1211,10 +1291,12 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
             isDemoData: result.vault.isDemoData,
             updatedAt: result.vault.updatedAt,
             selectedIdentityId: sortedIdentities[0]?.id ?? null,
+            undoStack: [],
             syncConfig: nextConfig,
             syncStatus: 'synced',
             syncMessage: null,
           });
+          clearAllUndoTimers();
           persistCurrentVault();
         } else {
           set({

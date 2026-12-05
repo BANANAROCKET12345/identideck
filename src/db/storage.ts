@@ -343,6 +343,10 @@ export async function loadPrePullSnapshot(): Promise<VaultData | null> {
   return readVaultRecord(KEYS.prePullSnapshot);
 }
 
+export async function clearPrePullSnapshot(): Promise<void> {
+  await kvDelete(KEYS.prePullSnapshot);
+}
+
 export async function clearAllVaultStorage(): Promise<void> {
   await Promise.all([
     kvDelete(KEYS.vault),

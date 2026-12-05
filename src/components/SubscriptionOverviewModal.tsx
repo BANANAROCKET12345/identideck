@@ -17,6 +17,7 @@ import { formatIdentityIdentifier } from '../utils/mask';
 import {
   computeBankSpendBreakdown,
   formatRenewalRelative,
+  formatRenewalSchedule,
   getUpcomingRenewals,
   type RenewalUrgency,
 } from '../utils/renewal';
@@ -522,8 +523,9 @@ export function SubscriptionOverviewModal({
                             : catalog.name || binding.serviceName;
                         const sub = binding.subscription;
                         const relLabel = formatRenewalRelative(countdown, language);
-                        const daySuffix =
-                          language === 'zh'
+                        const daySuffix = countdown.renewalMonth
+                          ? formatRenewalSchedule(countdown, language)
+                          : language === 'zh'
                             ? `${countdown.renewalDay}日`
                             : `Day ${countdown.renewalDay}`;
 

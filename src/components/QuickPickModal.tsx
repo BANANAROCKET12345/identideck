@@ -131,6 +131,7 @@ export function QuickPickModal({
   const [currency, setCurrency] = useState<CurrencyCode>('MYR');
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [renewalDayStr, setRenewalDayStr] = useState('');
+  const [renewalMonthStr, setRenewalMonthStr] = useState('');
   const [paymentCardId, setPaymentCardId] = useState('');
   const [note, setNote] = useState('');
   // Batch + paid: each selected service gets its own plan / price / renewal day
@@ -202,6 +203,11 @@ export function QuickPickModal({
           ? String(editingBinding.subscription.renewalDay)
           : '',
       );
+      setRenewalMonthStr(
+        editingBinding.subscription?.renewalMonth !== undefined
+          ? String(editingBinding.subscription.renewalMonth)
+          : '',
+      );
       setPaymentCardId(editingBinding.subscription?.paymentCardId ?? '');
       setNote(editingBinding.note ?? '');
       return;
@@ -236,6 +242,7 @@ export function QuickPickModal({
     setCurrency(remembered?.currency ?? 'MYR');
     setCycle(remembered?.cycle ?? 'monthly');
     setRenewalDayStr('');
+    setRenewalMonthStr('');
     setPaymentCardId(defaultCard);
     setPerService({});
     setNote('');
@@ -354,6 +361,8 @@ export function QuickPickModal({
             parsedRenewal !== undefined && Number.isFinite(parsedRenewal)
               ? parsedRenewal
               : undefined,
+          renewalMonth:
+            cycle === 'yearly' && renewalMonthStr ? Number(renewalMonthStr) : undefined,
           paymentCardId: paymentCardId || undefined,
         }
       : undefined;
@@ -1029,6 +1038,32 @@ export function QuickPickModal({
                           ))}
                         </select>
                       </div>
+
+                      {cycle === 'yearly' && (
+                        <div className={isBatchPaid ? 'col-span-2' : 'col-span-1 sm:col-span-2'}>
+                          <label
+                            htmlFor="sub-renewal-month"
+                            className="mb-1 block text-[11px] font-semibold text-fg-2"
+                          >
+                            {t('quickPickRenewalMonth')}
+                          </label>
+                          <select
+                            id="sub-renewal-month"
+                            value={renewalMonthStr}
+                            onChange={(e) => setRenewalMonthStr(e.target.value)}
+                            className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-2.5 text-xs font-medium text-fg focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418]"
+                          >
+                            <option value="">—</option>
+                            {Array.from({ length: 12 }, (_, i) => (
+                              <option key={i + 1} value={String(i + 1)}>
+                                {language === 'zh'
+                                  ? `${i + 1} 月`
+                                  : new Date(2000, i, 1).toLocaleString('en-US', { month: 'long' })}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
                       {!isBatchPaid && (
                       <div className="col-span-1 sm:col-span-2">

@@ -14,7 +14,11 @@ import { getAuthMethodLabel, getBillingCycleLabel, useT } from '../../i18n/trans
 import { useVaultStore } from '../../store/useVaultStore';
 import type { AppBinding, IdentityCard } from '../../types/vault';
 import { formatAccountName, formatIdentityIdentifier } from '../../utils/mask';
-import { formatRenewalRelative, getRenewalCountdown } from '../../utils/renewal';
+import {
+  formatRenewalRelative,
+  formatRenewalSchedule,
+  getSubscriptionCountdown,
+} from '../../utils/renewal';
 import { ScrambleText, usePrefersReducedMotion } from '../MotionPrimitives';
 import { IdentityLogoBadge, ServiceBadge } from '../ServiceBadge';
 import { formatPriceAmount, getRenewalTone } from './walletUtils';
@@ -69,10 +73,7 @@ export function BindingRow({
       ? identityById.get(binding.subscription.paymentCardId)
       : undefined;
     const sub = binding.subscription;
-    const renewalInfo =
-      sub?.isPaid && sub.cycle !== 'lifetime'
-        ? getRenewalCountdown(sub.renewalDay)
-        : null;
+    const renewalInfo = getSubscriptionCountdown(sub);
     const renewalTone = renewalInfo
       ? getRenewalTone(renewalInfo.urgency)
       : null;
@@ -99,11 +100,7 @@ export function BindingRow({
       );
     }
     if (renewalInfo) {
-      metaSegments.push(
-        language === 'zh'
-          ? `每月 ${renewalInfo.renewalDay} 日`
-          : `Day ${renewalInfo.renewalDay}`,
-      );
+      metaSegments.push(formatRenewalSchedule(renewalInfo, language));
     } else if (sub?.isPaid && sub.cycle === 'lifetime') {
       metaSegments.push(language === 'zh' ? '买断' : 'Lifetime');
     }
@@ -312,9 +309,7 @@ export function BindingRow({
                         </span>
                         <span className={`font-medium ${renewalTone.text}`}>
                           {formatRenewalRelative(renewalInfo, language)} ·{' '}
-                          {language === 'zh'
-                            ? `每月 ${renewalInfo.renewalDay} 日`
-                            : `Day ${renewalInfo.renewalDay}`}
+                          {formatRenewalSchedule(renewalInfo, language)}
                         </span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/[0.08]">

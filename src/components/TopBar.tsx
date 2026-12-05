@@ -241,10 +241,14 @@ export function TopBar({
   const activeStickySpendLabel = useMemo(() => {
     if (!activeIdentity) return '';
     const subtotals = computeSubscriptionTotals(bindings, activeIdentity.id, identities);
-    const primary = subtotals[0];
-    if (primary && primary.monthlyTotal > 0) {
+    // Pick the currency with the largest monthly spend (not just the first in
+    // MYR/USD/CNY/SGD order), and hint when more currencies are hidden.
+    const recurring = subtotals.filter((s) => s.monthlyTotal > 0);
+    const primary = [...recurring].sort((a, b) => b.monthlyTotal - a.monthlyTotal)[0];
+    if (primary) {
       const cycleSuffix = language === 'zh' ? '/月' : '/mo';
-      return `${primary.currency} ${primary.monthlyTotal.toFixed(2)}${cycleSuffix}`;
+      const more = recurring.length > 1 ? ` +${recurring.length - 1}` : '';
+      return `${primary.currency} ${primary.monthlyTotal.toFixed(2)}${cycleSuffix}${more}`;
     }
     return activeIdentity.label;
   }, [activeIdentity, bindings, identities, language]);
