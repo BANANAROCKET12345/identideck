@@ -415,7 +415,7 @@ export function IdentityEditorModal({
         <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-4 dark:border-white/[0.08]">
           <h2
             id="identity-editor-title"
-            className="text-base font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]"
+            className="text-base font-semibold tracking-tight text-fg"
           >
             {target ? t('editorEditTitle') : t('editorNewTitle')}
           </h2>
@@ -423,7 +423,7 @@ export function IdentityEditorModal({
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.045] text-[#52525B] transition-colors hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -445,7 +445,7 @@ export function IdentityEditorModal({
 
           {/* 3-Tab Identity Type Segmented Switch: Email · Phone SIM · Bank Card */}
           <div>
-            <label className="mb-2 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+            <label className="mb-2 block text-xs font-semibold text-fg-2">
               {t('editorTypeLabel')}
             </label>
             <div className="grid grid-cols-3 rounded-full bg-black/[0.045] p-1 dark:bg-white/[0.06]">
@@ -465,8 +465,8 @@ export function IdentityEditorModal({
                     onClick={() => handleSwitchType(id)}
                     className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all ${
                       active
-                        ? 'bg-white text-[#111113] shadow-2xs ring-1 ring-black/[0.05] dark:bg-white/[0.14] dark:text-[#FAFAFA] dark:ring-white/[0.08]'
-                        : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                        ? 'bg-white text-fg shadow-2xs ring-1 ring-black/[0.05] dark:bg-white/[0.14] dark:ring-white/[0.08]'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -493,7 +493,7 @@ export function IdentityEditorModal({
                     }}
                     placeholder={t('bankSearchPlaceholder')}
                     data-testid="bank-preset-search"
-                    className="h-9.5 w-full rounded-xl border border-black/[0.1] bg-white pl-9 pr-3 text-xs text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-[#FAFAFA]"
+                    className="h-9.5 w-full rounded-xl border border-black/[0.1] bg-white pl-9 pr-3 text-xs text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:placeholder:text-zinc-500"
                   />
                 </div>
 
@@ -544,8 +544,8 @@ export function IdentityEditorModal({
                         }}
                         className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                           active
-                            ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                            : 'bg-black/[0.045] text-[#52525B] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                            ? 'bg-fg text-white dark:text-[#09090B]'
+                            : 'bg-black/[0.045] text-fg-2 hover:text-fg dark:bg-white/[0.06]'
                         }`}
                       >
                         <span>{reg.label}</span>
@@ -572,7 +572,7 @@ export function IdentityEditorModal({
                           data-testid={`bank-preset-${bank.id}`}
                           className={`flex items-center gap-2 rounded-xl border p-2 text-left transition-all ${
                             active
-                              ? 'border-[#111113] bg-black/[0.04] ring-1 ring-[#111113] dark:border-[#FAFAFA] dark:bg-white/[0.08] dark:ring-[#FAFAFA]'
+                              ? 'border-fg bg-black/[0.04] ring-1 ring-fg dark:bg-white/[0.08]'
                               : 'border-black/[0.07] bg-white hover:border-black/20 dark:border-white/[0.08] dark:bg-[#09090B] dark:hover:border-white/20'
                           }`}
                         >
@@ -583,7 +583,7 @@ export function IdentityEditorModal({
                             size="xs"
                           />
                           <div className="min-w-0 flex-1">
-                            <span className="block truncate text-[11.5px] font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                            <span className="block truncate text-[11.5px] font-semibold text-fg">
                               {language === 'zh' ? bank.nameZh : bank.nameEn}
                             </span>
                             {bank.isDigitalBank && bankRegion !== 'digital' && (
@@ -604,7 +604,7 @@ export function IdentityEditorModal({
                 <div>
                   <label
                     htmlFor="bank-name-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold text-fg-2"
                   >
                     {t('bankNameLabel')}
                   </label>
@@ -617,13 +617,13 @@ export function IdentityEditorModal({
                       setErrorMsg(null);
                     }}
                     placeholder="Maybank MAE"
-                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="bank-label-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold text-fg-2"
                   >
                     {t('editorNameLabel')}
                   </label>
@@ -635,7 +635,7 @@ export function IdentityEditorModal({
                     placeholder={
                       language === 'zh' ? '例如：主力订阅扣款卡' : 'e.g. Subscriptions Visa'
                     }
-                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                   />
                 </div>
               </div>
@@ -645,7 +645,7 @@ export function IdentityEditorModal({
                 <div>
                   <label
                     htmlFor="bank-last4-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold text-fg-2"
                   >
                     {t('bankLast4Label')}
                   </label>
@@ -661,13 +661,13 @@ export function IdentityEditorModal({
                     }}
                     placeholder={t('bankLast4Placeholder')}
                     data-testid="bank-last4-input"
-                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm tracking-[0.25em] text-[#111113] placeholder:tracking-normal placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm tracking-[0.25em] text-fg placeholder:tracking-normal placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="bank-expiry-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold text-fg-2"
                   >
                     {t('bankExpiryLabel')}
                   </label>
@@ -678,7 +678,7 @@ export function IdentityEditorModal({
                     value={cardExpiry}
                     onChange={(e) => setCardExpiry(e.target.value.slice(0, 5))}
                     placeholder={t('bankExpiryPlaceholder')}
-                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                   />
                 </div>
               </div>
@@ -691,7 +691,7 @@ export function IdentityEditorModal({
               {/* Card Network + Card Kind */}
               <div className="space-y-3">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+                  <label className="mb-1.5 block text-xs font-semibold text-fg-2">
                     {t('bankNetworkLabel')}
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -704,8 +704,8 @@ export function IdentityEditorModal({
                           onClick={() => setCardNetwork(net.id)}
                           className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                             active
-                              ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                              : 'bg-black/[0.045] text-[#52525B] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                              ? 'bg-fg text-white dark:text-[#09090B]'
+                              : 'bg-black/[0.045] text-fg-2 hover:text-fg dark:bg-white/[0.06]'
                           }`}
                         >
                           {net.label}
@@ -716,7 +716,7 @@ export function IdentityEditorModal({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+                  <label className="mb-1.5 block text-xs font-semibold text-fg-2">
                     {t('bankKindLabel')}
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -729,8 +729,8 @@ export function IdentityEditorModal({
                           onClick={() => setCardKind(kind)}
                           className={`rounded-xl border py-2 text-xs font-medium transition-colors ${
                             active
-                              ? 'border-[#111113] bg-[#111113] text-white dark:border-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                              : 'border-black/[0.08] bg-white text-[#52525B] hover:text-[#111113] dark:border-white/[0.08] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                              ? 'border-fg bg-fg text-white dark:text-[#09090B]'
+                              : 'border-black/[0.08] bg-white text-fg-2 hover:text-fg dark:border-white/[0.08] dark:bg-[#09090B]'
                           }`}
                         >
                           {t(`cardKind_${kind}`)}
@@ -748,7 +748,7 @@ export function IdentityEditorModal({
                 <div>
                   <label
                     htmlFor="identity-label-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold text-fg-2"
                   >
                     {t('editorNameLabel')}
                   </label>
@@ -765,14 +765,14 @@ export function IdentityEditorModal({
                         ? t('editorNamePlaceholderPhone')
                         : t('editorNamePlaceholderEmail')
                     }
-                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:placeholder:text-zinc-500"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="identity-identifier-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold text-fg-2"
                   >
                     {type === 'phone'
                       ? t('editorIdentifierPhone')
@@ -791,13 +791,13 @@ export function IdentityEditorModal({
                         ? t('editorPhonePlaceholder')
                         : t('editorEmailPlaceholder')
                     }
-                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:placeholder:text-zinc-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+                <label className="mb-2 block text-xs font-semibold text-fg-2">
                   {t('editorProviderLabel')}
                 </label>
                 {type === 'email' ? (
@@ -813,8 +813,8 @@ export function IdentityEditorModal({
                           onClick={() => setProvider(p.id)}
                           className={`inline-flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-medium transition-colors ${
                             active
-                              ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                              : 'bg-black/[0.045] text-[#52525B] hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]'
+                              ? 'bg-fg text-white dark:text-[#09090B]'
+                              : 'bg-black/[0.045] text-fg-2 hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]'
                           }`}
                         >
                           {logoPath ? (
@@ -856,8 +856,8 @@ export function IdentityEditorModal({
                             }}
                             className={`inline-flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-medium transition-colors ${
                               active
-                                ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                                : 'bg-black/[0.045] text-[#52525B] hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]'
+                                ? 'bg-fg text-white dark:text-[#09090B]'
+                                : 'bg-black/[0.045] text-fg-2 hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]'
                             }`}
                           >
                             {logoPath ? (
@@ -888,7 +888,7 @@ export function IdentityEditorModal({
                       <div className="col-span-2">
                         <label
                           htmlFor="sim-carrier-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                          className="mb-1 block text-[11px] font-semibold text-fg-2"
                         >
                           {t('editorCarrierLabel')}
                         </label>
@@ -897,13 +897,13 @@ export function IdentityEditorModal({
                           type="text"
                           value={simCarrier}
                           onChange={(e) => setSimCarrier(e.target.value)}
-                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs font-semibold uppercase text-[#111113] focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:focus:border-[#FAFAFA]"
+                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs font-semibold uppercase text-fg focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor="sim-cc-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                          className="mb-1 block text-[11px] font-semibold text-fg-2"
                         >
                           {t('editorCountryCodeLabel')}
                         </label>
@@ -912,7 +912,7 @@ export function IdentityEditorModal({
                           type="text"
                           value={simCountryCode}
                           onChange={(e) => setSimCountryCode(e.target.value)}
-                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs font-semibold text-[#111113] focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:focus:border-[#FAFAFA]"
+                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs font-semibold text-fg focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                         />
                       </div>
                     </div>
@@ -941,7 +941,7 @@ export function IdentityEditorModal({
             return (
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <label className="block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+                  <label className="block text-xs font-semibold text-fg-2">
                     {t('editorThemeLabel')}
                   </label>
                   {hasAuthenticOption && useAuthenticSkin && (
@@ -962,7 +962,7 @@ export function IdentityEditorModal({
                       onClick={() => setUseAuthenticSkin(true)}
                       className={`group flex flex-col items-center gap-1.5 rounded-2xl border p-2 transition-all ${
                         useAuthenticSkin
-                          ? 'border-[#111113] bg-black/[0.04] dark:border-[#FAFAFA] dark:bg-white/[0.08]'
+                          ? 'border-fg bg-black/[0.04] dark:bg-white/[0.08]'
                           : 'border-black/[0.07] bg-white hover:border-black/20 dark:border-white/[0.08] dark:bg-[#09090B] dark:hover:border-white/20'
                       }`}
                     >
@@ -978,7 +978,7 @@ export function IdentityEditorModal({
                           />
                         )}
                       </span>
-                      <span className="truncate text-[10.5px] font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                      <span className="truncate text-[10.5px] font-semibold text-fg">
                         {t('editorAuthenticSkin')}
                       </span>
                     </button>
@@ -999,7 +999,7 @@ export function IdentityEditorModal({
                         }}
                         className={`group flex flex-col items-center gap-1.5 rounded-2xl border p-2 transition-all ${
                           selected
-                            ? 'border-[#111113] bg-black/[0.04] dark:border-[#FAFAFA] dark:bg-white/[0.08]'
+                            ? 'border-fg bg-black/[0.04] dark:bg-white/[0.08]'
                             : 'border-black/[0.07] bg-white hover:border-black/20 dark:border-white/[0.08] dark:bg-[#09090B] dark:hover:border-white/20'
                         }`}
                       >
@@ -1017,7 +1017,7 @@ export function IdentityEditorModal({
                             />
                           )}
                         </span>
-                        <span className="truncate text-[10.5px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                        <span className="truncate text-[10.5px] font-medium text-fg-2">
                           {language === 'zh' ? spec.nameZh : spec.nameEn.split(' ')[0]}
                         </span>
                       </button>
@@ -1039,7 +1039,7 @@ export function IdentityEditorModal({
 
           {/* Footer Actions */}
           <div className="flex items-center justify-between gap-3 border-t border-black/[0.07] pt-4 safe-pb dark:border-white/[0.08]">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-fg-2">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>{t('zeroPasswordBadge')}</span>
             </span>
@@ -1048,14 +1048,14 @@ export function IdentityEditorModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 rounded-full bg-black/[0.045] px-4 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                className="h-10 rounded-full bg-black/[0.045] px-4 text-xs font-medium text-fg transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
               >
                 {t('editorCancel')}
               </button>
               <button
                 type="submit"
                 data-testid="save-identity-btn"
-                className="h-10 rounded-full bg-[#111113] px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+                className="h-10 rounded-full bg-fg px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
               >
                 {t('editorSave')}
               </button>

@@ -225,11 +225,11 @@ export function SubscriptionOverviewModal({
                 <div className="min-w-0">
                   <h2
                     id="sub-overview-title"
-                    className="truncate text-base font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]"
+                    className="truncate text-base font-semibold tracking-tight text-fg"
                   >
                     {t('subOverviewTitle')}
                   </h2>
-                  <p className="text-[11px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                  <p className="text-[11px] font-medium text-fg-2">
                     {language === 'zh'
                       ? `${totalPaidCount} 项活跃付费订阅`
                       : `${totalPaidCount} active paid subscriptions`}
@@ -241,7 +241,7 @@ export function SubscriptionOverviewModal({
                 type="button"
                 onClick={onClose}
                 aria-label={t('close')}
-                className="tactile-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-[#52525B] transition-colors hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]"
+                className="tactile-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -274,8 +274,8 @@ export function SubscriptionOverviewModal({
                           onClick={() => setPeriod(id)}
                           className={`relative rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
                             active
-                              ? 'text-[#111113] dark:text-[#FAFAFA]'
-                              : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                              ? 'text-fg'
+                              : 'text-fg-2 hover:text-fg'
                           }`}
                         >
                           {active && (
@@ -291,14 +291,14 @@ export function SubscriptionOverviewModal({
                     })}
                   </div>
 
-                  <span className="text-[11px] font-medium text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-[11px] font-medium text-fg-3">
                     {isAnnual ? '×12 EST.' : 'MONTHLY'}
                   </span>
                 </div>
 
                 {/* Large Tabular-Nums Multi-Currency Burn Rate + Swiss 270° 60-Tick Precision Dial */}
                 {globalTotals.length === 0 ? (
-                  <p className="mt-4 text-sm font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                  <p className="mt-4 text-sm font-medium text-fg-2">
                     {t('noPaidSubs')}
                   </p>
                 ) : (
@@ -319,17 +319,17 @@ export function SubscriptionOverviewModal({
                             : '';
                         return (
                           <div key={item.currency} className="flex items-baseline gap-1.5">
-                            <span className="text-xs font-semibold tracking-wider text-[#52525B] dark:text-[#A1A1AA]">
+                            <span className="text-xs font-semibold tracking-wider text-fg-2">
                               {item.currency}
                             </span>
-                            <span className="text-2xl sm:text-[30px] font-bold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                            <span className="text-2xl sm:text-[30px] font-bold tracking-tight tabular-nums text-fg">
                               <AnimatedNumber
                                 value={value}
                                 decimals={Number.isInteger(value) ? 0 : 2}
                                 durationMs={320}
                               />
                             </span>
-                            <span className="text-xs font-medium text-[#71717A] dark:text-[#8E8E98]">
+                            <span className="text-xs font-medium text-fg-3">
                               {unit}
                             </span>
                           </div>
@@ -352,7 +352,7 @@ export function SubscriptionOverviewModal({
               {bankBreakdown.length > 0 && (
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold tracking-wide text-[#52525B] uppercase dark:text-[#A1A1AA]">
+                    <h3 className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
                       {t('subOverviewByBank')}
                     </h3>
                   </div>
@@ -384,20 +384,20 @@ export function SubscriptionOverviewModal({
                                   size="xs"
                                 />
                               ) : (
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[26%] bg-black/[0.06] text-[#52525B] dark:bg-white/[0.08] dark:text-[#A1A1AA]">
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[26%] bg-black/[0.06] text-fg-2 dark:bg-white/[0.08]">
                                   <CreditCard className="h-3.5 w-3.5" />
                                 </span>
                               )}
 
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="truncate text-[13px] font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                                  <span className="truncate text-[13px] font-semibold text-fg">
                                     {bank
                                       ? bank.bankName || bank.label
                                       : t('subOverviewUnassigned')}
                                   </span>
                                   {bank && (
-                                    <span className="shrink-0 text-[11px] text-[#71717A] dark:text-[#8E8E98]">
+                                    <span className="shrink-0 text-[11px] text-fg-3">
                                       {formatIdentityIdentifier(
                                         bank.identifier,
                                         'bank',
@@ -407,14 +407,14 @@ export function SubscriptionOverviewModal({
                                     </span>
                                   )}
                                 </div>
-                                <span className="block text-[11px] text-[#71717A] dark:text-[#8E8E98]">
+                                <span className="block text-[11px] text-fg-3">
                                   {t('bankBoundSubsCount', { count: row.bindingCount })}
                                 </span>
                               </div>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-1.5">
-                              <span className="text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                              <span className="text-xs font-semibold tabular-nums text-fg">
                                 {row.totals.length > 0
                                   ? row.totals.map((item, idx) => {
                                       const val = isAnnual
@@ -445,7 +445,7 @@ export function SubscriptionOverviewModal({
                                   : '—'}
                               </span>
                               {bank && (
-                                <ArrowUpRight className="h-3.5 w-3.5 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:text-[#8E8E98]" />
+                                <ArrowUpRight className="h-3.5 w-3.5 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                               )}
                             </div>
                           </div>
@@ -453,7 +453,7 @@ export function SubscriptionOverviewModal({
                           {/* Sleek Hairline Proportion Bar */}
                           <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
                             <div
-                              className="h-full rounded-full bg-[#111113] transition-[width] duration-300 dark:bg-[#FAFAFA]"
+                              className="h-full rounded-full bg-fg transition-[width] duration-300"
                               style={{ width: `${barPct}%` }}
                             />
                           </div>
@@ -497,14 +497,14 @@ export function SubscriptionOverviewModal({
               {/* Upcoming Renewals Timeline */}
               <section className="space-y-2.5">
                 <div className="flex items-center gap-1.5">
-                  <CalendarClock className="h-3.5 w-3.5 text-[#52525B] dark:text-[#A1A1AA]" />
-                  <h3 className="text-xs font-semibold tracking-wide text-[#52525B] uppercase dark:text-[#A1A1AA]">
+                  <CalendarClock className="h-3.5 w-3.5 text-fg-2" />
+                  <h3 className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
                     {t('subOverviewUpcoming')}
                   </h3>
                 </div>
 
                 {upcomingRenewals.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-black/[0.09] px-4 py-6 text-center text-xs text-[#52525B] dark:border-white/[0.09] dark:text-[#A1A1AA]">
+                  <div className="rounded-2xl border border-dashed border-black/[0.09] px-4 py-6 text-center text-xs text-fg-2 dark:border-white/[0.09]">
                     {t('subOverviewNoUpcoming')}
                   </div>
                 ) : (
@@ -548,17 +548,17 @@ export function SubscriptionOverviewModal({
                               />
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="truncate text-[13px] font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                                  <span className="truncate text-[13px] font-semibold text-fg">
                                     {displayName}
                                   </span>
                                   {sub?.planName && (
-                                    <span className="rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-semibold text-[#52525B] dark:bg-white/[0.08] dark:text-[#A1A1AA]">
+                                    <span className="rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-semibold text-fg-2 dark:bg-white/[0.08]">
                                       {sub.planName}
                                     </span>
                                   )}
                                 </div>
 
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#71717A] dark:text-[#8E8E98]">
+                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-fg-3">
                                   {ownerIdentity && (
                                     <span className="inline-flex items-center gap-1.5 truncate">
                                       <IdentityLogoBadge
@@ -593,9 +593,9 @@ export function SubscriptionOverviewModal({
 
                             <div className="flex shrink-0 flex-col items-end gap-1">
                               {typeof sub?.price === 'number' && sub.price > 0 && (
-                                <span className="text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                                <span className="text-xs font-semibold tabular-nums text-fg">
                                   {sub.currency ?? 'MYR'} {formatAmount(sub.price)}
-                                  <span className="font-normal text-[#71717A] dark:text-[#8E8E98]">
+                                  <span className="font-normal text-fg-3">
                                     {getBillingCycleLabel(
                                       language,
                                       sub.cycle ?? 'monthly',

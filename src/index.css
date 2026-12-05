@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Semantic text tokens: one class that follows light/dark automatically.
+   text-fg = primary, text-fg-2 = secondary, text-fg-3 = tertiary/meta. */
+@theme inline {
+  --color-fg: var(--text-primary);
+  --color-fg-2: var(--text-secondary);
+  --color-fg-3: var(--text-tertiary);
+}
+
 /* ==========================================================================
    IdentiDeck Design System — Apple Ceramic Studio / True OLED Obsidian Velvet
    Monochrome Liquid Glass Luxury · Zero SaaS Navy/Sky CTAs · WCAG AA >= 4.5:1
@@ -18,6 +26,7 @@
   --text-primary: #111113;
   --text-secondary: #52525B;
   --text-muted: #63636E;
+  --text-tertiary: #71717A;
 
   --btn-primary-bg: #111113;
   --btn-primary-fg: #FFFFFF;
@@ -52,6 +61,7 @@
   --text-primary: #FAFAFA;
   --text-secondary: #A1A1AA;
   --text-muted: #8E8E98;
+  --text-tertiary: #8E8E98;
 
   --btn-primary-bg: #FAFAFA;
   --btn-primary-fg: #09090B;

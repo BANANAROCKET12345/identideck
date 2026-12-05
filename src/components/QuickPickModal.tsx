@@ -455,7 +455,7 @@ export function QuickPickModal({
           <div className="min-w-0">
             <h2
               id="quick-pick-title"
-              className="truncate text-base font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]"
+              className="truncate text-base font-semibold tracking-tight text-fg"
             >
               {isEditMode ? t('quickPickEditTitle') : t('quickPickTitle')}
             </h2>
@@ -466,8 +466,8 @@ export function QuickPickModal({
                   onClick={() => setStep(1)}
                   className={`font-semibold transition-colors ${
                     step === 1
-                      ? 'text-[#111113] dark:text-[#FAFAFA]'
-                      : 'text-[#71717A] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:text-[#FAFAFA]'
+                      ? 'text-fg'
+                      : 'text-fg-3 hover:text-fg'
                   }`}
                 >
                   {t('quickPickStep1')}
@@ -481,8 +481,8 @@ export function QuickPickModal({
                   }}
                   className={`font-semibold transition-colors disabled:opacity-40 ${
                     step === 2
-                      ? 'text-[#111113] dark:text-[#FAFAFA]'
-                      : 'text-[#71717A] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:text-[#FAFAFA]'
+                      ? 'text-fg'
+                      : 'text-fg-3 hover:text-fg'
                   }`}
                 >
                   {t('quickPickStep2')}
@@ -495,7 +495,7 @@ export function QuickPickModal({
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-[#52525B] transition-colors hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.045] text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -514,14 +514,14 @@ export function QuickPickModal({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t('quickPickSearchPlaceholder')}
                     data-testid="quick-pick-search"
-                    className="h-10 w-full rounded-xl border border-black/[0.09] bg-white pl-9 pr-8 text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.09] bg-white pl-9 pr-8 text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:placeholder:text-zinc-500"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label={t('close')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:text-[#111113] dark:hover:text-[#FAFAFA]"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:text-fg"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -542,14 +542,14 @@ export function QuickPickModal({
                         }
                       }}
                       placeholder={t('quickPickCustomPlaceholder')}
-                      className="h-10 w-full rounded-xl border border-black/[0.09] bg-white pl-8 pr-3 text-xs text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-[#FAFAFA]"
+                      className="h-10 w-full rounded-xl border border-black/[0.09] bg-white pl-8 pr-3 text-xs text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:placeholder:text-zinc-500"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleAddCustomService}
                     disabled={!customInput.trim()}
-                    className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border border-black/[0.09] bg-white px-3 text-xs font-semibold text-[#111113] transition-colors hover:bg-black/[0.04] disabled:opacity-40 dark:border-white/[0.1] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:hover:bg-white/[0.09]"
+                    className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border border-black/[0.09] bg-white px-3 text-xs font-semibold text-fg transition-colors hover:bg-black/[0.04] disabled:opacity-40 dark:border-white/[0.1] dark:bg-[#18181D] dark:hover:bg-white/[0.09]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">{t('quickPickAddCustom')}</span>
@@ -563,8 +563,8 @@ export function QuickPickModal({
                   onClick={() => setActiveCategory('all')}
                   className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     activeCategory === 'all'
-                      ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                      : 'bg-white text-[#52525B] ring-1 ring-black/[0.07] hover:text-[#111113] dark:bg-[#141418] dark:text-[#A1A1AA] dark:ring-white/[0.08] dark:hover:text-[#FAFAFA]'
+                      ? 'bg-fg text-white dark:text-[#09090B]'
+                      : 'bg-white text-fg-2 ring-1 ring-black/[0.07] hover:text-fg dark:bg-[#141418] dark:ring-white/[0.08]'
                   }`}
                 >
                   {getCategoryLabel(language, 'all')}
@@ -578,8 +578,8 @@ export function QuickPickModal({
                       onClick={() => setActiveCategory(cat.id)}
                       className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                         active
-                          ? 'bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                          : 'bg-white text-[#52525B] ring-1 ring-black/[0.07] hover:text-[#111113] dark:bg-[#141418] dark:text-[#A1A1AA] dark:ring-white/[0.08] dark:hover:text-[#FAFAFA]'
+                          ? 'bg-fg text-white dark:text-[#09090B]'
+                          : 'bg-white text-fg-2 ring-1 ring-black/[0.07] hover:text-fg dark:bg-[#141418] dark:ring-white/[0.08]'
                       }`}
                     >
                       {language === 'zh' ? cat.nameZh : cat.nameEn}
@@ -599,7 +599,7 @@ export function QuickPickModal({
                     .map((svc) => (
                       <span
                         key={svc.id}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] py-1 pl-1.5 pr-2.5 text-xs font-medium text-[#111113] ring-1 ring-black/[0.08] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:ring-white/[0.1]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] py-1 pl-1.5 pr-2.5 text-xs font-medium text-fg ring-1 ring-black/[0.08] dark:bg-white/[0.08] dark:ring-white/[0.1]"
                       >
                         <ServiceBadge service={svc} size="xs" />
                         <span>{svc.name}</span>
@@ -616,7 +616,7 @@ export function QuickPickModal({
               )}
 
               {filteredCatalog.length === 0 ? (
-                <div className="py-10 text-center text-sm text-[#52525B] dark:text-[#A1A1AA]">
+                <div className="py-10 text-center text-sm text-fg-2">
                   {t('cmdNoResults')}
                 </div>
               ) : (
@@ -633,16 +633,16 @@ export function QuickPickModal({
                         aria-pressed={selected}
                         className={`relative flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all duration-150 ${
                           selected
-                            ? 'border-[#111113] bg-black/[0.04] ring-1 ring-[#111113] dark:border-[#FAFAFA] dark:bg-white/[0.08] dark:ring-[#FAFAFA]'
+                            ? 'border-fg bg-black/[0.04] ring-1 ring-fg dark:bg-white/[0.08]'
                             : 'border-black/[0.07] bg-white hover:border-black/20 hover:bg-black/[0.015] dark:border-white/[0.08] dark:bg-[#0B0B0E] dark:hover:border-white/20 dark:hover:bg-[#141419]'
                         }`}
                       >
                         <ServiceBadge service={item} size="sm" />
                         <div className="min-w-0 flex-1 pr-7">
-                          <span className="line-clamp-2 break-words text-xs font-semibold leading-snug text-[#111113] dark:text-[#FAFAFA]">
+                          <span className="line-clamp-2 break-words text-xs font-semibold leading-snug text-fg">
                             {language === 'zh' ? item.nameZh : item.name}
                           </span>
-                          <span className="block truncate text-[10.5px] text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="block truncate text-[10.5px] text-fg-3">
                             {existing
                               ? existing.hasPaid
                                 ? language === 'zh'
@@ -658,7 +658,7 @@ export function QuickPickModal({
                         <span
                           className={`absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
                             selected
-                              ? 'border-[#111113] bg-[#111113] text-white dark:border-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#09090B]'
+                              ? 'border-fg bg-fg text-white dark:text-[#09090B]'
                               : existing?.hasPaid
                                 ? 'border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300'
                                 : 'border-zinc-300 bg-transparent dark:border-zinc-700'
@@ -678,7 +678,7 @@ export function QuickPickModal({
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-black/[0.07] bg-white/90 px-5 py-3.5 safe-pb dark:border-white/[0.08] dark:bg-[#111114]/90">
-              <span className="text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+              <span className="text-xs font-medium text-fg-2">
                 {t('quickPickSelectedCount', { count: selectedServices.length })}
               </span>
               <button
@@ -686,7 +686,7 @@ export function QuickPickModal({
                 disabled={selectedServices.length === 0}
                 onClick={() => setStep(2)}
                 data-testid="quick-pick-next-btn"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#111113] px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-fg px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
               >
                 <span>{t('quickPickNextStep')}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -704,7 +704,7 @@ export function QuickPickModal({
                 {selectedServices.map((svc) => (
                   <span
                     key={svc.id}
-                    className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-black/[0.03] py-1 pl-1.5 pr-3 text-xs font-semibold text-[#111113] dark:border-white/[0.09] dark:bg-white/[0.06] dark:text-[#FAFAFA]"
+                    className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-black/[0.03] py-1 pl-1.5 pr-3 text-xs font-semibold text-fg dark:border-white/[0.09] dark:bg-white/[0.06]"
                   >
                     <ServiceBadge service={svc} size="xs" />
                     <span>{language === 'zh' ? svc.nameZh : svc.name}</span>
@@ -713,7 +713,7 @@ export function QuickPickModal({
                         type="button"
                         onClick={() => toggleSelectService(svc)}
                         aria-label={t('close')}
-                        className="rounded-full p-0.5 text-zinc-400 hover:bg-black/10 hover:text-[#111113] dark:hover:bg-white/10 dark:hover:text-[#FAFAFA]"
+                        className="rounded-full p-0.5 text-zinc-400 hover:bg-black/10 hover:text-fg dark:hover:bg-white/10"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -727,7 +727,7 @@ export function QuickPickModal({
 
               {/* Target Login Identity Card Selector */}
               <div>
-                <label className="mb-2 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+                <label className="mb-2 block text-xs font-semibold text-fg-2">
                   {t('quickPickTargetIdentity')}
                 </label>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -740,16 +740,16 @@ export function QuickPickModal({
                         onClick={() => setTargetIdentityId(card.id)}
                         className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition-all ${
                           active
-                            ? 'border-[#111113] bg-black/[0.04] ring-1 ring-[#111113] dark:border-[#FAFAFA] dark:bg-white/[0.08] dark:ring-[#FAFAFA]'
+                            ? 'border-fg bg-black/[0.04] ring-1 ring-fg dark:bg-white/[0.08]'
                             : 'border-black/[0.08] bg-white hover:bg-black/[0.02] dark:border-white/[0.08] dark:bg-[#09090B] dark:hover:bg-[#141419]'
                         }`}
                       >
                         <IdentityLogoBadge identity={card} size="xs" />
                         <div className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                          <span className="block truncate text-xs font-semibold text-fg">
                             {card.label}
                           </span>
-                          <span className="block truncate text-[11px] text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="block truncate text-[11px] text-fg-3">
                             {formatIdentityIdentifier(
                               card.identifier,
                               card.type,
@@ -759,7 +759,7 @@ export function QuickPickModal({
                           </span>
                         </div>
                         {active && (
-                          <Check className="h-4 w-4 shrink-0 text-[#111113] dark:text-[#FAFAFA]" />
+                          <Check className="h-4 w-4 shrink-0 text-fg" />
                         )}
                       </button>
                     );
@@ -769,7 +769,7 @@ export function QuickPickModal({
 
               {/* Auth Method Selector */}
               <div>
-                <label className="mb-2 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+                <label className="mb-2 block text-xs font-semibold text-fg-2">
                   {t('quickPickAuthMethod')}
                 </label>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -782,8 +782,8 @@ export function QuickPickModal({
                         onClick={() => setAuthMethod(method)}
                         className={`rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
                           active
-                            ? 'border-[#111113] bg-[#111113] text-white dark:border-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                            : 'border-black/[0.08] bg-white text-[#52525B] hover:bg-black/[0.03] hover:text-[#111113] dark:border-white/[0.08] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]'
+                            ? 'border-fg bg-fg text-white dark:text-[#09090B]'
+                            : 'border-black/[0.08] bg-white text-fg-2 hover:bg-black/[0.03] hover:text-fg dark:border-white/[0.08] dark:bg-[#09090B] dark:hover:bg-white/[0.06]'
                         }`}
                       >
                         {getAuthMethodLabel(language, method)}
@@ -798,7 +798,7 @@ export function QuickPickModal({
                 <div>
                   <label
                     htmlFor="oauth-provider-select"
-                    className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                    className="mb-1.5 block text-xs font-semibold text-fg-2"
                   >
                     {t('quickPickOAuthCard')}
                   </label>
@@ -806,7 +806,7 @@ export function QuickPickModal({
                     id="oauth-provider-select"
                     value={oauthProviderId}
                     onChange={(e) => setOauthProviderId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-xs font-medium text-[#111113] focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:focus:border-[#FAFAFA]"
+                    className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-xs font-medium text-fg focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B]"
                   >
                     <option value="">
                       {language === 'zh'
@@ -834,7 +834,7 @@ export function QuickPickModal({
               <div>
                 <label
                   htmlFor="binding-account-input"
-                  className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                  className="mb-1.5 block text-xs font-semibold text-fg-2"
                 >
                   {t('quickPickAccountName')}
                 </label>
@@ -844,7 +844,7 @@ export function QuickPickModal({
                   value={accountName}
                   onChange={(e) => setAccountName(e.target.value)}
                   placeholder={t('quickPickAccountPlaceholder')}
-                  className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-[#FAFAFA]"
+                  className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-sm text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:placeholder:text-zinc-500"
                 />
               </div>
 
@@ -853,7 +853,7 @@ export function QuickPickModal({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <CreditCard className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                    <span className="text-xs font-semibold text-fg">
                       {t('quickPickPaidToggle')}
                     </span>
                   </div>
@@ -883,7 +883,7 @@ export function QuickPickModal({
                       <div className="col-span-2">
                         <label
                           htmlFor="sub-plan-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                          className="mb-1 block text-[11px] font-semibold text-fg-2"
                         >
                           {t('quickPickPlanName')}
                         </label>
@@ -893,14 +893,14 @@ export function QuickPickModal({
                           value={planName}
                           onChange={(e) => setPlanName(e.target.value)}
                           placeholder={t('quickPickPlanPlaceholder')}
-                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-xs text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#FAFAFA]"
+                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-xs text-fg placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418]"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="sub-price-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                          className="mb-1 block text-[11px] font-semibold text-fg-2"
                         >
                           {t('quickPickPrice')}
                         </label>
@@ -912,14 +912,14 @@ export function QuickPickModal({
                           value={priceStr}
                           onChange={(e) => setPriceStr(e.target.value)}
                           placeholder="20.00"
-                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#FAFAFA]"
+                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs text-fg placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418]"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="sub-currency-select"
-                          className="mb-1 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                          className="mb-1 block text-[11px] font-semibold text-fg-2"
                         >
                           {t('quickPickCurrency')}
                         </label>
@@ -927,7 +927,7 @@ export function QuickPickModal({
                           id="sub-currency-select"
                           value={currency}
                           onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-2.5 font-mono text-xs font-semibold text-[#111113] focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#FAFAFA]"
+                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-2.5 font-mono text-xs font-semibold text-fg focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418]"
                         >
                           {CURRENCIES.map((c) => (
                             <option key={c} value={c}>
@@ -940,7 +940,7 @@ export function QuickPickModal({
                       <div className="col-span-1 sm:col-span-2">
                         <label
                           htmlFor="sub-cycle-select"
-                          className="mb-1 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                          className="mb-1 block text-[11px] font-semibold text-fg-2"
                         >
                           {t('quickPickCycle')}
                         </label>
@@ -948,7 +948,7 @@ export function QuickPickModal({
                           id="sub-cycle-select"
                           value={cycle}
                           onChange={(e) => setCycle(e.target.value as BillingCycle)}
-                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-2.5 text-xs font-medium text-[#111113] focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#FAFAFA]"
+                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-2.5 text-xs font-medium text-fg focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418]"
                         >
                           {CYCLES.map((c) => (
                             <option key={c} value={c}>
@@ -961,7 +961,7 @@ export function QuickPickModal({
                       <div className="col-span-1 sm:col-span-2">
                         <label
                           htmlFor="sub-renewal-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                          className="mb-1 block text-[11px] font-semibold text-fg-2"
                         >
                           {t('quickPickRenewalDay')}
                         </label>
@@ -973,14 +973,14 @@ export function QuickPickModal({
                           value={renewalDayStr}
                           onChange={(e) => setRenewalDayStr(e.target.value)}
                           placeholder="15"
-                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#FAFAFA]"
+                          className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs text-fg placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418]"
                         />
                       </div>
                     </div>
 
                     {/* Auto-Debit Billing Bank Card Picker */}
                     <div className="border-t border-black/[0.06] pt-3.5 dark:border-white/[0.07]">
-                      <label className="mb-2 block text-[11px] font-semibold text-[#52525B] dark:text-[#A1A1AA]">
+                      <label className="mb-2 block text-[11px] font-semibold text-fg-2">
                         {t('billingCardLabel')}
                       </label>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -990,8 +990,8 @@ export function QuickPickModal({
                           data-testid="billing-card-none"
                           className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-all ${
                             paymentCardId === ''
-                              ? 'border-[#111113] bg-black/[0.05] text-[#111113] dark:border-[#FAFAFA] dark:bg-white/[0.09] dark:text-[#FAFAFA]'
-                              : 'border-black/[0.08] bg-white text-[#52525B] hover:text-[#111113] dark:border-white/[0.08] dark:bg-[#141418] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                              ? 'border-fg bg-black/[0.05] text-fg dark:bg-white/[0.09]'
+                              : 'border-black/[0.08] bg-white text-fg-2 hover:text-fg dark:border-white/[0.08] dark:bg-[#141418]'
                           }`}
                         >
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-black/[0.05] dark:bg-white/[0.08]">
@@ -1011,7 +1011,7 @@ export function QuickPickModal({
                               data-testid={`billing-card-${bank.id}`}
                               className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all ${
                                 active
-                                  ? 'border-[#111113] bg-black/[0.05] ring-1 ring-[#111113] dark:border-[#FAFAFA] dark:bg-white/[0.09] dark:ring-[#FAFAFA]'
+                                  ? 'border-fg bg-black/[0.05] ring-1 ring-fg dark:bg-white/[0.09]'
                                   : 'border-black/[0.08] bg-white hover:border-black/20 dark:border-white/[0.08] dark:bg-[#141418] dark:hover:border-white/20'
                               }`}
                             >
@@ -1025,10 +1025,10 @@ export function QuickPickModal({
                                 size="xxs"
                               />
                               <div className="min-w-0 flex-1">
-                                <span className="block truncate text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                                <span className="block truncate text-xs font-semibold text-fg">
                                   {bank.bankName || bank.label}
                                 </span>
-                                <span className="block truncate text-[10.5px] text-[#71717A] dark:text-[#8E8E98]">
+                                <span className="block truncate text-[10.5px] text-fg-3">
                                   {formatIdentityIdentifier(
                                     bank.identifier,
                                     'bank',
@@ -1038,7 +1038,7 @@ export function QuickPickModal({
                                 </span>
                               </div>
                               {active && (
-                                <Check className="h-3.5 w-3.5 shrink-0 text-[#111113] dark:text-[#FAFAFA]" />
+                                <Check className="h-3.5 w-3.5 shrink-0 text-fg" />
                               )}
                             </button>
                           );
@@ -1053,7 +1053,7 @@ export function QuickPickModal({
               <div>
                 <label
                   htmlFor="binding-note-input"
-                  className="mb-1.5 block text-xs font-semibold text-[#52525B] dark:text-[#A1A1AA]"
+                  className="mb-1.5 block text-xs font-semibold text-fg-2"
                 >
                   {t('quickPickNote')}
                 </label>
@@ -1063,9 +1063,9 @@ export function QuickPickModal({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder={t('quickPickNotePlaceholder')}
-                  className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-xs text-[#111113] placeholder:text-zinc-400 focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-[#FAFAFA]"
+                  className="h-10 w-full rounded-xl border border-black/[0.1] bg-white px-3 text-xs text-fg placeholder:text-zinc-400 focus:border-fg focus:outline-none dark:border-white/[0.1] dark:bg-[#09090B] dark:placeholder:text-zinc-500"
                 />
-                <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-fg-2">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span>{t('quickPickZeroPasswordReminder')}</span>
                 </p>
@@ -1078,7 +1078,7 @@ export function QuickPickModal({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-black/[0.045] px-4 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-black/[0.045] px-4 text-xs font-medium text-fg transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>{t('quickPickBack')}</span>
@@ -1087,7 +1087,7 @@ export function QuickPickModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-10 rounded-full bg-black/[0.045] px-4 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                  className="h-10 rounded-full bg-black/[0.045] px-4 text-xs font-medium text-fg transition-colors hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                 >
                   {t('editorCancel')}
                 </button>
@@ -1097,7 +1097,7 @@ export function QuickPickModal({
                 type="submit"
                 disabled={!targetIdentityId || selectedServices.length === 0}
                 data-testid="quick-pick-confirm-btn"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#111113] px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-40 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-fg px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-40 dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
               >
                 <Check className="h-4 w-4" />
                 <span>

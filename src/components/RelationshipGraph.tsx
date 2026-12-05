@@ -659,10 +659,10 @@ export function RelationshipGraph({
     return (
       <section className="mx-auto max-w-[1120px] px-4 pb-28 pt-5 sm:px-6 sm:pb-12 sm:pt-6">
         <div className="liquid-glass rounded-[24px] border border-black/[0.07] bg-white/82 p-10 text-center dark:border-white/[0.08] dark:bg-[#121216]/78">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.045] text-[#111113] dark:bg-white/[0.06] dark:text-[#FAFAFA]">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.045] text-fg dark:bg-white/[0.06]">
             <Network className="h-6 w-6" strokeWidth={1.75} />
           </div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+          <h2 className="text-lg font-semibold tracking-tight text-fg">
             {t('graphEmptyTitle')}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-xs text-zinc-500 dark:text-zinc-400">
@@ -672,7 +672,7 @@ export function RelationshipGraph({
             <button
               type="button"
               onClick={() => onOpenQuickPick(identities[0]?.id)}
-              className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#111113] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+              className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-fg px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:text-[#09090B] dark:hover:bg-zinc-200"
             >
               <Sparkles className="h-4 w-4" />
               {t('quickPickAddApp')}
@@ -689,10 +689,10 @@ export function RelationshipGraph({
       <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-baseline gap-2.5">
-            <h1 className="text-xl sm:text-[22px] font-semibold tracking-[-0.025em] text-[#111113] dark:text-[#FAFAFA]">
+            <h1 className="text-xl sm:text-[22px] font-semibold tracking-[-0.025em] text-fg">
               {t('graphTitle')}
             </h1>
-            <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+            <span className="text-xs tabular-nums text-fg-3">
               {edges.length} {language === 'zh' ? '条链路' : 'links'}
             </span>
           </div>
@@ -735,7 +735,7 @@ export function RelationshipGraph({
                     className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                       active
                         ? 'text-white dark:text-[#FAFAFA]'
-                        : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                        : 'text-fg-2 hover:text-fg'
                     }`}
                   >
                     {active && (
@@ -767,8 +767,8 @@ export function RelationshipGraph({
                 onClick={() => setPaidOnly(false)}
                 className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
                   !paidOnly
-                    ? 'text-[#111113] dark:text-[#FAFAFA]'
-                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                    ? 'text-fg'
+                    : 'text-fg-2 hover:text-fg'
                 }`}
               >
                 {!paidOnly && (
@@ -786,8 +786,8 @@ export function RelationshipGraph({
                 onClick={() => setPaidOnly(true)}
                 className={`relative inline-flex h-7.5 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
                   paidOnly
-                    ? 'text-[#111113] dark:text-[#FAFAFA]'
-                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                    ? 'text-fg'
+                    : 'text-fg-2 hover:text-fg'
                 }`}
               >
                 {paidOnly && (
@@ -815,8 +815,8 @@ export function RelationshipGraph({
                   onClick={() => setIsCategoryMenuOpen((open) => !open)}
                   className={`inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-all ${
                     selectedCategory !== 'all' || isCategoryMenuOpen
-                      ? 'border-black/22 bg-white text-[#111113] dark:border-white/25 dark:bg-[#1A1A21] dark:text-[#FAFAFA]'
-                      : 'border-black/[0.08] bg-white/80 text-[#52525B] hover:border-black/18 hover:text-[#111113] dark:border-white/[0.09] dark:bg-[#121216]/85 dark:text-[#A1A1AA] dark:hover:border-white/18 dark:hover:text-[#FAFAFA]'
+                      ? 'border-black/22 bg-white text-fg dark:border-white/25 dark:bg-[#1A1A21]'
+                      : 'border-black/[0.08] bg-white/80 text-fg-2 hover:border-black/18 hover:text-fg dark:border-white/[0.09] dark:bg-[#121216]/85 dark:hover:border-white/18'
                   }`}
                 >
                   <Filter className="h-3.5 w-3.5 opacity-75" />
@@ -865,13 +865,13 @@ export function RelationshipGraph({
                             }}
                             className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
                               isOptionSelected
-                                ? 'bg-black/[0.06] font-semibold text-[#111113] dark:bg-white/[0.1] dark:text-[#FAFAFA]'
-                                : 'text-zinc-600 hover:bg-black/[0.04] hover:text-[#111113] dark:text-zinc-300 dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]'
+                                ? 'bg-black/[0.06] font-semibold text-fg dark:bg-white/[0.1]'
+                                : 'text-zinc-600 hover:bg-black/[0.04] hover:text-fg dark:text-zinc-300 dark:hover:bg-white/[0.06]'
                             }`}
                           >
                             <span className="truncate">{option.label}</span>
                             {isOptionSelected && (
-                              <Check className="h-3.5 w-3.5 shrink-0 text-[#111113] dark:text-[#FAFAFA]" />
+                              <Check className="h-3.5 w-3.5 shrink-0 text-fg" />
                             )}
                           </button>
                         );
@@ -913,10 +913,10 @@ export function RelationshipGraph({
                   <>
                     <IdentityLogoBadge identity={focusedIdentity} size="xs" />
                     <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
-                      <span className="truncate text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                      <span className="truncate text-sm font-semibold text-fg">
                         {focusedIdentity.label}
                       </span>
-                      <span className="truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+                      <span className="truncate text-xs text-fg-3">
                         <ScrambleText
                           text={formatIdentityIdentifier(
                             focusedIdentity.identifier,
@@ -927,7 +927,7 @@ export function RelationshipGraph({
                           triggerKey={privacyMode}
                         />
                       </span>
-                      <span className="text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                      <span className="text-xs font-medium text-fg-2">
                         ·{' '}
                         {focusedIdentity.type === 'bank'
                           ? t('bankBoundSubsCount', { count: isolation.serviceIds.size })
@@ -944,10 +944,10 @@ export function RelationshipGraph({
                       size="xs"
                     />
                     <div className="min-w-0 flex flex-wrap items-baseline gap-x-2">
-                      <span className="truncate text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                      <span className="truncate text-sm font-semibold text-fg">
                         {focusedService.serviceName}
                       </span>
-                      <span className="truncate text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                      <span className="truncate text-xs text-fg-2">
                         {focusedService.bindings
                           .map((b) => {
                             const owner = identityMap.get(b.identityId);
@@ -979,7 +979,7 @@ export function RelationshipGraph({
                 type="button"
                 onClick={handleResetFocus}
                 aria-label={t('graphResetFocus')}
-                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-[#111113] sm:hidden dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg sm:hidden dark:text-zinc-400 dark:hover:bg-white/[0.08]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -990,7 +990,7 @@ export function RelationshipGraph({
                 <button
                   type="button"
                   onClick={() => onJumpToWallet(focusedIdentity.id)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-fg transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:hover:bg-white/[0.12]"
                 >
                   <Wallet className="h-3.5 w-3.5" />
                   {language === 'zh' ? '在卡包查看' : 'Open Wallet'}
@@ -1017,7 +1017,7 @@ export function RelationshipGraph({
                       focusedService.bindings[0].id,
                     )
                   }
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-black/[0.05] px-2.5 text-xs font-medium text-fg transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:hover:bg-white/[0.12]"
                 >
                   <ArrowUpRight className="h-3.5 w-3.5" />
                   {language === 'zh' ? '定位详情' : 'Inspect'}
@@ -1027,7 +1027,7 @@ export function RelationshipGraph({
                 type="button"
                 onClick={handleResetFocus}
                 aria-label={t('graphResetFocus')}
-                className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-[#111113] sm:flex dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+                className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg sm:flex dark:text-zinc-400 dark:hover:bg-white/[0.08]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1049,7 +1049,7 @@ export function RelationshipGraph({
         {/* Prominent Top Legend Bar (Compact 1-row on mobile, full descriptive on sm+) */}
         <div
           data-testid="graph-top-legend"
-          className="relative z-20 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2 text-xs text-[#52525B] sm:mb-3.5 sm:pb-2.5 dark:border-white/[0.07] dark:text-[#A1A1AA]"
+          className="relative z-20 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2 text-xs text-fg-2 sm:mb-3.5 sm:pb-2.5 dark:border-white/[0.07]"
         >
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 sm:gap-x-5 sm:gap-y-1.5">
             <span className="inline-flex items-center gap-1.5 sm:gap-2">
@@ -1076,7 +1076,7 @@ export function RelationshipGraph({
               </span>
             </span>
           </div>
-          <span className="hidden md:inline text-xs text-[#71717A] dark:text-[#8E8E98]">
+          <span className="hidden md:inline text-xs text-fg-3">
             {language === 'zh'
               ? '点击任意节点隔离路径 · ESC 恢复'
               : 'Click any node to isolate · ESC resets'}
@@ -1271,7 +1271,7 @@ export function RelationshipGraph({
                       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 py-0.5 text-xs font-medium shadow-xs backdrop-blur-md ${
                         isBilling
                           ? 'border-amber-500/35 bg-white/95 text-amber-900 dark:border-amber-400/35 dark:bg-[#161411]/95 dark:text-amber-200'
-                          : 'border-black/[0.08] bg-white/95 text-[#111113] dark:border-white/[0.12] dark:bg-[#141419]/95 dark:text-[#FAFAFA]'
+                          : 'border-black/[0.08] bg-white/95 text-fg dark:border-white/[0.12] dark:bg-[#141419]/95'
                       }`}
                     >
                       <span
@@ -1300,12 +1300,12 @@ export function RelationshipGraph({
           }}
           className="relative z-20 mb-2 grid grid-cols-[64px_minmax(0,1fr)] gap-x-10 sm:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)] sm:gap-x-16 md:gap-x-28 lg:gap-x-40"
         >
-          <span className="whitespace-nowrap px-1 text-xs font-semibold tracking-wide text-[#71717A] uppercase dark:text-[#8E8E98]">
+          <span className="whitespace-nowrap px-1 text-xs font-semibold tracking-wide text-fg-3 uppercase">
             {graphMode === 'billing'
               ? `${t('bankCardType')} (${visibleIdentities.length})`
               : t('graphIdentitiesCol', { count: visibleIdentities.length })}
           </span>
-          <span className="px-1 text-xs font-semibold tracking-wide text-[#71717A] uppercase dark:text-[#8E8E98]">
+          <span className="px-1 text-xs font-semibold tracking-wide text-fg-3 uppercase">
             {t('graphAppsCol', { count: serviceGroups.length })}
           </span>
         </div>
@@ -1325,7 +1325,7 @@ export function RelationshipGraph({
                 setPaidOnly(false);
                 setSelectedCategory('all');
               }}
-              className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#111113] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+              className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-fg px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:text-[#09090B] dark:hover:bg-zinc-200"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {language === 'zh' ? '清除筛选' : 'Clear Filters'}
@@ -1403,16 +1403,16 @@ export function RelationshipGraph({
                               className="hidden sm:inline-block h-1.5 w-1.5 shrink-0 rounded-full"
                               style={{ backgroundColor: accentStroke }}
                             />
-                            <span className="line-clamp-2 [overflow-wrap:anywhere] text-center text-[10.5px] leading-[1.25] font-semibold tracking-tight text-[#111113] sm:line-clamp-none sm:truncate sm:[overflow-wrap:normal] sm:text-left sm:text-[13px] sm:leading-snug dark:text-[#FAFAFA]">
+                            <span className="line-clamp-2 [overflow-wrap:anywhere] text-center text-[10.5px] leading-[1.25] font-semibold tracking-tight text-fg sm:line-clamp-none sm:truncate sm:[overflow-wrap:normal] sm:text-left sm:text-[13px] sm:leading-snug">
                               {card.label}
                             </span>
                           </div>
-                          <span className="hidden sm:inline shrink-0 text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="hidden sm:inline shrink-0 text-xs tabular-nums text-fg-3">
                             {stats.total}
                           </span>
                         </div>
 
-                        <p className="hidden sm:block mt-0.5 truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        <p className="hidden sm:block mt-0.5 truncate text-xs text-fg-3">
                           <ScrambleText text={formattedId} triggerKey={privacyMode} />
                         </p>
                       </div>
@@ -1530,7 +1530,7 @@ export function RelationshipGraph({
                     <button
                       type="button"
                       onClick={() => handleToggleServiceFocus(group.serviceId)}
-                      className="flex h-[44px] sm:h-[42px] w-full cursor-pointer items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111113] dark:focus-visible:ring-[#FAFAFA]"
+                      className="flex h-[44px] sm:h-[42px] w-full cursor-pointer items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-fg"
                     >
                       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <ServiceBadge
@@ -1539,7 +1539,7 @@ export function RelationshipGraph({
                           serviceDomain={group.serviceDomain}
                           size="xs"
                         />
-                        <span className="truncate text-xs sm:text-[13px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                        <span className="truncate text-xs sm:text-[13px] font-semibold tracking-tight text-fg">
                           {group.serviceName}
                         </span>
                         {isMultiAccount && (
@@ -1547,7 +1547,7 @@ export function RelationshipGraph({
                             ×{group.bindings.length}
                           </span>
                         )}
-                        <span className="hidden md:inline shrink-0 text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        <span className="hidden md:inline shrink-0 text-xs text-fg-3">
                           · {authShort}
                         </span>
                       </div>
@@ -1595,7 +1595,7 @@ export function RelationshipGraph({
                         }}
                         aria-label={t('editBinding')}
                         title={t('editBinding')}
-                        className="absolute top-1/2 right-1.5 hidden h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-zinc-400 opacity-0 transition-all hover:bg-black/[0.06] hover:text-[#111113] group-hover:opacity-100 focus:opacity-100 sm:flex dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
+                        className="absolute top-1/2 right-1.5 hidden h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-zinc-400 opacity-0 transition-all hover:bg-black/[0.06] hover:text-fg group-hover:opacity-100 focus:opacity-100 sm:flex dark:hover:bg-white/[0.1]"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </button>

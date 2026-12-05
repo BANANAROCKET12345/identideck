@@ -395,7 +395,7 @@ export function TopBar({
     }
     if (syncStatus === 'syncing') {
       return {
-        dotClass: 'bg-[#111113] dark:bg-[#FAFAFA] animate-pulse',
+        dotClass: 'bg-fg animate-pulse',
         title: t('syncSyncing'),
       };
     }
@@ -430,13 +430,13 @@ export function TopBar({
               onClick={onOpenMobileSidebar}
               aria-label={language === 'zh' ? '打开导航侧边栏' : 'Open sidebar navigation'}
               data-testid="mobile-menu-trigger"
-              className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#52525B] transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+              className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
             >
               <Menu className="h-4.5 w-4.5" />
             </button>
 
             <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-              <div className="relative flex h-7 w-7 sm:h-7.5 sm:w-7.5 shrink-0 items-center justify-center rounded-[26%] bg-[#111113] text-white shadow-2xs ring-1 ring-inset ring-white/15 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:ring-black/10">
+              <div className="relative flex h-7 w-7 sm:h-7.5 sm:w-7.5 shrink-0 items-center justify-center rounded-[26%] bg-fg text-white shadow-2xs ring-1 ring-inset ring-white/15 dark:text-[#09090B] dark:ring-black/10">
                 <svg
                   viewBox="0 0 28 28"
                   fill="none"
@@ -466,7 +466,7 @@ export function TopBar({
                   />
                 </svg>
               </div>
-              <span className="shrink-0 whitespace-nowrap text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+              <span className="shrink-0 whitespace-nowrap text-[14px] sm:text-[15px] font-semibold tracking-tight text-fg">
                 <VariableWeightWave text={t('appName')} trigger="hover" />
               </span>
 
@@ -538,10 +538,10 @@ export function TopBar({
                       ? `返回顶部 · ${activeIdentity.label}`
                       : `Scroll to top · ${activeIdentity.label}`
                   }
-                  className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/90 px-2 py-1 text-xs font-semibold text-[#111113] shadow-2xs transition-colors hover:border-black/15 hover:bg-white sm:px-2.5 dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:hover:border-white/20 dark:hover:bg-white/[0.12]"
+                  className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/90 px-2 py-1 text-xs font-semibold text-fg shadow-2xs transition-colors hover:border-black/15 hover:bg-white sm:px-2.5 dark:border-white/[0.12] dark:bg-white/[0.08] dark:hover:border-white/20 dark:hover:bg-white/[0.12]"
                 >
                   <IdentityLogoBadge identity={activeIdentity} size="micro" />
-                  <span className="hidden sm:inline max-w-[116px] truncate font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                  <span className="hidden sm:inline max-w-[116px] truncate font-medium text-fg-2">
                     {activeIdentity.label}
                   </span>
                   <span className="truncate whitespace-nowrap tabular-nums tracking-tight">
@@ -584,8 +584,8 @@ export function TopBar({
                 onClick={() => navigateView('wallet')}
                 className={`relative inline-flex h-7.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
                   openHoverMenu === 'wallet'
-                    ? 'font-semibold text-[#111113] dark:text-[#FAFAFA]'
-                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                    ? 'font-semibold text-fg'
+                    : 'text-fg-2 hover:text-fg'
                 }`}
               >
                 {openHoverMenu === 'wallet' && (
@@ -630,16 +630,16 @@ export function TopBar({
                       className="absolute -top-3 inset-x-0 h-3"
                     />
                     <div className="mb-1.5 flex items-center justify-between px-2 py-1">
-                      <span className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                      <span className="text-xs font-semibold text-fg">
                         {language === 'zh' ? '快捷切换身份与银行卡' : 'Quick-Jump Cards'}
                       </span>
-                      <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                      <span className="text-xs tabular-nums text-fg-3">
                         {identities.length}
                       </span>
                     </div>
 
                     {identities.length === 0 ? (
-                      <div className="px-2 py-4 text-center text-xs text-[#71717A] dark:text-[#8E8E98]">
+                      <div className="px-2 py-4 text-center text-xs text-fg-3">
                         {language === 'zh' ? '暂无卡片，前往卡包添加' : 'No cards yet'}
                       </div>
                     ) : (
@@ -662,8 +662,8 @@ export function TopBar({
                               onClick={() => selectCardFromMenu(card)}
                               className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2 py-2 text-left transition-colors ${
                                 isCurrent
-                                  ? 'bg-black/[0.06] text-[#111113] dark:bg-white/[0.1] dark:text-[#FAFAFA]'
-                                  : 'text-[#111113] hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]'
+                                  ? 'bg-black/[0.06] text-fg dark:bg-white/[0.1]'
+                                  : 'text-fg hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                               }`}
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
@@ -674,15 +674,15 @@ export function TopBar({
                                       {card.label}
                                     </span>
                                     {isCurrent && (
-                                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#111113] dark:bg-[#FAFAFA]" />
+                                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg" />
                                     )}
                                   </div>
-                                  <div className="truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+                                  <div className="truncate text-xs text-fg-3">
                                     {maskedSub}
                                   </div>
                                 </div>
                               </div>
-                              <span className="shrink-0 text-xs tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
+                              <span className="shrink-0 text-xs tabular-nums text-fg-2">
                                 {language === 'zh' ? `${linkCount} 项` : `${linkCount}`}
                               </span>
                             </button>
@@ -713,8 +713,8 @@ export function TopBar({
                 onClick={handleOpenEcosystemFromMenu}
                 className={`relative inline-flex h-7.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
                   openHoverMenu === 'banks'
-                    ? 'font-semibold text-[#111113] dark:text-[#FAFAFA]'
-                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                    ? 'font-semibold text-fg'
+                    : 'text-fg-2 hover:text-fg'
                 }`}
               >
                 {openHoverMenu === 'banks' && (
@@ -759,12 +759,12 @@ export function TopBar({
                     />
                     <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
                       <div>
-                        <div className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                        <div className="text-xs font-semibold text-fg">
                           {language === 'zh'
                             ? '52 家真实银行卡面 · 18 家数字银行'
                             : '52 Real Bank Cards · 18 Digital Banks'}
                         </div>
-                        <div className="mt-0.5 text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        <div className="mt-0.5 text-xs text-fg-3">
                           {language === 'zh'
                             ? '马来西亚、新加坡、中国与全球主流发卡行原生支持'
                             : 'Malaysia, SG, CN & global issuers with 1:1 card art'}
@@ -790,7 +790,7 @@ export function TopBar({
                               className="h-full w-full object-cover"
                             />
                           </span>
-                          <span className="truncate text-xs font-medium text-[#111113] dark:text-[#FAFAFA]">
+                          <span className="truncate text-xs font-medium text-fg">
                             {bank.name}
                           </span>
                         </button>
@@ -834,11 +834,11 @@ export function TopBar({
               onClick={onOpenSearch}
               aria-label={t('searchShortcut')}
               data-testid="topbar-search-trigger"
-              className="hidden sm:inline-flex h-8 w-8 sm:h-8.5 sm:w-auto items-center justify-center sm:gap-2 rounded-lg border border-black/[0.08] bg-white/75 sm:px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/15 hover:bg-white hover:text-[#111113] dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/18 dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+              className="hidden sm:inline-flex h-8 w-8 sm:h-8.5 sm:w-auto items-center justify-center sm:gap-2 rounded-lg border border-black/[0.08] bg-white/75 sm:px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-black/15 hover:bg-white hover:text-fg dark:border-white/[0.09] dark:bg-white/[0.04] dark:hover:border-white/18 dark:hover:bg-white/[0.08]"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t('searchShortcut')}</span>
-              <kbd className="hidden md:inline-block rounded border border-black/[0.08] bg-black/[0.03] px-1.5 py-0.5 font-mono text-xs leading-none font-medium text-[#52525B] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#A1A1AA]">
+              <kbd className="hidden md:inline-block rounded border border-black/[0.08] bg-black/[0.03] px-1.5 py-0.5 font-mono text-xs leading-none font-medium text-fg-2 dark:border-white/[0.1] dark:bg-white/[0.06]">
                 ⌘K
               </kbd>
             </button>
@@ -854,7 +854,7 @@ export function TopBar({
               className={`tactile-press inline-flex h-8 sm:h-8.5 items-center justify-center gap-1.5 rounded-lg border transition-colors ${
                 privacyMode
                   ? 'w-8 sm:w-auto sm:px-2.5 border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/16 dark:text-emerald-300'
-                  : 'w-8 sm:w-8.5 border-transparent text-[#52525B] hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]'
+                  : 'w-8 sm:w-8.5 border-transparent text-fg-2 hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]'
               }`}
             >
               {prefersReducedMotion ? (
@@ -911,7 +911,7 @@ export function TopBar({
               aria-label={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
               title={theme === 'dark' ? t('switchToLight') : t('switchToDark')}
               data-testid="theme-toggle"
-              className="hidden sm:inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-lg text-[#52525B] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+              className="hidden sm:inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]"
             >
               {theme === 'dark' ? (
                 <Sun className="h-4 w-4" />
@@ -936,7 +936,7 @@ export function TopBar({
                 className={`inline-flex h-8 w-8 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                   isSettingsOpen
                     ? 'bg-[#111113] text-white dark:bg-white/[0.14] dark:text-[#FAFAFA] dark:ring-1 dark:ring-inset dark:ring-white/[0.14]'
-                    : 'text-[#52525B] hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]'
+                    : 'text-fg-2 hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]'
                 }`}
               >
                 <Settings
@@ -963,14 +963,14 @@ export function TopBar({
                     className="glass-pop absolute right-0 top-10.5 z-50 w-[276px] origin-top-right overflow-hidden rounded-2xl p-3"
                   >
                     <div className="mb-2.5 flex items-center justify-between px-1">
-                      <span className="text-xs font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                      <span className="text-xs font-semibold tracking-tight text-fg">
                         {language === 'zh' ? '偏好与数据设置' : 'Preferences & Data'}
                       </span>
                       <button
                         type="button"
                         onClick={() => setIsSettingsOpen(false)}
                         aria-label={language === 'zh' ? '关闭设置' : 'Close settings'}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -979,7 +979,7 @@ export function TopBar({
                     <div className="space-y-2.5">
                       {/* Appearance Theme Switch */}
                       <div className="rounded-xl bg-black/[0.03] p-2 dark:bg-white/[0.04]">
-                        <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                        <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-xs font-medium text-fg-2">
                           {theme === 'dark' ? (
                             <Moon className="h-3.5 w-3.5" />
                           ) : (
@@ -1003,7 +1003,7 @@ export function TopBar({
                                 className={`inline-flex h-7.5 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-all ${
                                   active
                                     ? 'bg-white text-[#111113] shadow-2xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                                    : 'text-fg-2 hover:text-fg'
                                 }`}
                               >
                                 <Icon className="h-3.5 w-3.5" />
@@ -1016,7 +1016,7 @@ export function TopBar({
 
                       {/* Language Switch */}
                       <div className="rounded-xl bg-black/[0.03] p-2 dark:bg-white/[0.04]">
-                        <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                        <div className="mb-1.5 flex items-center gap-1.5 px-0.5 text-xs font-medium text-fg-2">
                           <Globe className="h-3.5 w-3.5" />
                           <span>{language === 'zh' ? '界面语言' : 'Language'}</span>
                         </div>
@@ -1037,7 +1037,7 @@ export function TopBar({
                                 className={`inline-flex h-7.5 items-center justify-center rounded-md text-xs font-medium transition-all ${
                                   active
                                     ? 'bg-white text-[#111113] shadow-2xs dark:bg-[#FAFAFA] dark:text-[#09090B]'
-                                    : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                                    : 'text-fg-2 hover:text-fg'
                                 }`}
                               >
                                 {label}
@@ -1054,7 +1054,7 @@ export function TopBar({
                           setIsSettingsOpen(false);
                           onOpenSync();
                         }}
-                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                       >
                         <span className="inline-flex items-center gap-2">
                           <Database className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
@@ -1074,7 +1074,7 @@ export function TopBar({
                             setIsSettingsOpen(false);
                             onOpenEcosystem();
                           }}
-                          className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
+                          className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                         >
                           <span className="inline-flex items-center gap-2">
                             <Landmark className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
@@ -1095,7 +1095,7 @@ export function TopBar({
                             setIsSettingsOpen(false);
                             onReplayIntro();
                           }}
-                          className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.04] dark:text-[#FAFAFA] dark:hover:bg-white/[0.06]"
+                          className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
                         >
                           <Sparkles className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
                           <span>{t('replayVibeIntro')}</span>
@@ -1123,7 +1123,7 @@ export function TopBar({
                               resetDemoData();
                               setIsSettingsOpen(false);
                             }}
-                            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#52525B] transition-colors hover:bg-black/[0.04] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]"
+                            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg-2 transition-colors hover:bg-black/[0.04] hover:text-fg dark:hover:bg-white/[0.06]"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             <span>{language === 'zh' ? '载入示例数据预览' : 'Load demo dataset'}</span>
@@ -1186,8 +1186,8 @@ export function TopBar({
                 aria-pressed={active}
                 className={`relative inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors ${
                   active
-                    ? 'text-[#111113] dark:text-[#FAFAFA]'
-                    : 'text-[#52525B] dark:text-[#A1A1AA]'
+                    ? 'text-fg'
+                    : 'text-fg-2'
                 }`}
               >
                 {active && (
@@ -1207,7 +1207,7 @@ export function TopBar({
             type="button"
             onClick={onOpenSearch}
             aria-label={t('searchShortcut')}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-[#52525B] transition-colors active:bg-black/[0.06] dark:text-[#A1A1AA] dark:active:bg-white/[0.08]"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-fg-2 transition-colors active:bg-black/[0.06] dark:active:bg-white/[0.08]"
           >
             <Search className="h-4 w-4" />
             <span>{t('viewSearch')}</span>

@@ -512,7 +512,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F5F5F7] text-[#111113] transition-colors duration-200 dark:bg-[#050507] dark:text-[#FAFAFA]">
+    <div className="flex min-h-dvh flex-col bg-[#F5F5F7] text-fg transition-colors duration-200 dark:bg-[#050507]">
       <VibeCodingIntro isOpen={isIntroOpen} onComplete={handleIntroComplete} />
 
       <TopBar
@@ -604,7 +604,7 @@ export function App() {
                 type="button"
                 data-testid="open-ecosystem-atlas-btn"
                 onClick={() => setIsEcosystemOpen(true)}
-                className="cursor-pointer font-medium text-zinc-500 underline-offset-4 transition-colors hover:text-[#111113] hover:underline dark:text-zinc-400 dark:hover:text-[#FAFAFA]"
+                className="cursor-pointer font-medium text-zinc-500 underline-offset-4 transition-colors hover:text-fg hover:underline dark:text-zinc-400"
               >
                 {language === 'zh' ? '52 银行与身份图鉴' : '52 Banks Atlas'}
               </button>

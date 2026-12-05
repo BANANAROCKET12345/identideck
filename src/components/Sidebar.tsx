@@ -172,14 +172,14 @@ function SidebarNavContent({
         data-sidebar-pill={group}
         className={`pointer-events-none absolute inset-0 rounded-xl bg-[rgba(17,17,19,0.075)] dark:bg-[rgba(255,255,255,0.10)] ${vtClass} ${fallbackClass}`}
       >
-        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-[#111113] dark:bg-[#FAFAFA]" />
+        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-fg" />
       </span>
     );
   };
 
   const renderGroupHeader = (title: string, onQuickAdd?: () => void, addAria?: string) => (
     <div className="mb-1 flex items-center justify-between px-2.5">
-      <span className="text-xs font-medium tracking-wide text-[#71717A] dark:text-[#8E8E98]">
+      <span className="text-xs font-medium tracking-wide text-fg-3">
         {title}
       </span>
       {onQuickAdd && (
@@ -191,7 +191,7 @@ function SidebarNavContent({
           }}
           aria-label={addAria ?? title}
           title={addAria ?? title}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[#71717A] transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]"
+          className="inline-flex h-5 w-5 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.08]"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -235,8 +235,8 @@ function SidebarNavContent({
         }}
         className={`group relative flex h-9 w-full items-center gap-2.5 rounded-xl pl-3 pr-2.5 text-left text-[13px] transition-colors ${
           isActive
-            ? 'font-semibold text-[#111113] dark:text-[#FAFAFA]'
-            : 'font-medium text-[#52525B] hover:bg-black/[0.035] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:bg-white/[0.04] dark:hover:text-[#FAFAFA]'
+            ? 'font-semibold text-fg'
+            : 'font-medium text-fg-2 hover:bg-black/[0.035] hover:text-fg dark:hover:bg-white/[0.04]'
         }`}
       >
         {renderHighlightPill(group, itemKey, isActive)}
@@ -245,7 +245,7 @@ function SidebarNavContent({
         </span>
         <span className="relative z-10 min-w-0 flex-1 truncate">{label}</span>
         {trailing && (
-          <span className="relative z-10 shrink-0 text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+          <span className="relative z-10 shrink-0 text-xs tabular-nums text-fg-3">
             {trailing}
           </span>
         )}
@@ -297,7 +297,7 @@ function SidebarNavContent({
             t('emptyAddEmail'),
           )}
           {identityCards.length === 0 ? (
-            <p className="px-2.5 py-1.5 text-xs text-[#71717A] dark:text-[#8E8E98]">
+            <p className="px-2.5 py-1.5 text-xs text-fg-3">
               {language === 'zh' ? '暂无邮箱或 SIM 卡' : 'No email or SIM yet'}
             </p>
           ) : (
@@ -325,7 +325,7 @@ function SidebarNavContent({
             t('emptyAddBank'),
           )}
           {bankCards.length === 0 ? (
-            <p className="px-2.5 py-1.5 text-xs text-[#71717A] dark:text-[#8E8E98]">
+            <p className="px-2.5 py-1.5 text-xs text-fg-3">
               {language === 'zh' ? '暂无银行卡' : 'No payment cards yet'}
             </p>
           ) : (
@@ -437,17 +437,17 @@ export function Sidebar({
             />
             <aside
               data-testid="mobile-sidebar-panel"
-              className="relative z-10 flex h-full w-[272px] max-w-[84vw] flex-col border-r border-black/[0.08] bg-[#F5F5F7] text-[#111113] shadow-2xl dark:border-white/[0.09] dark:bg-[#0B0B0F] dark:text-[#FAFAFA] safe-pt safe-pb animate-[drawer-slide-in_210ms_cubic-bezier(0.22,1,0.36,1)_both]"
+              className="relative z-10 flex h-full w-[272px] max-w-[84vw] flex-col border-r border-black/[0.08] bg-[#F5F5F7] text-fg shadow-2xl dark:border-white/[0.09] dark:bg-[#0B0B0F] safe-pt safe-pb animate-[drawer-slide-in_210ms_cubic-bezier(0.22,1,0.36,1)_both]"
             >
               <div className="flex h-13 items-center justify-between border-b border-black/[0.06] px-3.5 dark:border-white/[0.07]">
-                <span className="text-[14px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                <span className="text-[14px] font-semibold tracking-tight text-fg">
                   {t('appName')}
                 </span>
                 <button
                   type="button"
                   onClick={onCloseMobile}
                   aria-label={t('close')}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.05] text-[#52525B] transition-colors hover:text-[#111113] dark:bg-white/[0.07] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.05] text-fg-2 transition-colors hover:text-fg dark:bg-white/[0.07]"
                 >
                   <X className="h-4 w-4" />
                 </button>

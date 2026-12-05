@@ -376,7 +376,7 @@ export function CommandSearchModal({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={inputPlaceholder}
-                className="min-w-0 flex-1 bg-transparent text-sm text-[#111113] placeholder:text-zinc-400 focus:outline-none dark:text-[#FAFAFA] dark:placeholder:text-zinc-500"
+                className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-zinc-400 focus:outline-none dark:placeholder:text-zinc-500"
               />
               {query && (
                 <button
@@ -386,7 +386,7 @@ export function CommandSearchModal({
                     inputRef.current?.focus();
                   }}
                   aria-label="Clear search"
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-black/[0.06] hover:text-[#111113] dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-black/[0.06] hover:text-fg dark:hover:bg-white/[0.1]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -394,7 +394,7 @@ export function CommandSearchModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="hidden cursor-pointer rounded-full border border-black/[0.08] bg-black/[0.035] px-2.5 py-0.5 text-[10.5px] font-medium text-zinc-500 hover:text-[#111113] sm:inline-block dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-400 dark:hover:text-[#FAFAFA]"
+                className="hidden cursor-pointer rounded-full border border-black/[0.08] bg-black/[0.035] px-2.5 py-0.5 text-[10.5px] font-medium text-zinc-500 hover:text-fg sm:inline-block dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-zinc-400"
               >
                 ESC
               </button>
@@ -460,7 +460,7 @@ export function CommandSearchModal({
                                 />
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="truncate text-sm font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                                    <span className="truncate text-sm font-semibold tracking-tight text-fg">
                                       {binding.serviceName}
                                     </span>
                                     <ArrowRight className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
@@ -470,13 +470,13 @@ export function CommandSearchModal({
                                   </div>
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                     {paidText && (
-                                      <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]">
+                                      <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold bg-black/[0.055] text-fg dark:bg-white/[0.09]">
                                         <CreditCard className="h-2.5 w-2.5" />
                                         {paidText}
                                       </span>
                                     )}
                                     {billingCard && (
-                                      <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] bg-black/[0.035] font-medium text-[#52525B] dark:bg-white/[0.06] dark:text-[#A1A1AA]">
+                                      <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] bg-black/[0.035] font-medium text-fg-2 dark:bg-white/[0.06]">
                                         {t('billingChipPrefix')}：
                                         {billingCard.bankName || billingCard.label}{' '}
                                         <ScrambleText
@@ -522,7 +522,7 @@ export function CommandSearchModal({
                                   onClose();
                                   onSelectBindingGraph(binding.serviceId);
                                 }}
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-zinc-400 dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
+                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg dark:text-zinc-400 dark:hover:bg-white/[0.1]"
                               >
                                 <Network className="h-4 w-4" />
                               </button>
@@ -570,13 +570,13 @@ export function CommandSearchModal({
                                 <IdentityLogoBadge identity={identity} size="sm" />
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-2">
-                                    <span className="truncate text-sm font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                                    <span className="truncate text-sm font-semibold tracking-tight text-fg">
                                       {identity.label}
                                     </span>
                                     <span
                                       className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
                                         isBank
-                                          ? 'font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]'
+                                          ? 'font-semibold bg-black/[0.055] text-fg dark:bg-white/[0.09]'
                                           : 'bg-black/[0.045] text-zinc-600 dark:bg-white/[0.07] dark:text-zinc-300'
                                       }`}
                                     >
@@ -604,7 +604,7 @@ export function CommandSearchModal({
                                   onClose();
                                   onSelectIdentityGraph(identity.id);
                                 }}
-                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-[#111113] dark:text-zinc-400 dark:hover:bg-white/[0.1] dark:hover:text-[#FAFAFA]"
+                                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/[0.06] hover:text-fg dark:text-zinc-400 dark:hover:bg-white/[0.1]"
                               >
                                 <Network className="h-4 w-4" />
                               </button>
@@ -647,7 +647,7 @@ export function CommandSearchModal({
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
-                                  <span className="truncate text-sm font-medium text-[#111113] dark:text-[#FAFAFA]">
+                                  <span className="truncate text-sm font-medium text-fg">
                                     {language === 'zh' ? service.nameZh : service.name}
                                   </span>
                                   {service.nameZh !== service.name && (
@@ -663,13 +663,13 @@ export function CommandSearchModal({
                                 )}
                               </div>
                               {alreadyBoundCount > 0 && (
-                                <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]">
+                                <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-black/[0.055] text-fg dark:bg-white/[0.09]">
                                   {language === 'zh'
                                     ? `已绑 ${alreadyBoundCount}`
                                     : `${alreadyBoundCount} bound`}
                                 </span>
                               )}
-                              <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-semibold text-[#111113] dark:bg-white/[0.08] dark:text-[#FAFAFA]">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-semibold text-fg dark:bg-white/[0.08]">
                                 <Plus className="h-3 w-3" />
                                 {language === 'zh' ? '绑定' : 'Bind'}
                               </span>

@@ -185,7 +185,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                   </div>
                   <h2
                     id="migration-drawer-title"
-                    className="mt-0.5 truncate text-base font-bold tracking-tight text-[#111113] dark:text-[#FAFAFA]"
+                    className="mt-0.5 truncate text-base font-bold tracking-tight text-fg"
                   >
                     {identity.label}
                   </h2>
@@ -204,7 +204,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                 type="button"
                 onClick={onClose}
                 aria-label={t('close')}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.045] text-zinc-600 transition-colors hover:bg-black/[0.085] hover:text-[#111113] dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.045] text-zinc-600 transition-colors hover:bg-black/[0.085] hover:text-fg dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -239,13 +239,13 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                         style={{ transition: 'stroke-dashoffset 320ms cubic-bezier(0.22,1,0.36,1)' }}
                       />
                     </svg>
-                    <span className="absolute text-xs font-bold text-[#111113] dark:text-[#FAFAFA]">
+                    <span className="absolute text-xs font-bold text-fg">
                       {stats.percentage}%
                     </span>
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <span className="text-sm font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                    <span className="text-sm font-semibold tracking-tight text-fg">
                       {t(isBank ? 'bankMigrationProgress' : 'migrationProgress', {
                         migrated: stats.migrated,
                         total: stats.total,
@@ -362,7 +362,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
                             isDone
                               ? 'border-[#10B981] bg-[#10B981] text-white dark:text-[#09090B]'
-                              : 'border-zinc-300 bg-white group-hover:border-[#111113] dark:border-zinc-600 dark:bg-zinc-900 dark:group-hover:border-[#FAFAFA]'
+                              : 'border-zinc-300 bg-white group-hover:border-fg dark:border-zinc-600 dark:bg-zinc-900'
                           }`}
                         >
                           {isDone && <Check className="h-3.5 w-3.5" strokeWidth={2.75} />}
@@ -381,7 +381,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                               className={`truncate text-sm font-semibold tracking-tight ${
                                 isDone
                                   ? 'text-zinc-500 line-through dark:text-zinc-400'
-                                  : 'text-[#111113] dark:text-[#FAFAFA]'
+                                  : 'text-fg'
                               }`}
                             >
                               {binding.serviceName}
@@ -413,7 +413,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             {isPaid && (
-                              <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold bg-black/[0.055] text-[#111113] dark:bg-white/[0.09] dark:text-[#FAFAFA]">
+                              <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold bg-black/[0.055] text-fg dark:bg-white/[0.09]">
                                 <CreditCard className="h-3 w-3" />
                                 {priceLabel || t('paidBadge')}
                               </span>
@@ -460,7 +460,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                 className={`inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                   copied
                     ? 'bg-[#10B981] text-white dark:text-[#09090B]'
-                    : 'bg-[#111113] text-white hover:bg-zinc-800 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200'
+                    : 'bg-fg text-white hover:bg-zinc-800 dark:text-[#09090B] dark:hover:bg-zinc-200'
                 }`}
               >
                 {copied ? (
@@ -480,7 +480,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                 type="button"
                 disabled={stats.migrated === 0}
                 onClick={() => resetMigrationForIdentity(identity.id)}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-black/[0.045] px-4 text-xs font-semibold text-[#111113] transition-colors hover:bg-black/[0.085] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-black/[0.045] px-4 text-xs font-semibold text-fg transition-colors hover:bg-black/[0.085] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 {t('migrationReset')}

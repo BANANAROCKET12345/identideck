@@ -190,7 +190,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                   transition: { duration: 0.46, ease: [0.76, 0, 0.24, 1] },
                 }
           }
-          className="fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-[#F5F5F7] text-[#111113] select-none dark:bg-[#050507] dark:text-[#FAFAFA]"
+          className="fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-[#F5F5F7] text-fg select-none dark:bg-[#050507]"
         >
           {/* Luminous Curtain Shutter Light Edge on Exit Sweep */}
           {!prefersReducedMotion && (
@@ -228,7 +228,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
 
           {/* Top Minimalist HUD Bar */}
           <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-5 safe-pt">
-            <div className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/80 px-3 py-1 font-mono text-xs text-[#52525B] backdrop-blur-md dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#A1A1AA]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/80 px-3 py-1 font-mono text-xs text-fg-2 backdrop-blur-md dark:border-white/[0.1] dark:bg-white/[0.04]">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>vibe-coding · identideck</span>
             </div>
@@ -237,7 +237,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
               type="button"
               onClick={finish}
               data-testid="intro-skip-btn"
-              className="tactile-press inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.1] bg-white/85 px-3 text-xs font-medium text-[#52525B] backdrop-blur-md transition-colors hover:border-black/20 hover:text-[#111113] dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:border-white/25 dark:hover:text-[#FAFAFA]"
+              className="tactile-press inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.1] bg-white/85 px-3 text-xs font-medium text-fg-2 backdrop-blur-md transition-colors hover:border-black/20 hover:text-fg dark:border-white/[0.12] dark:bg-white/[0.06] dark:hover:border-white/25"
             >
               <span>{t('introSkip')}</span>
               <kbd className="hidden sm:inline font-mono text-xs opacity-65">ESC</kbd>
@@ -284,7 +284,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                       <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]/85" />
                       <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]/85" />
                       <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]/85" />
-                      <span className="ml-2 font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                      <span className="ml-2 font-mono text-xs text-fg-3">
                         antigravity — identideck/src
                       </span>
                     </div>
@@ -306,11 +306,11 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                   {/* Prompt Line */}
                   <div className="px-4 py-4 sm:px-5 sm:py-5">
                     <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-fg text-white dark:text-[#09090B]">
                         <Terminal className="h-3.5 w-3.5" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="font-mono text-[13px] sm:text-[15px] font-medium leading-relaxed text-[#111113] dark:text-[#FAFAFA] break-words">
+                        <p className="font-mono text-[13px] sm:text-[15px] font-medium leading-relaxed text-fg break-words">
                           <span className="mr-1.5 text-emerald-600 dark:text-emerald-400">❯</span>
                           <span>{promptText.slice(0, typedCount)}</span>
                           <span
@@ -320,7 +320,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                             }`}
                           />
                         </p>
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#71717A] dark:text-[#8E8E98]">
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
                           <span>
                             {language === 'zh'
                               ? '零密码本地加密 · Apple Wallet 原生交互 · 52 银行真卡面'
@@ -330,7 +330,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                             className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs font-medium transition-colors ${
                               stage === 'build'
                                 ? 'bg-emerald-500/14 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
-                                : 'bg-black/[0.045] text-[#52525B] dark:bg-white/[0.06] dark:text-[#A1A1AA]'
+                                : 'bg-black/[0.045] text-fg-2 dark:bg-white/[0.06]'
                             }`}
                           >
                             <CornerDownLeft className="h-3 w-3" />
@@ -364,10 +364,10 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                                 <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:bg-emerald-400/18 dark:text-emerald-400">
                                   <Check className="h-3 w-3" strokeWidth={2.5} />
                                 </span>
-                                <span className="shrink-0 font-mono font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                                <span className="shrink-0 font-mono font-semibold text-fg">
                                   {row.file}
                                 </span>
-                                <span className="hidden sm:inline truncate text-[#71717A] dark:text-[#8E8E98]">
+                                <span className="hidden sm:inline truncate text-fg-3">
                                   — {language === 'zh' ? row.detailZh : row.detailEn}
                                 </span>
                               </div>
@@ -402,7 +402,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                                 </motion.span>
                               ))}
                             </div>
-                            <span className="shrink-0 font-mono text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+                            <span className="shrink-0 font-mono text-xs font-medium text-fg-2">
                               {language === 'zh' ? '125+ 官方真资产' : '125+ Real Assets'}
                             </span>
                           </div>
@@ -515,7 +515,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                     className="mt-5 space-y-2"
                   >
                     <div className="inline-flex items-center gap-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-[26%] bg-[#111113] text-white shadow-sm dark:bg-[#FAFAFA] dark:text-[#09090B]">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-[26%] bg-fg text-white shadow-sm dark:text-[#09090B]">
                         <svg viewBox="0 0 28 28" fill="none" className="h-4.5 w-4.5" aria-hidden="true">
                           <rect
                             x="6"
@@ -533,12 +533,12 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                           <rect x="8.2" y="14.9" width="4.6" height="3.6" rx="0.9" fill="#F59E0B" />
                         </svg>
                       </span>
-                      <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#111113] dark:text-[#FAFAFA]">
+                      <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-fg">
                         <VariableWeightWave text="IdentiDeck" trigger="mount" />
                       </h1>
                     </div>
 
-                    <p className="font-mono text-xs sm:text-sm text-[#52525B] dark:text-[#A1A1AA]">
+                    <p className="font-mono text-xs sm:text-sm text-fg-2">
                       <ScrambleText
                         text={
                           language === 'zh'
@@ -549,7 +549,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                       />
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 font-mono text-xs text-fg-3">
                       <span>{language === 'zh' ? '52 家银行真卡面' : '52 Real Bank Cards'}</span>
                       <span aria-hidden="true">·</span>
                       <span>{language === 'zh' ? '21 家邮箱 / 5G SIM' : '21 Email & 5G SIM'}</span>
@@ -576,7 +576,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                     className="h-1 overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/[0.12]"
                   >
                     <motion.div
-                      className="h-full rounded-full bg-[#111113] dark:bg-[#FAFAFA]"
+                      className="h-full rounded-full bg-fg"
                       initial={{ width: '0%' }}
                       animate={{
                         width: isPast ? '100%' : isCurrent ? '100%' : '0%',
@@ -596,7 +596,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                 );
               })}
             </div>
-            <span className="font-mono text-xs text-[#71717A] dark:text-[#8E8E98]">
+            <span className="font-mono text-xs text-fg-3">
               {stage === 'prompt'
                 ? '01 / PROMPT'
                 : stage === 'build'

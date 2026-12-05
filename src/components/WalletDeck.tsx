@@ -18,11 +18,8 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import {
-  ArrowRight,
   ArrowRightLeft,
-  ArrowUpRight,
   Check,
-  ChevronDown,
   ChevronRight,
   Copy,
   CreditCard,
@@ -36,15 +33,10 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
-  User,
 } from 'lucide-react';
 import { resolveIdentityAuraHex } from '../data/bankCardSkins';
 import { getServiceById } from '../data/serviceCatalog';
-import {
-  getAuthMethodLabel,
-  getBillingCycleLabel,
-  useT,
-} from '../i18n/translations';
+import { useT } from '../i18n/translations';
 import {
   computeMigrationStats,
   computeSubscriptionTotals,
@@ -57,11 +49,10 @@ import type {
   IdentityCard,
   IdentityType,
 } from '../types/vault';
-import { formatAccountName, formatIdentityIdentifier } from '../utils/mask';
+import { formatIdentityIdentifier } from '../utils/mask';
 import {
   formatRenewalRelative,
   getRenewalCountdown,
-  type RenewalUrgency,
 } from '../utils/renewal';
 import { IdentityCardVisual } from './IdentityCardVisual';
 import { OpticalFocusRuler, SplitFlapValue } from './MicroMechanical';
@@ -70,7 +61,16 @@ import {
   ScrambleText,
   usePrefersReducedMotion,
 } from './MotionPrimitives';
-import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
+import { IdentityLogoBadge } from './ServiceBadge';
+import { BindingRow } from './wallet/BindingRow';
+import {
+  CURRENCY_WEIGHT_MYR,
+  SPEND_SEGMENT_CLASSES,
+  escapeAttrValue,
+  getRenewalTone,
+  formatPriceAmount,
+  useIsDesktopLg,
+} from './wallet/walletUtils';
 
 export interface WalletDeckProps {
   onAddIdentity: () => void;
@@ -84,73 +84,6 @@ export interface WalletDeckProps {
   highlightedBindingId?: string | null;
 }
 
-const SPEND_SEGMENT_CLASSES = [
-  'bg-[#18181B] dark:bg-[#E4E4E7]',
-  'bg-[#71717A] dark:bg-[#71717A]',
-  'bg-[#A1A1AA] dark:bg-[#52525B]',
-  'bg-[#D4D4D8] dark:bg-[#3F3F46]',
-  'bg-[#E4E4E7] dark:bg-[#27272A]',
-] as const;
-
-// Approximate FX weights used strictly for visual proportion bar widths when multiple currencies mix on one card
-const CURRENCY_WEIGHT_MYR: Record<CurrencyCode, number> = {
-  MYR: 1,
-  USD: 4.45,
-  SGD: 3.32,
-  CNY: 0.62,
-  EUR: 4.82,
-  GBP: 5.65,
-  JPY: 0.03,
-  HKD: 0.57,
-};
-
-function getRenewalTone(urgency: RenewalUrgency): {
-  text: string;
-  bar: string;
-  dot: string;
-} {
-  switch (urgency) {
-    case 'urgent':
-      return {
-        text: 'text-rose-600/90 dark:text-rose-300/90',
-        bar: 'bg-rose-500/80 dark:bg-rose-400/80',
-        dot: 'bg-rose-500/80',
-      };
-    case 'soon':
-      return {
-        text: 'text-[#3F3F46] dark:text-[#D4D4D8]',
-        bar: 'bg-zinc-500 dark:bg-zinc-400',
-        dot: 'bg-zinc-500 dark:bg-zinc-300',
-      };
-    default:
-      return {
-        text: 'text-[#71717A] dark:text-[#8E8E98]',
-        bar: 'bg-zinc-400/75 dark:bg-zinc-500/75',
-        dot: 'bg-zinc-400 dark:bg-zinc-500',
-      };
-  }
-}
-
-function formatPriceAmount(amount: number): string {
-  return Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
-}
-
-function useIsDesktopLg(): boolean {
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
-  );
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = () => setIsDesktop(mq.matches);
-    onChange();
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  return isDesktop;
-}
 
 interface SortableStackedCardProps {
   identity: IdentityCard;
@@ -409,9 +342,7 @@ export function WalletDeck({
       const monthlyAmount =
         sub.cycle === 'yearly'
           ? sub.price / 12
-          : sub.cycle === 'quarterly'
-            ? sub.price / 3
-            : sub.price;
+          : sub.price;
       const catalog = getServiceById(
         binding.serviceId,
         binding.serviceName,
@@ -623,10 +554,7 @@ export function WalletDeck({
     setFilterMode('all');
     setExpandedBindingId((prev) => (prev === bindingId ? null : bindingId));
     window.requestAnimationFrame(() => {
-      const escaped =
-        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-          ? CSS.escape(bindingId)
-          : bindingId.replace(/"/g, '\\"');
+      const escaped = escapeAttrValue(bindingId);
       const el = document.querySelector(`[data-binding-id="${escaped}"]`);
       if (el && typeof el.scrollIntoView === 'function') {
         el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -638,10 +566,7 @@ export function WalletDeck({
   useEffect(() => {
     if (!highlightedBindingId) return;
     setExpandedBindingId(highlightedBindingId);
-    const escaped =
-      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-        ? CSS.escape(highlightedBindingId)
-        : highlightedBindingId.replace(/"/g, '\\"');
+    const escaped = escapeAttrValue(highlightedBindingId);
     const el = document.querySelector(`[data-binding-id="${escaped}"]`);
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -698,13 +623,13 @@ export function WalletDeck({
     return (
       <section className="mx-auto max-w-2xl px-4 pb-28 pt-10 sm:px-6 sm:py-16">
         <div className="liquid-glass rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-12">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[26%] bg-black/[0.05] text-[#111113] dark:bg-white/[0.08] dark:text-[#FAFAFA]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[26%] bg-black/[0.05] text-fg dark:bg-white/[0.08]">
             <CreditCard className="h-7 w-7" />
           </div>
-          <h2 className="mt-5 text-xl font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+          <h2 className="mt-5 text-xl font-semibold tracking-tight text-fg">
             {t('emptyWalletTitle')}
           </h2>
-          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-fg-2">
             {t('emptyWalletDesc')}
           </p>
 
@@ -721,9 +646,9 @@ export function WalletDeck({
                 type="button"
                 data-testid={`empty-add-${kind}`}
                 onClick={() => triggerAddType(kind)}
-                className="tactile-press group flex h-12 sm:h-auto sm:flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.08] bg-white/85 px-4 py-3 text-xs font-semibold text-[#111113] transition-all hover:-translate-y-0.5 hover:border-black/20 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
+                className="tactile-press group flex h-12 sm:h-auto sm:flex-col items-center justify-center gap-2 rounded-2xl border border-black/[0.08] bg-white/85 px-4 py-3 text-xs font-semibold text-fg transition-all hover:-translate-y-0.5 hover:border-black/20 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111113] text-white transition-transform group-hover:scale-105 dark:bg-[#FAFAFA] dark:text-[#09090B]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fg text-white transition-transform group-hover:scale-105 dark:text-[#09090B]">
                   <Icon className="h-4 w-4" />
                 </span>
                 <span className="whitespace-nowrap">{label}</span>
@@ -735,7 +660,7 @@ export function WalletDeck({
             <button
               type="button"
               onClick={resetDemoData}
-              className="tactile-press inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-black/[0.045] px-5 text-xs font-medium text-[#52525B] transition-colors hover:bg-black/[0.08] hover:text-[#111113] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:hover:bg-white/[0.11] dark:hover:text-[#FAFAFA]"
+              className="tactile-press inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-black/[0.045] px-5 text-xs font-medium text-fg-2 transition-colors hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.06] dark:hover:bg-white/[0.11]"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>{t('loadDemoData')}</span>
@@ -770,11 +695,11 @@ export function WalletDeck({
       >
         <div className="flex min-w-0 items-center gap-2">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#18181B]/65 dark:bg-[#FAFAFA]/55" />
-          <span className="truncate text-xs font-medium text-[#52525B] dark:text-[#A1A1AA]">
+          <span className="truncate text-xs font-medium text-fg-2">
             {t('totalSpendSummary')}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+        <div className="flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums text-fg">
           <span>
             {activeGlobalTotals.map((item, idx) => {
               const val =
@@ -796,7 +721,7 @@ export function WalletDeck({
                 : '/mo'
               : ''}
           </span>
-          <ChevronRight className="h-3.5 w-3.5 text-[#71717A] transition-transform group-hover:translate-x-0.5 dark:text-[#8E8E98]" />
+          <ChevronRight className="h-3.5 w-3.5 text-fg-3 transition-transform group-hover:translate-x-0.5" />
         </div>
       </button>
     ) : null;
@@ -839,7 +764,7 @@ export function WalletDeck({
                   className={`tactile-press inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full pl-1.5 pr-3 text-xs font-medium transition-colors ${
                     isSelected
                       ? 'bg-[#111113] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] dark:bg-white/[0.14] dark:text-[#FAFAFA] dark:ring-1 dark:ring-inset dark:ring-white/[0.18] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
-                      : 'border border-black/[0.08] bg-white/85 text-[#3F3F46] hover:border-black/16 hover:text-[#111113] dark:border-white/[0.08] dark:bg-white/[0.035] dark:text-[#A1A1AA] dark:hover:border-white/16 dark:hover:text-[#FAFAFA]'
+                      : 'border border-black/[0.08] bg-white/85 text-[#3F3F46] hover:border-black/16 hover:text-fg dark:border-white/[0.08] dark:bg-white/[0.035] dark:text-[#A1A1AA] dark:hover:border-white/16'
                   }`}
                 >
                   <IdentityLogoBadge identity={card} size="micro" />
@@ -860,7 +785,7 @@ export function WalletDeck({
             aria-label={t('addIdentityCard')}
             title={t('addIdentityCard')}
             data-testid="mobile-ribbon-add-btn"
-            className="tactile-press inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-dashed border-black/20 bg-white/80 text-[#52525B] transition-colors hover:border-black/35 hover:text-[#111113] dark:border-white/20 dark:bg-white/[0.05] dark:text-[#A1A1AA] dark:hover:border-white/35 dark:hover:text-[#FAFAFA]"
+            className="tactile-press inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-dashed border-black/20 bg-white/80 text-fg-2 transition-colors hover:border-black/35 hover:text-fg dark:border-white/20 dark:bg-white/[0.05] dark:hover:border-white/35"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -972,7 +897,7 @@ export function WalletDeck({
                     data-testid="deck-shuffle-next-btn"
                     onClick={() => handleStepCard(1)}
                     title={language === 'zh' ? '3D 洗牌切至下一张卡片 (↓ / →)' : 'Shuffle to next card'}
-                    className="tactile-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-black/[0.07] bg-white/75 px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/15 hover:text-[#111113] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/16 dark:hover:text-[#FAFAFA]"
+                    className="tactile-press inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-black/[0.07] bg-white/75 px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-black/15 hover:text-fg dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/16"
                   >
                     <Shuffle className="h-3 w-3 opacity-80" />
                     <span>{language === 'zh' ? '切卡' : 'Next'}</span>
@@ -1056,13 +981,13 @@ export function WalletDeck({
                 data-testid="card-metrics-bar"
                 className="mt-3 flex items-center justify-between gap-2 px-1"
               >
-                <p className="min-w-0 truncate text-[13px] text-[#71717A] dark:text-[#8E8E98]">
-                  <span className="font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                <p className="min-w-0 truncate text-[13px] text-fg-3">
+                  <span className="font-semibold tabular-nums text-fg">
                     {activeBindingLinks.length}
                   </span>{' '}
                   {t('metricBound')}
                   <span aria-hidden="true" className="mx-1.5 opacity-50">·</span>
-                  <span className="font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                  <span className="font-semibold tabular-nums text-fg">
                     {paidBindingsCount}
                   </span>{' '}
                   {t('metricPaid')}
@@ -1083,10 +1008,10 @@ export function WalletDeck({
                       onClick={() => void handleCopyIdentifier(activeIdentity)}
                       aria-label={t('metricCopy')}
                       title={t('metricCopy')}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]"
                     >
                       {copiedId === activeIdentity.id ? (
-                        <Check className="h-4 w-4 text-[#111113] dark:text-[#FAFAFA]" />
+                        <Check className="h-4 w-4 text-fg" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}
@@ -1097,7 +1022,7 @@ export function WalletDeck({
                     onClick={() => onEditIdentity(activeIdentity)}
                     aria-label={t('editCard')}
                     title={t('editCard')}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-black/[0.05] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -1106,7 +1031,7 @@ export function WalletDeck({
                     onClick={() => deleteIdentity(activeIdentity.id)}
                     aria-label={t('deleteCard')}
                     title={t('deleteCard')}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#71717A] transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-[#8E8E98] dark:hover:bg-red-500/15 dark:hover:text-red-400"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-red-500/10 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -1142,7 +1067,7 @@ export function WalletDeck({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                       {activeTotals.length > 0 ? (
-                        <h2 className="text-2xl sm:text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                        <h2 className="text-2xl sm:text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-fg">
                           {activeTotals.map((sub, idx) => {
                             const val =
                               sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
@@ -1162,7 +1087,7 @@ export function WalletDeck({
                                   }
                                 />
                                 {sub.monthlyTotal > 0 && idx === activeTotals.length - 1 && (
-                                  <span className="ml-0.5 font-sans text-sm font-normal text-[#71717A] dark:text-[#8E8E98]">
+                                  <span className="ml-0.5 font-sans text-sm font-normal text-fg-3">
                                     {language === 'zh' ? '/月' : '/mo'}
                                   </span>
                                 )}
@@ -1171,14 +1096,14 @@ export function WalletDeck({
                           })}
                         </h2>
                       ) : (
-                        <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                        <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-fg">
                           {t('noSpendMonthly')}
                         </h2>
                       )}
                     </div>
 
                     {/* Single-Line Nearest Renewal Hint */}
-                    <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+                    <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-fg-3">
                       {nearestRenewal ? (
                         <>
                           <span
@@ -1229,7 +1154,7 @@ export function WalletDeck({
                       type="button"
                       onClick={() => onOpenMigration(activeIdentity.id)}
                       data-testid="migration-btn"
-                      className="tactile-press inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-black/[0.09] bg-white/80 px-3 text-xs font-medium text-[#111113] transition-colors hover:border-black/18 hover:bg-white dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
+                      className="tactile-press inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-black/[0.09] bg-white/80 px-3 text-xs font-medium text-fg transition-colors hover:border-black/18 hover:bg-white dark:border-white/[0.1] dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
                     >
                       <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 opacity-75" />
                       <span>
@@ -1240,7 +1165,7 @@ export function WalletDeck({
                           : t('migrationChecklist')}
                       </span>
                       {activeMigrationStats && activeMigrationStats.migrated > 0 && (
-                        <span className="text-xs font-semibold tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                        <span className="text-xs font-semibold tabular-nums text-fg-3">
                           {activeMigrationStats.migrated}/{activeMigrationStats.total}
                         </span>
                       )}
@@ -1258,7 +1183,7 @@ export function WalletDeck({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         {activeTotals.length > 0 ? (
-                          <h2 className="text-[22px] font-semibold leading-tight tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+                          <h2 className="text-[22px] font-semibold leading-tight tracking-tight tabular-nums text-fg">
                             {activeTotals.map((sub, idx) => {
                               const val =
                                 sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
@@ -1279,7 +1204,7 @@ export function WalletDeck({
                                   />
                                   {sub.monthlyTotal > 0 &&
                                     idx === activeTotals.length - 1 && (
-                                      <span className="ml-0.5 font-sans text-xs font-normal text-[#71717A] dark:text-[#8E8E98]">
+                                      <span className="ml-0.5 font-sans text-xs font-normal text-fg-3">
                                         {language === 'zh' ? '/月' : '/mo'}
                                       </span>
                                     )}
@@ -1288,7 +1213,7 @@ export function WalletDeck({
                             })}
                           </h2>
                         ) : (
-                          <h2 className="text-lg font-semibold leading-tight tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                          <h2 className="text-lg font-semibold leading-tight tracking-tight text-fg">
                             {t('noSpendMonthly')}
                           </h2>
                         )}
@@ -1328,7 +1253,7 @@ export function WalletDeck({
                         )}
                       </div>
 
-                      <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+                      <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-fg-3">
                         {nearestRenewal ? (
                           <>
                             <span
@@ -1353,7 +1278,7 @@ export function WalletDeck({
                       </p>
                     </div>
 
-                    <div className="shrink-0 text-right text-xs tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
+                    <div className="shrink-0 text-right text-xs tabular-nums text-fg-2">
                       {isBankActive
                         ? language === 'zh'
                           ? `${activeBindingLinks.length} 项扣款`
@@ -1391,7 +1316,7 @@ export function WalletDeck({
                         className={`tactile-press flex flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-xs font-medium transition-colors ${
                           copiedId === activeIdentity.id
                             ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/16 dark:text-emerald-300'
-                            : 'border-black/[0.08] bg-white/85 text-[#111113] hover:border-black/16 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-[#FAFAFA] dark:hover:border-white/18 dark:hover:bg-white/[0.09]'
+                            : 'border-black/[0.08] bg-white/85 text-fg hover:border-black/16 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.05] dark:hover:border-white/18 dark:hover:bg-white/[0.09]'
                         }`}
                       >
                         {copiedId === activeIdentity.id ? (
@@ -1403,7 +1328,7 @@ export function WalletDeck({
                           </>
                         ) : (
                           <>
-                            <Copy className="h-4 w-4 shrink-0 text-[#52525B] dark:text-[#A1A1AA]" />
+                            <Copy className="h-4 w-4 shrink-0 text-fg-2" />
                             <span className="whitespace-nowrap leading-4">
                               {t('mobileCopyId')}
                             </span>
@@ -1415,9 +1340,9 @@ export function WalletDeck({
                         type="button"
                         onClick={() => onEditIdentity(activeIdentity)}
                         data-testid="mobile-edit-card-tile"
-                        className="tactile-press flex flex-col items-center justify-center gap-1 rounded-2xl border border-black/[0.08] bg-white/85 px-1 py-2 text-xs font-medium text-[#111113] transition-colors hover:border-black/16 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-[#FAFAFA] dark:hover:border-white/18 dark:hover:bg-white/[0.09]"
+                        className="tactile-press flex flex-col items-center justify-center gap-1 rounded-2xl border border-black/[0.08] bg-white/85 px-1 py-2 text-xs font-medium text-fg transition-colors hover:border-black/16 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.05] dark:hover:border-white/18 dark:hover:bg-white/[0.09]"
                       >
-                        <Pencil className="h-4 w-4 shrink-0 text-[#52525B] dark:text-[#A1A1AA]" />
+                        <Pencil className="h-4 w-4 shrink-0 text-fg-2" />
                         <span className="whitespace-nowrap leading-4">
                           {t('metricEdit')}
                         </span>
@@ -1441,7 +1366,7 @@ export function WalletDeck({
                       type="button"
                       onClick={() => onOpenMigration(activeIdentity.id)}
                       data-testid="migration-btn"
-                      className="tactile-press relative flex flex-col items-center justify-center gap-1 rounded-2xl border border-black/[0.08] bg-white/85 px-1 py-2 text-xs font-medium text-[#111113] transition-colors hover:border-black/16 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.05] dark:text-[#FAFAFA] dark:hover:border-white/18 dark:hover:bg-white/[0.09]"
+                      className="tactile-press relative flex flex-col items-center justify-center gap-1 rounded-2xl border border-black/[0.08] bg-white/85 px-1 py-2 text-xs font-medium text-fg transition-colors hover:border-black/16 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.05] dark:hover:border-white/18 dark:hover:bg-white/[0.09]"
                     >
                       {activeMigrationStats && activeMigrationStats.migrated > 0 && (
                         <span
@@ -1449,7 +1374,7 @@ export function WalletDeck({
                           className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-emerald-500"
                         />
                       )}
-                      <ArrowRightLeft className="h-4 w-4 shrink-0 text-[#52525B] dark:text-[#A1A1AA]" />
+                      <ArrowRightLeft className="h-4 w-4 shrink-0 text-fg-2" />
                       <span className="whitespace-nowrap leading-4">
                         {activeMigrationStats && activeMigrationStats.migrated > 0
                           ? `${activeMigrationStats.migrated}/${activeMigrationStats.total}`
@@ -1470,12 +1395,12 @@ export function WalletDeck({
                         className={`tactile-press flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-xs font-medium transition-colors ${
                           isMobileMoreOpen
                             ? 'border-[#111113] bg-[#111113] text-white dark:border-white/[0.22] dark:bg-white/[0.16] dark:text-[#FAFAFA]'
-                            : 'border-black/[0.08] bg-white/85 text-[#111113] hover:border-black/16 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.035] dark:text-[#FAFAFA] dark:hover:border-white/16 dark:hover:bg-white/[0.07]'
+                            : 'border-black/[0.08] bg-white/85 text-fg hover:border-black/16 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.035] dark:hover:border-white/16 dark:hover:bg-white/[0.07]'
                         }`}
                       >
                         <MoreHorizontal
                           className={`h-4 w-4 shrink-0 ${
-                            isMobileMoreOpen ? '' : 'text-[#52525B] dark:text-[#A1A1AA]'
+                            isMobileMoreOpen ? '' : 'text-fg-2'
                           }`}
                         />
                         <span className="whitespace-nowrap leading-4">
@@ -1514,9 +1439,9 @@ export function WalletDeck({
                                 setIsMobileMoreOpen(false);
                                 onEditIdentity(activeIdentity);
                               }}
-                              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.05] dark:text-[#FAFAFA] dark:hover:bg-white/[0.07]"
+                              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
                             >
-                              <Pencil className="h-3.5 w-3.5 text-[#52525B] dark:text-[#A1A1AA]" />
+                              <Pencil className="h-3.5 w-3.5 text-fg-2" />
                               <span>{t('editCard')}</span>
                             </button>
 
@@ -1528,9 +1453,9 @@ export function WalletDeck({
                                   setIsMobileMoreOpen(false);
                                   onOpenSubOverview();
                                 }}
-                                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111113] transition-colors hover:bg-black/[0.05] dark:text-[#FAFAFA] dark:hover:bg-white/[0.07]"
+                                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
                               >
-                                <ReceiptText className="h-3.5 w-3.5 text-[#52525B] dark:text-[#A1A1AA]" />
+                                <ReceiptText className="h-3.5 w-3.5 text-fg-2" />
                                 <span>{t('sidebarSubscriptions')}</span>
                               </button>
                             )}
@@ -1603,20 +1528,20 @@ export function WalletDeck({
                           style={{ opacity: isDimmed ? 0.45 : 1 }}
                           className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md transition-opacity duration-150 ${
                             isSelectedSeg
-                              ? 'text-[#111113] dark:text-[#FAFAFA]'
-                              : 'text-[#52525B] hover:text-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                              ? 'text-fg'
+                              : 'text-fg-2 hover:text-fg'
                           }`}
                         >
                           <span
                             className={`h-2 w-2 shrink-0 rounded-full ${seg.toneClass}`}
                           />
-                          <span className="font-medium text-[#111113] dark:text-[#FAFAFA]">
+                          <span className="font-medium text-fg">
                             {seg.name}
                           </span>
                           <span className="tabular-nums">
                             {seg.displayAmount}
                           </span>
-                          <span className="tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                          <span className="tabular-nums text-fg-3">
                             {seg.percent}%
                           </span>
                         </button>
@@ -1629,10 +1554,10 @@ export function WalletDeck({
               {/* Quiet Section Header + Minimal Text Filter */}
               <div className="flex items-center justify-between gap-2 pt-0.5">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-semibold tracking-wide text-[#52525B] uppercase dark:text-[#A1A1AA]">
+                  <h3 className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
                     {isBankActive ? t('bankBoundSubsSection') : t('boundAppsSection')}
                   </h3>
-                  <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs tabular-nums text-fg-3">
                     {filteredBindingLinks.length}
                   </span>
                 </div>
@@ -1653,8 +1578,8 @@ export function WalletDeck({
                           onClick={() => setFilterMode(id)}
                           className={`pb-0.5 font-medium transition-colors ${
                             active
-                              ? 'border-b-[1.5px] border-[#111113] text-[#111113] dark:border-[#FAFAFA] dark:text-[#FAFAFA]'
-                              : 'text-[#71717A] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:text-[#FAFAFA]'
+                              ? 'border-b-[1.5px] border-fg text-fg'
+                              : 'text-fg-3 hover:text-fg'
                           }`}
                         >
                           {label}
@@ -1668,14 +1593,14 @@ export function WalletDeck({
               {/* Apple Grouped List (1px Hairline Dividers, Zero Colored Capsules, Expandable Micro-Drawer) */}
               {filteredBindingLinks.length === 0 ? (
                 <div className="rounded-2xl border border-black/[0.07] bg-white/75 px-6 py-10 text-center dark:border-white/[0.08] dark:bg-[#111116]/75">
-                  <p className="text-sm font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                  <p className="text-sm font-semibold text-fg">
                     {isBankActive
                       ? t('bankEmptyBindingsTitle')
                       : filterMode === 'paid'
                         ? t('noPaidSubs')
                         : t('emptyBindingsTitle')}
                   </p>
-                  <p className="mx-auto mt-1.5 max-w-md text-xs text-[#52525B] dark:text-[#A1A1AA]">
+                  <p className="mx-auto mt-1.5 max-w-md text-xs text-fg-2">
                     {isBankActive
                       ? t('bankEmptyBindingsDesc')
                       : t('emptyBindingsDesc')}
@@ -1683,7 +1608,7 @@ export function WalletDeck({
                   <button
                     type="button"
                     onClick={() => onOpenQuickPick(activeIdentity.id)}
-                    className="mt-4 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#111113] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
+                    className="mt-4 inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-fg px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>{t('quickPickAddApp')}</span>
@@ -1694,375 +1619,26 @@ export function WalletDeck({
                   data-testid="apple-grouped-list"
                   className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white/85 divide-y divide-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/[0.09] dark:bg-[#111116]/85 dark:divide-white/[0.07]"
                 >
-                  {filteredBindingLinks.map(({ binding }) => {
-                    const catalog = getServiceById(
-                      binding.serviceId,
-                      binding.serviceName,
-                      binding.serviceDomain,
-                    );
-                    const displayName =
-                      language === 'zh'
-                        ? catalog.nameZh || binding.serviceName
-                        : catalog.name || binding.serviceName;
-                    const originIdentity = identityById.get(binding.identityId);
-                    const billingBankCard = binding.subscription?.paymentCardId
-                      ? identityById.get(binding.subscription.paymentCardId)
-                      : undefined;
-                    const sub = binding.subscription;
-                    const renewalInfo =
-                      sub?.isPaid && sub.cycle !== 'lifetime'
-                        ? getRenewalCountdown(sub.renewalDay)
-                        : null;
-                    const renewalTone = renewalInfo
-                      ? getRenewalTone(renewalInfo.urgency)
-                      : null;
-                    const maskedAccount = formatAccountName(
-                      binding.accountName,
-                      privacyMode,
-                    );
-                    const isExpanded = expandedBindingId === binding.id;
-                    const isHighlighted = highlightedBindingId === binding.id;
-                    const isCopied = copiedBindingId === binding.id;
-
-                    // Quiet single-line metadata: Auth · Linked Card · Renewal Day
-                    const metaSegments: string[] = [
-                      getAuthMethodLabel(language, binding.authMethod),
-                    ];
-                    if (isBankActive && originIdentity) {
-                      metaSegments.push(originIdentity.label);
-                    } else if (!isBankActive && billingBankCard) {
-                      const shortBankId = formatIdentityIdentifier(
-                        billingBankCard.identifier,
-                        'bank',
-                        privacyMode,
-                        { last4: billingBankCard.cardLast4, compact: true },
-                      );
-                      metaSegments.push(
-                        `${billingBankCard.bankName || billingBankCard.label} ${shortBankId}`,
-                      );
-                    }
-                    if (renewalInfo) {
-                      metaSegments.push(
-                        language === 'zh'
-                          ? `每月 ${renewalInfo.renewalDay} 日`
-                          : `Day ${renewalInfo.renewalDay}`,
-                      );
-                    } else if (sub?.isPaid && sub.cycle === 'lifetime') {
-                      metaSegments.push(language === 'zh' ? '买断' : 'Lifetime');
-                    }
-
-                    const rightPriceDisplay =
-                      sub?.isPaid && typeof sub.price === 'number' && sub.price > 0
-                        ? `${sub.currency ?? 'MYR'} ${formatPriceAmount(sub.price)}${getBillingCycleLabel(
-                            language,
-                            sub.cycle ?? 'monthly',
-                            true,
-                          )}`
-                        : sub?.isPaid
-                          ? sub.planName || t('paidBadge')
-                          : null;
-
-                    const isSpendHovered = hoveredSpendId === binding.id;
-
-                    return (
-                      <div
-                        key={binding.id}
-                        data-binding-id={binding.id}
-                        className={`group/row transition-colors ${
-                          isHighlighted || isSpendHovered
-                            ? 'bg-black/[0.04] dark:bg-white/[0.06]'
-                            : ''
-                        }`}
-                      >
-                        {/* Clean Grouped List Row (w/ Hover-Revealed 1-Click Copy on Desktop) */}
-                        <div className="relative flex items-center">
-                          <button
-                            type="button"
-                            aria-expanded={isExpanded}
-                            data-testid={`binding-row-${binding.id}`}
-                            onClick={() =>
-                              setExpandedBindingId((prev) =>
-                                prev === binding.id ? null : binding.id,
-                              )
-                            }
-                            className="flex w-full items-center gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 text-left transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
-                          >
-                            <ServiceBadge
-                              service={catalog}
-                              serviceId={binding.serviceId}
-                              serviceName={binding.serviceName}
-                              serviceDomain={binding.serviceDomain}
-                              size="sm"
-                            />
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className="truncate text-[14px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
-                                  {displayName}
-                                </span>
-                                {renewalInfo?.urgency === 'urgent' && (
-                                  <span
-                                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"
-                                    title={formatRenewalRelative(renewalInfo, language)}
-                                  />
-                                )}
-                              </div>
-                              <p className="mt-0.5 truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
-                                {metaSegments.join(' · ')}
-                              </p>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-2 sm:pr-7">
-                              {rightPriceDisplay ? (
-                                <span className="text-[13px] font-semibold tabular-nums text-[#111113] dark:text-[#FAFAFA]">
-                                  {rightPriceDisplay}
-                                </span>
-                              ) : (
-                                <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
-                                  {t('freeLabel')}
-                                </span>
-                              )}
-                              <ChevronDown
-                                className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
-                                  isExpanded ? 'rotate-180 text-[#111113] dark:text-[#FAFAFA]' : ''
-                                }`}
-                              />
-                            </div>
-                          </button>
-
-                          {/* Whisper-quiet 1-click Copy button revealed on row hover/focus (Desktop) */}
-                          {!privacyMode && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleCopyBinding(
-                                  binding,
-                                  originIdentity?.identifier ?? activeIdentity.identifier,
-                                );
-                              }}
-                              aria-label={isCopied ? t('copied') : t('copyAccount')}
-                              title={isCopied ? t('copied') : t('copyAccount')}
-                              className={`hidden sm:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-7 w-7 items-center justify-center rounded-lg transition-all duration-150 ${
-                                isCopied
-                                  ? 'opacity-100 bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/16 dark:text-emerald-400'
-                                  : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 text-[#71717A] hover:bg-black/[0.06] hover:text-[#111113] dark:text-[#8E8E98] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]'
-                              }`}
-                            >
-                              {isCopied ? (
-                                <Check className="h-3.5 w-3.5" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Smooth Expandable In-Place Micro-Drawer */}
-                        <AnimatePresence initial={false}>
-                          {isExpanded && (
-                            <motion.div
-                              key={`drawer-${binding.id}`}
-                              data-testid={`binding-drawer-${binding.id}`}
-                              initial={
-                                prefersReducedMotion
-                                  ? false
-                                  : { height: 0, opacity: 0 }
-                              }
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={
-                                prefersReducedMotion
-                                  ? { opacity: 0 }
-                                  : { height: 0, opacity: 0 }
-                              }
-                              transition={
-                                prefersReducedMotion
-                                  ? { duration: 0 }
-                                  : { duration: 0.19, ease: [0.22, 1, 0.36, 1] }
-                              }
-                              className="overflow-hidden border-t border-black/[0.05] bg-black/[0.018] dark:border-white/[0.06] dark:bg-white/[0.025]"
-                            >
-                              <div className="space-y-3 px-4 py-3.5 pl-4 sm:pl-[62px]">
-                                {/* 1. Clickable Dual-Link Path (Origin Identity -> Auth -> Billing Card) */}
-                                <div className="space-y-1.5">
-                                  <span className="block text-xs font-medium text-[#71717A] dark:text-[#8E8E98]">
-                                    {t('dualLinkPathLabel')}
-                                  </span>
-                                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                                    {originIdentity && (
-                                      <button
-                                        type="button"
-                                        data-testid={`origin-jump-${binding.id}`}
-                                        disabled={originIdentity.id === activeIdentity.id}
-                                        onClick={() => selectCard(originIdentity.id)}
-                                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-medium transition-colors ${
-                                          originIdentity.id === activeIdentity.id
-                                            ? 'border-black/[0.08] bg-white/80 text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#FAFAFA]'
-                                            : 'border-black/[0.1] bg-white text-[#111113] hover:border-black/25 dark:border-white/[0.12] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:border-white/28'
-                                        }`}
-                                      >
-                                        <IdentityLogoBadge identity={originIdentity} size="micro" />
-                                        <span className="max-w-[140px] truncate">
-                                          {originIdentity.label}
-                                        </span>
-                                        {originIdentity.id !== activeIdentity.id && (
-                                          <ArrowUpRight className="h-3 w-3 opacity-65" />
-                                        )}
-                                      </button>
-                                    )}
-
-                                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" />
-
-                                    <span className="rounded-lg border border-black/[0.07] bg-black/[0.03] px-2 py-1 font-medium text-[#52525B] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#A1A1AA]">
-                                      {getAuthMethodLabel(language, binding.authMethod)}
-                                    </span>
-
-                                    {billingBankCard && (
-                                      <>
-                                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" />
-                                        <button
-                                          type="button"
-                                          data-testid={`billing-jump-${binding.id}`}
-                                          disabled={billingBankCard.id === activeIdentity.id}
-                                          onClick={() => selectCard(billingBankCard.id)}
-                                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-medium transition-colors ${
-                                            billingBankCard.id === activeIdentity.id
-                                              ? 'border-black/[0.08] bg-white/80 text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#FAFAFA]'
-                                              : 'border-black/[0.08] bg-black/[0.025] text-[#3F3F46] hover:bg-black/[0.06] hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#D4D4D8] dark:hover:bg-white/[0.08] dark:hover:text-[#FAFAFA]'
-                                          }`}
-                                        >
-                                          <IdentityLogoBadge identity={billingBankCard} size="micro" />
-                                          <span className="max-w-[140px] truncate">
-                                            {billingBankCard.bankName || billingBankCard.label}
-                                          </span>
-                                          <span className="text-xs opacity-75">
-                                            {formatIdentityIdentifier(
-                                              billingBankCard.identifier,
-                                              'bank',
-                                              privacyMode,
-                                              { last4: billingBankCard.cardLast4, compact: true },
-                                            )}
-                                          </span>
-                                          {billingBankCard.id !== activeIdentity.id && (
-                                            <ArrowUpRight className="h-3 w-3 opacity-65" />
-                                          )}
-                                        </button>
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* 2. Monthly Renewal Cycle Progress Bar */}
-                                {renewalInfo && renewalTone && (
-                                  <div className="space-y-1.5">
-                                    <div className="flex items-center justify-between gap-2 text-xs">
-                                      <span className="text-[#71717A] dark:text-[#8E8E98]">
-                                        {t('renewalProgressLabel')}
-                                      </span>
-                                      <span className={`font-medium ${renewalTone.text}`}>
-                                        {formatRenewalRelative(renewalInfo, language)} ·{' '}
-                                        {language === 'zh'
-                                          ? `每月 ${renewalInfo.renewalDay} 日`
-                                          : `Day ${renewalInfo.renewalDay}`}
-                                      </span>
-                                    </div>
-                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/[0.08]">
-                                      <div
-                                        className={`h-full rounded-full transition-[width] duration-300 ${renewalTone.bar}`}
-                                        style={{
-                                          width: `${Math.max(
-                                            6,
-                                            Math.round(renewalInfo.cycleProgress * 100),
-                                          )}%`,
-                                        }}
-                                      />
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* 3. Account Handle & Note */}
-                                {(maskedAccount || binding.note) && (
-                                  <div className="space-y-1 text-xs">
-                                    {maskedAccount && (
-                                      <div className="flex items-center gap-1.5 text-[#52525B] dark:text-[#A1A1AA]">
-                                        <User className="h-3.5 w-3.5 shrink-0 opacity-65" />
-                                        <span>{t('accountLabel')}:</span>
-                                        <span
-                                          data-testid="binding-account-name"
-                                          className={`truncate font-medium text-[#111113] dark:text-[#FAFAFA] ${
-                                            privacyMode ? 'privacy-masked-text' : ''
-                                          }`}
-                                        >
-                                          <ScrambleText
-                                            text={maskedAccount}
-                                            triggerKey={privacyMode}
-                                          />
-                                        </span>
-                                      </div>
-                                    )}
-                                    {binding.note && (
-                                      <p className="leading-relaxed text-[#52525B] dark:text-[#A1A1AA]">
-                                        {binding.note}
-                                      </p>
-                                    )}
-                                  </div>
-                                )}
-
-                                {/* 4. Quiet Inline Actions */}
-                                <div className="flex flex-wrap items-center gap-2 border-t border-black/[0.05] pt-2.5 dark:border-white/[0.06]">
-                                  {!privacyMode && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        void handleCopyBinding(
-                                          binding,
-                                          originIdentity?.identifier ??
-                                            activeIdentity.identifier,
-                                        )
-                                      }
-                                      className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/18 hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/20 dark:hover:text-[#FAFAFA]"
-                                    >
-                                      {isCopied ? (
-                                        <>
-                                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                                          <span className="text-emerald-600 dark:text-emerald-400">
-                                            {t('copied')}
-                                          </span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Copy className="h-3.5 w-3.5" />
-                                          <span>{t('copyAccount')}</span>
-                                        </>
-                                      )}
-                                    </button>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    onClick={() => onEditBinding(binding)}
-                                    className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-2.5 text-xs font-medium text-[#52525B] transition-colors hover:border-black/18 hover:text-[#111113] dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/20 dark:hover:text-[#FAFAFA]"
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" />
-                                    <span>{t('editBinding')}</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteBinding(binding.id)}
-                                    className="ml-auto inline-flex h-7.5 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#71717A] transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-[#8E8E98] dark:hover:bg-red-500/15 dark:hover:text-red-400"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                    <span>{t('deleteBinding')}</span>
-                                  </button>
-                                </div>
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    );
-                  })}
+                  {filteredBindingLinks.map(({ binding }) => (
+                    <BindingRow
+                      key={binding.id}
+                      binding={binding}
+                      activeIdentity={activeIdentity}
+                      identityById={identityById}
+                      isBankActive={isBankActive}
+                      isExpanded={expandedBindingId === binding.id}
+                      isHighlighted={highlightedBindingId === binding.id}
+                      isCopied={copiedBindingId === binding.id}
+                      isSpendHovered={hoveredSpendId === binding.id}
+                      onToggle={() =>
+                        setExpandedBindingId((prev) => (prev === binding.id ? null : binding.id))
+                      }
+                      onCopy={handleCopyBinding}
+                      onSelectCard={selectCard}
+                      onEdit={onEditBinding}
+                      onDelete={deleteBinding}
+                    />
+                  ))}
                 </div>
               )}
 

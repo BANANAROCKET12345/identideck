@@ -124,7 +124,7 @@ export function EcosystemAtlasModal({
                 ? { duration: 0 }
                 : { type: 'spring', stiffness: 420, damping: 34 }
             }
-            className="glass-sheet relative z-10 flex max-h-[88dvh] w-full max-w-[780px] flex-col overflow-hidden rounded-t-[26px] text-[#111113] sm:rounded-[26px] dark:text-[#FAFAFA]"
+            className="glass-sheet relative z-10 flex max-h-[88dvh] w-full max-w-[780px] flex-col overflow-hidden rounded-t-[26px] text-fg sm:rounded-[26px]"
           >
             {/* Subtle 0.5px Top Specular Rim */}
             <span
@@ -136,16 +136,16 @@ export function EcosystemAtlasModal({
             <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] px-5 py-4 sm:px-6 dark:border-white/[0.07]">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-black/[0.05] text-[#111113] dark:bg-white/[0.08] dark:text-[#FAFAFA]">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-black/[0.05] text-fg dark:bg-white/[0.08]">
                     <Landmark className="h-3.5 w-3.5" />
                   </span>
-                  <h2 className="truncate text-[15px] font-semibold tracking-tight text-[#111113] dark:text-[#FAFAFA]">
+                  <h2 className="truncate text-[15px] font-semibold tracking-tight text-fg">
                     {language === 'zh'
                       ? '52 家银行与 21 家身份资产图鉴'
                       : '52 Banks & 21 Identity Assets Atlas'}
                   </h2>
                 </div>
-                <p className="mt-1 text-xs text-[#71717A] dark:text-[#8E8E98]">
+                <p className="mt-1 text-xs text-fg-3">
                   {language === 'zh'
                     ? '100% 本地内置官方真标与 1:1 实体银行卡面，点击任意品牌直接添加到你的卡包'
                     : '100% locally bundled official logos & 1:1 physical card art. Click any brand to add.'}
@@ -157,7 +157,7 @@ export function EcosystemAtlasModal({
                 onClick={onClose}
                 data-testid="ecosystem-atlas-close"
                 aria-label={language === 'zh' ? '关闭图鉴' : 'Close atlas'}
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.05] text-[#52525B] transition-colors hover:bg-black/[0.09] hover:text-[#111113] dark:bg-white/[0.07] dark:text-[#A1A1AA] dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.05] text-fg-2 transition-colors hover:bg-black/[0.09] hover:text-fg dark:bg-white/[0.07] dark:hover:bg-white/[0.12]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -168,12 +168,12 @@ export function EcosystemAtlasModal({
               {/* A) Seamless GPU Infinite Real-Logo Marquee */}
               <section aria-label={language === 'zh' ? '原生支持官方图标' : 'Native Official Logos'}>
                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium tracking-wide text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs font-medium tracking-wide text-fg-3">
                     {language === 'zh'
                       ? '官方品牌真标 · 悬停暂停'
                       : 'Official Brand Marks · Hover to Pause'}
                   </span>
-                  <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs tabular-nums text-fg-3">
                     52 + 21
                   </span>
                 </div>
@@ -195,7 +195,7 @@ export function EcosystemAtlasModal({
                             type="button"
                             tabIndex={dupIdx === 1 ? -1 : undefined}
                             onClick={() => handleSelectType(item.type)}
-                            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-black/[0.07] bg-white/85 px-2.5 text-xs font-medium text-[#111113] transition-colors hover:border-black/18 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:hover:border-white/18 dark:hover:bg-white/[0.08]"
+                            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-black/[0.07] bg-white/85 px-2.5 text-xs font-medium text-fg transition-colors hover:border-black/18 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/18 dark:hover:bg-white/[0.08]"
                           >
                             <img
                               src={item.logo}
@@ -220,12 +220,12 @@ export function EcosystemAtlasModal({
                 aria-label={language === 'zh' ? '实体银行卡面画廊' : 'Physical Bank Card Gallery'}
               >
                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium tracking-wide text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs font-medium tracking-wide text-fg-3">
                     {language === 'zh'
                       ? '精选实体真卡面 · 左右滑动浏览'
                       : 'Curated 1:1 Physical Cards · Scroll Horizontally'}
                   </span>
-                  <span className="text-xs tabular-nums text-[#71717A] dark:text-[#8E8E98]">
+                  <span className="text-xs tabular-nums text-fg-3">
                     10 / 52
                   </span>
                 </div>
@@ -256,7 +256,7 @@ export function EcosystemAtlasModal({
                           className="h-full w-full object-cover"
                         />
                       </div>
-                      <span className="truncate px-0.5 text-xs font-medium text-[#52525B] transition-colors group-hover:text-[#111113] dark:text-[#A1A1AA] dark:group-hover:text-[#FAFAFA]">
+                      <span className="truncate px-0.5 text-xs font-medium text-fg-2 transition-colors group-hover:text-fg">
                         {card.name}
                       </span>
                     </button>
@@ -267,7 +267,7 @@ export function EcosystemAtlasModal({
 
             {/* Quiet Action Footer */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] px-5 py-3.5 sm:px-6 dark:border-white/[0.07]">
-              <span className="text-xs text-[#71717A] dark:text-[#8E8E98]">
+              <span className="text-xs text-fg-3">
                 {language === 'zh'
                   ? '离线可用 · 零外部图床依赖'
                   : 'Offline Ready · Zero External Image Dependencies'}
@@ -277,7 +277,7 @@ export function EcosystemAtlasModal({
                 <button
                   type="button"
                   onClick={() => handleSelectType('email')}
-                  className="tactile-press inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#111113] transition-colors hover:border-black/18 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
+                  className="tactile-press inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl border border-black/[0.08] bg-white px-3 text-xs font-medium text-fg transition-colors hover:border-black/18 dark:border-white/[0.1] dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
                 >
                   <Plus className="h-3.5 w-3.5 opacity-75" />
                   <span>{language === 'zh' ? '添加邮箱 / SIM' : 'Add Email / SIM'}</span>

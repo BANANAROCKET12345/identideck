@@ -101,7 +101,7 @@ export function OpticalFocusRuler({
         {/* Fixed Center Leica Optical Reticle Needle */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-1/2 z-10 h-1 w-1 -translate-x-1/2 rounded-full bg-[#111113] dark:bg-[#FAFAFA]"
+          className="pointer-events-none absolute top-0 left-1/2 z-10 h-1 w-1 -translate-x-1/2 rounded-full bg-fg"
         />
 
         {/* Sliding Gaussian-Illuminated Tick Rail */}
@@ -136,10 +136,10 @@ export function OpticalFocusRuler({
                 <span
                   className={`block rounded-full ${
                     dist < 0.5
-                      ? 'w-[1.5px] bg-[#111113] dark:bg-[#FAFAFA]'
+                      ? 'w-[1.5px] bg-fg'
                       : isCardNotch
-                        ? 'w-[1.25px] bg-[#111113] dark:bg-[#FAFAFA]'
-                        : 'w-px bg-[#52525B] dark:bg-[#A1A1AA]'
+                        ? 'w-[1.25px] bg-fg'
+                        : 'w-px bg-fg-2'
                   } ${
                     prefersReducedMotion
                       ? ''
@@ -562,7 +562,7 @@ export function SwissPrecisionDial({
                 prefersReducedMotion ? '' : 'transition-opacity duration-200'
               } ${
                 isActive
-                  ? 'text-[#111113] opacity-95 dark:text-[#FAFAFA]'
+                  ? 'text-fg opacity-95'
                   : 'text-[#71717A] opacity-25 dark:text-[#71717A]'
               }`}
             />
@@ -582,21 +582,21 @@ export function SwissPrecisionDial({
             cx={cx}
             cy={cy - 54}
             r="2.4"
-            className="fill-[#111113] dark:fill-[#FAFAFA]"
+            className="fill-fg"
           />
         </g>
       </svg>
 
       {/* Center Monospace Instrument Readout */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-        <span className="text-xs font-medium tracking-wider text-[#71717A] dark:text-[#8E8E98]">
+        <span className="text-xs font-medium tracking-wider text-fg-3">
           {secondaryLabel}
         </span>
-        <span className="mt-0.5 text-[15px] font-semibold tracking-tight tabular-nums text-[#111113] dark:text-[#FAFAFA]">
+        <span className="mt-0.5 text-[15px] font-semibold tracking-tight tabular-nums text-fg">
           {primaryLabel}
         </span>
         {caption && (
-          <span className="mt-0.5 max-w-[92px] truncate text-xs text-[#71717A] dark:text-[#8E8E98]">
+          <span className="mt-0.5 max-w-[92px] truncate text-xs text-fg-3">
             {caption}
           </span>
         )}

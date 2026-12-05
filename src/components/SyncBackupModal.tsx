@@ -455,13 +455,13 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] px-5 py-4 dark:border-white/[0.07]">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-black/[0.05] text-[#111113] dark:bg-white/[0.07] dark:text-[#FAFAFA]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-black/[0.05] text-fg dark:bg-white/[0.07]">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
                   <h2
                     id="sync-modal-title"
-                    className="text-base font-bold tracking-tight text-[#111113] dark:text-[#FAFAFA]"
+                    className="text-base font-bold tracking-tight text-fg"
                   >
                     {t('syncModalTitle')}
                   </h2>
@@ -475,7 +475,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label={t('close')}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.045] text-zinc-600 transition-colors hover:bg-black/[0.085] hover:text-[#111113] dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12] dark:hover:text-[#FAFAFA]"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.045] text-zinc-600 transition-colors hover:bg-black/[0.085] hover:text-fg dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.12]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -500,14 +500,14 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       className={`relative inline-flex cursor-pointer items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                         active
                           ? 'text-white dark:text-[#09090B]'
-                          : 'text-zinc-600 hover:text-[#111113] dark:text-zinc-400 dark:hover:text-[#FAFAFA]'
+                          : 'text-zinc-600 hover:text-fg dark:text-zinc-400'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="sync-tab-pill"
                           transition={prefersReducedMotion ? { duration: 0 } : SPRING_MODAL}
-                          className="absolute inset-0 rounded-full bg-[#111113] shadow-xs dark:bg-[#FAFAFA]"
+                          className="absolute inset-0 rounded-full bg-fg shadow-xs"
                         />
                       )}
                       <span className="relative z-10 inline-flex items-center gap-2">
@@ -544,13 +544,13 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-[#111113] dark:text-[#FAFAFA]">
+                              <span className="text-xs font-bold text-fg">
                                 {provider === 'github'
                                   ? 'GitHub Private Gist'
                                   : 'Gitee Private Gist'}
                               </span>
                               {selected && (
-                                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#111113] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]">
+                                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-fg text-white dark:text-[#09090B]">
                                   <Check className="h-2.5 w-2.5" strokeWidth={3} />
                                 </span>
                               )}
@@ -583,7 +583,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         href={tokenHelpUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#111113] underline-offset-4 hover:underline dark:text-[#FAFAFA]"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-fg underline-offset-4 hover:underline"
                       >
                         {t('syncTokenHelp')}
                         <ExternalLink className="h-3 w-3" />
@@ -597,13 +597,13 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         onChange={(e) => updateSyncConfig({ token: e.target.value })}
                         placeholder={t('syncTokenPlaceholder')}
                         autoComplete="off"
-                        className="w-full rounded-2xl border border-black/[0.08] bg-black/[0.03] py-2.5 pl-3.5 pr-10 font-mono text-xs text-[#111113] placeholder:text-zinc-400 focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/30 dark:focus:bg-white/[0.06]"
+                        className="w-full rounded-2xl border border-black/[0.08] bg-black/[0.03] py-2.5 pl-3.5 pr-10 font-mono text-xs text-fg placeholder:text-zinc-400 focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:placeholder:text-zinc-500 dark:focus:border-white/30 dark:focus:bg-white/[0.06]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowToken((v) => !v)}
                         aria-label={showToken ? 'Hide token' : 'Show token'}
-                        className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-[#111113] dark:hover:text-[#FAFAFA]"
+                        className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
                       >
                         {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -627,13 +627,13 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         onChange={(e) => setCloudPassphrase(e.target.value)}
                         placeholder={t('syncPassphrasePlaceholder')}
                         autoComplete="new-password"
-                        className="w-full rounded-2xl border border-black/[0.08] bg-black/[0.03] py-2.5 pl-10 pr-10 text-xs text-[#111113] placeholder:text-zinc-400 focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/30 dark:focus:bg-white/[0.06]"
+                        className="w-full rounded-2xl border border-black/[0.08] bg-black/[0.03] py-2.5 pl-10 pr-10 text-xs text-fg placeholder:text-zinc-400 focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:placeholder:text-zinc-500 dark:focus:border-white/30 dark:focus:bg-white/[0.06]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowCloudPass((v) => !v)}
                         aria-label={showCloudPass ? 'Hide passphrase' : 'Show passphrase'}
-                        className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-[#111113] dark:hover:text-[#FAFAFA]"
+                        className="absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
                       >
                         {showCloudPass ? (
                           <EyeOff className="h-4 w-4" />
@@ -690,14 +690,14 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         value={syncConfig.gistId}
                         onChange={(e) => updateSyncConfig({ gistId: e.target.value })}
                         placeholder={t('syncGistIdPlaceholder')}
-                        className="min-w-0 flex-1 rounded-2xl border border-black/[0.08] bg-black/[0.03] px-3.5 py-2 font-mono text-xs text-[#111113] placeholder:text-zinc-400 focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/30 dark:focus:bg-white/[0.06]"
+                        className="min-w-0 flex-1 rounded-2xl border border-black/[0.08] bg-black/[0.03] px-3.5 py-2 font-mono text-xs text-fg placeholder:text-zinc-400 focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:placeholder:text-zinc-500 dark:focus:border-white/30 dark:focus:bg-white/[0.06]"
                       />
                       {syncConfig.gistId && (
                         <button
                           type="button"
                           onClick={handleCopyGistId}
                           aria-label="Copy Gist ID"
-                          className="inline-flex cursor-pointer items-center justify-center rounded-2xl bg-black/[0.045] px-3 text-xs font-medium text-[#111113] hover:bg-black/[0.085] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                          className="inline-flex cursor-pointer items-center justify-center rounded-2xl bg-black/[0.045] px-3 text-xs font-medium text-fg hover:bg-black/[0.085] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                         >
                           {copiedGistId ? (
                             <Check className="h-3.5 w-3.5 text-[#10B981]" />
@@ -763,7 +763,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleTwoWaySync()}
-                      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#111113] px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+                      className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-fg px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#09090B] dark:hover:bg-zinc-200"
                     >
                       <RefreshCw className={`h-4 w-4 ${isBusy ? 'animate-spin' : ''}`} />
                       {isBusy ? t('syncSyncing') : t('syncBtnTwoWay')}
@@ -774,7 +774,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handlePush(false)}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.045] px-3 text-xs font-semibold text-[#111113] transition-colors hover:bg-black/[0.085] disabled:opacity-50 dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.045] px-3 text-xs font-semibold text-fg transition-colors hover:bg-black/[0.085] disabled:opacity-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                       >
                         <UploadCloud className="h-3.5 w-3.5" />
                         {t('syncBtnPush')}
@@ -783,7 +783,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                         type="button"
                         disabled={isBusy}
                         onClick={handlePull}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.045] px-3 text-xs font-semibold text-[#111113] transition-colors hover:bg-black/[0.085] disabled:opacity-50 dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.045] px-3 text-xs font-semibold text-fg transition-colors hover:bg-black/[0.085] disabled:opacity-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                       >
                         <DownloadCloud className="h-3.5 w-3.5" />
                         {t('syncBtnPull')}
@@ -813,7 +813,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
 
                   {/* Export Section */}
                   <div className="rounded-3xl border border-black/[0.07] bg-black/[0.02] p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                    <div className="mb-3 flex items-center gap-2 text-xs font-bold text-[#111113] dark:text-[#FAFAFA]">
+                    <div className="mb-3 flex items-center gap-2 text-xs font-bold text-fg">
                       <Download className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
                       <span>{language === 'zh' ? '导出本地备份' : 'Export Local Backup'}</span>
                     </div>
@@ -831,13 +831,13 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                               : 'Passphrase for AES-256-GCM .identideck.json export'
                           }
                           autoComplete="new-password"
-                          className="w-full rounded-2xl border border-black/[0.08] bg-white py-2 pl-9 pr-9 text-xs text-[#111113] placeholder:text-zinc-400 focus:border-black/30 focus:outline-none dark:border-white/[0.08] dark:bg-[#16161B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/30"
+                          className="w-full rounded-2xl border border-black/[0.08] bg-white py-2 pl-9 pr-9 text-xs text-fg placeholder:text-zinc-400 focus:border-black/30 focus:outline-none dark:border-white/[0.08] dark:bg-[#16161B] dark:placeholder:text-zinc-500 dark:focus:border-white/30"
                         />
                         <button
                           type="button"
                           onClick={() => setShowExportPass((v) => !v)}
                           aria-label={showExportPass ? 'Hide' : 'Show'}
-                          className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-[#111113] dark:hover:text-[#FAFAFA]"
+                          className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:text-fg"
                         >
                           {showExportPass ? (
                             <EyeOff className="h-3.5 w-3.5" />
@@ -871,7 +871,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       <button
                         type="button"
                         onClick={handleExportEncrypted}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#111113] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-fg px-3.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:text-[#09090B] dark:hover:bg-zinc-200"
                       >
                         <Lock className="h-3.5 w-3.5 text-[#10B981]" />
                         {t('localExportEncrypted')}
@@ -879,7 +879,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       <button
                         type="button"
                         onClick={handleExportPlain}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.05] px-3.5 text-xs font-semibold text-[#111113] transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:text-[#FAFAFA] dark:hover:bg-white/[0.13]"
+                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.05] px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-black/[0.09] dark:bg-white/[0.07] dark:hover:bg-white/[0.13]"
                       >
                         <FileJson className="h-3.5 w-3.5" />
                         {t('localExportPlain')}
@@ -889,7 +889,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
 
                   {/* Import Section */}
                   <div className="rounded-3xl border border-black/[0.07] bg-black/[0.02] p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                    <div className="mb-3 flex items-center gap-2 text-xs font-bold text-[#111113] dark:text-[#FAFAFA]">
+                    <div className="mb-3 flex items-center gap-2 text-xs font-bold text-fg">
                       <Upload className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
                       <span>{t('localImportFile')}</span>
                     </div>
@@ -908,7 +908,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                       className="flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-black/15 bg-white/80 px-4 py-5 text-center transition-colors hover:border-black/35 hover:bg-white dark:border-white/15 dark:bg-[#16161B]/80 dark:hover:border-white/35 dark:hover:bg-[#1A1A21]"
                     >
                       <Upload className="h-5 w-5 text-zinc-500 dark:text-zinc-400" />
-                      <span className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                      <span className="text-xs font-semibold text-fg">
                         {language === 'zh'
                           ? '选择 .json 或 .identideck.json 备份文件'
                           : 'Choose .json or .identideck.json backup file'}
@@ -922,7 +922,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
 
                     {pendingEncryptedRaw && (
                       <div className="mt-3 rounded-2xl border border-black/[0.09] bg-white p-3.5 dark:border-white/[0.12] dark:bg-[#16161B]">
-                        <p className="text-xs font-semibold text-[#111113] dark:text-[#FAFAFA]">
+                        <p className="text-xs font-semibold text-fg">
                           {t('localImportPassPrompt')}
                         </p>
                         {pendingFileName && (
@@ -940,7 +940,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                                 if (e.key === 'Enter') void handleDecryptAndImport();
                               }}
                               placeholder={t('syncPassphrasePlaceholder')}
-                              className="w-full rounded-full border border-black/[0.08] bg-black/[0.03] py-2 pl-3.5 pr-9 text-xs text-[#111113] focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-[#FAFAFA] dark:focus:border-white/30"
+                              className="w-full rounded-full border border-black/[0.08] bg-black/[0.03] py-2 pl-3.5 pr-9 text-xs text-fg focus:border-black/30 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.05] dark:focus:border-white/30"
                             />
                             <button
                               type="button"
@@ -958,7 +958,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                           <button
                             type="button"
                             onClick={handleDecryptAndImport}
-                            className="cursor-pointer rounded-full bg-[#111113] px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+                            className="cursor-pointer rounded-full bg-fg px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:text-[#09090B] dark:hover:bg-zinc-200"
                           >
                             {t('localImportConfirm')}
                           </button>
@@ -987,7 +987,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                                 : 'Demo dataset restored.',
                           });
                         }}
-                        className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.045] px-3.5 text-xs font-semibold text-[#111113] transition-colors hover:bg-black/[0.085] dark:bg-white/[0.06] dark:text-[#FAFAFA] dark:hover:bg-white/[0.12]"
+                        className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-black/[0.045] px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-black/[0.085] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         {t('localResetDemo')}
@@ -1011,7 +1011,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                             <button
                               type="button"
                               onClick={() => setConfirmClearStep(false)}
-                              className="cursor-pointer rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111113] hover:bg-zinc-100 dark:bg-zinc-800 dark:text-[#FAFAFA]"
+                              className="cursor-pointer rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-fg hover:bg-zinc-100 dark:bg-zinc-800"
                             >
                               {t('editorCancel')}
                             </button>
