@@ -73,6 +73,7 @@ import {
   formatPriceAmount,
   useIsDesktopLg,
 } from './wallet/walletUtils';
+import { haptic } from '../utils/haptics';
 
 export interface WalletDeckProps {
   onAddIdentity: () => void;
@@ -588,6 +589,7 @@ export function WalletDeck({
     if (privacyMode) return;
     try {
       await navigator.clipboard.writeText(card.identifier);
+      haptic();
       setCopiedId(card.id);
       window.setTimeout(
         () => setCopiedId((prev) => (prev === card.id ? null : prev)),
@@ -604,6 +606,7 @@ export function WalletDeck({
     if (!valueToCopy) return;
     try {
       await navigator.clipboard.writeText(valueToCopy);
+      haptic();
       setCopiedBindingId(binding.id);
       window.setTimeout(
         () => setCopiedBindingId((prev) => (prev === binding.id ? null : prev)),
@@ -1029,7 +1032,10 @@ export function WalletDeck({
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteIdentity(activeIdentity.id)}
+                    onClick={() => {
+                      haptic('warn');
+                      deleteIdentity(activeIdentity.id);
+                    }}
                     aria-label={t('deleteCard')}
                     title={t('deleteCard')}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-red-500/10 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400"
@@ -1466,6 +1472,7 @@ export function WalletDeck({
                               role="menuitem"
                               onClick={() => {
                                 setIsMobileMoreOpen(false);
+                                haptic('warn');
                                 deleteIdentity(activeIdentity.id);
                               }}
                               className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/15"
@@ -1574,14 +1581,20 @@ export function WalletDeck({
                         <button
                           key={id}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setFilterMode(id)}
-                          className={`pb-0.5 font-medium transition-colors ${
-                            active
-                              ? 'border-b-[1.5px] border-fg text-fg'
-                              : 'text-fg-3 hover:text-fg'
+                          className={`relative pb-1 font-medium transition-colors ${
+                            active ? 'text-fg' : 'text-fg-3 hover:text-fg'
                           }`}
                         >
                           {label}
+                          {active && (
+                            <motion.span
+                              layoutId={prefersReducedMotion ? undefined : 'wallet-filter-underline'}
+                              transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                              className="absolute inset-x-0 bottom-0 h-[1.5px] rounded-full bg-fg"
+                            />
+                          )}
                         </button>
                       );
                     })}
@@ -1618,9 +1631,18 @@ export function WalletDeck({
                   data-testid="apple-grouped-list"
                   className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white/85 divide-y divide-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/[0.09] dark:bg-[#111116]/85 dark:divide-white/[0.07]"
                 >
-                  {filteredBindingLinks.map(({ binding }) => (
+                  {filteredBindingLinks.map(({ binding }, rowIndex) => (
+                    <motion.div
+                      key={`${activeIdentity.id}:${filterMode}:${binding.id}`}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.22,
+                        ease: [0.22, 1, 0.36, 1],
+                        delay: Math.min(rowIndex, 10) * 0.022,
+                      }}
+                    >
                     <BindingRow
-                      key={binding.id}
                       binding={binding}
                       activeIdentity={activeIdentity}
                       identityById={identityById}
@@ -1635,8 +1657,12 @@ export function WalletDeck({
                       onCopy={handleCopyBinding}
                       onSelectCard={selectCard}
                       onEdit={onEditBinding}
-                      onDelete={deleteBinding}
+                      onDelete={(id) => {
+                        haptic('warn');
+                        deleteBinding(id);
+                      }}
                     />
+                    </motion.div>
                   ))}
                 </div>
               )}
