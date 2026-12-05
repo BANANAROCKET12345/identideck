@@ -1,4 +1,4 @@
-import type { ServiceCatalogItem, ServiceCategory } from '../types/vault';
+import type { AppBinding, ServiceCatalogItem, ServiceCategory } from '../types/vault';
 
 export interface ServiceCategoryMeta {
   id: ServiceCategory;
@@ -2050,6 +2050,15 @@ const SERVICE_ID_ALIASES: Record<string, string> = {
   tng: 'tng-ewallet',
   chatgpt: 'openai',
 };
+
+/** The name a binding's row shows: catalog name in the UI language, else what was stored. */
+export function getBindingDisplayName(
+  binding: Pick<AppBinding, 'serviceId' | 'serviceName' | 'serviceDomain'>,
+  language: 'zh' | 'en',
+): string {
+  const catalog = getServiceById(binding.serviceId, binding.serviceName, binding.serviceDomain);
+  return (language === 'zh' ? catalog.nameZh : catalog.name) || binding.serviceName;
+}
 
 export function getServiceById(
   serviceId: string,

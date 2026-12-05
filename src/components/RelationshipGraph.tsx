@@ -12,6 +12,7 @@ import {
 import {
   getServiceById,
   SERVICE_CATEGORIES,
+  getBindingDisplayName,
 } from '../data/serviceCatalog';
 import {
   getAuthMethodLabel,
@@ -325,7 +326,7 @@ export function RelationshipGraph({
         if (payId && identityMap.has(payId)) paymentCardIds.add(payId);
         map.set(b.serviceId, {
           serviceId: b.serviceId,
-          serviceName: b.serviceName || (language === 'zh' ? meta.nameZh : meta.name),
+          serviceName: getBindingDisplayName(b, language),
           serviceDomain: b.serviceDomain ?? meta.domain,
           category: meta.category,
           bindings: [b],

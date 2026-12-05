@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 /**
  * One stack for every modal layer, so that:
@@ -82,9 +82,52 @@ function unlockScroll() {
   if (lockCount === 0) document.body.style.overflow = savedOverflow;
 }
 
+/** Mark a closing dialog inert (no focus, no pointer) while it animates out. */
+function setExiting(root: HTMLElement | null, exiting: boolean) {
+  if (!root) return;
+  if (exiting) {
+    root.setAttribute('inert', '');
+    root.style.pointerEvents = 'none';
+  } else if (root.hasAttribute('inert')) {
+    root.removeAttribute('inert');
+    root.style.pointerEvents = '';
+  }
+}
+
 /** True while any dialog layer is open (used to gate global single-key shortcuts). */
 export function hasOpenDialogLayer(): boolean {
   return stack.length > 0;
+}
+
+/**
+ * For dialogs inside <AnimatePresence>: a key that changes every time the dialog
+ * opens. Reopening while the previous instance is still animating out then mounts
+ * a fresh dialog (fresh input, fresh handlers) instead of reviving the exiting one,
+ * whose props are frozen at the moment it closed.
+ */
+export function useOpenSessionKey(isOpen: boolean): number {
+  const [session, setSession] = useState(0);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
+    if (isOpen) setSession((s) => s + 1);
+  }
+  return session;
+}
+
+/**
+ * A ref that two short-lived instances can share (the exiting dialog and the new
+ * one): the old node unmounting later never clears the new node out of the ref.
+ */
+export function useSharedNodeRef<T extends HTMLElement>(): [RefObject<T | null>, (node: T | null) => () => void] {
+  const ref = useRef<T | null>(null);
+  const attach = useCallback((node: T | null) => {
+    if (node) ref.current = node;
+    return () => {
+      if (ref.current === node) ref.current = null;
+    };
+  }, []);
+  return [ref, attach];
 }
 
 export interface DialogLayerOptions {
@@ -116,10 +159,13 @@ export function useDialogLayer({
     if (lockBodyScroll) lockScroll();
 
     const opener = document.activeElement as HTMLElement | null;
+    // A dialog reopened mid exit-animation reuses the same node: make it live again.
+    setExiting(containerRef.current, false);
     // Wait a frame so the dialog (often animated in) is mounted.
     const raf = requestAnimationFrame(() => {
       const root = containerRef.current;
       if (!root) return;
+      setExiting(root, false);
       if (root.contains(document.activeElement)) return; // dialog already focused something
       const target =
         initialFocusRef?.current ??
@@ -135,10 +181,16 @@ export function useDialogLayer({
       const idx = stack.findIndex((l) => l.id === layer.id);
       if (idx !== -1) stack.splice(idx, 1);
       if (lockBodyScroll) unlockScroll();
+      // The dialog may stay on screen for its exit animation. During that time it
+      // must not keep keyboard focus or swallow clicks meant for the page below.
+      const root = containerRef.current;
+      setExiting(root, true);
       // Return focus to whatever opened the dialog, if it is still on the page.
       if (opener && opener.isConnected && typeof opener.focus === 'function') {
         opener.focus({ preventScroll: true });
       }
+      const active = document.activeElement as HTMLElement | null;
+      if (root && active && root.contains(active)) active.blur();
     };
   }, [isOpen, containerRef, initialFocusRef, lockBodyScroll]);
 }

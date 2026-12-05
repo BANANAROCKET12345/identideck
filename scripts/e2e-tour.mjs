@@ -67,6 +67,125 @@ async function snap(page, tag, name) {
   results.push({ tag, screen: name, overflow: ov });
 }
 
+async function rowOrder(page) {
+  return page.$$eval('[data-testid^="binding-row-"]', (els) =>
+    els.filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-testid')),
+  );
+}
+
+async function rowNames(page) {
+  return page.$$eval('[data-testid^="binding-row-"]', (els) =>
+    els.filter((e) => e.getClientRects().length).map((e) => e.querySelector('span')?.textContent?.trim() ?? ''),
+  );
+}
+
+async function swipeLeft(page, row) {
+  const box = await row.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width - 30, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i += 1) await page.mouse.move(box.x + box.width - 30 - i * 25, y);
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+}
+
+async function interactionChecks(page, tag, kind) {
+  // Sort menu: price order should differ from default (demo data has free + paid apps)
+  const before = await rowOrder(page);
+  await page.getByTestId('sort-menu-trigger').first().click();
+  await page.waitForTimeout(250);
+  await snap(page, tag, '16-sort-menu');
+  await page.getByTestId('sort-option-name').click();
+  await page.waitForTimeout(600);
+  const names = await rowNames(page);
+  const sortedNames = [...names].sort(new Intl.Collator('zh-Hans', { sensitivity: 'base', numeric: true }).compare);
+  if (names.join('|') !== sortedNames.join('|')) fail(tag, `name sort is not A–Z by shown name: ${names.join(' / ')}`);
+  await snap(page, tag, '17-sorted-by-name');
+  // Renewal order must actually reorder the demo rows (soonest renewal first)
+  await page.getByTestId('sort-menu-trigger').first().click();
+  await page.getByTestId('sort-option-renewal').click();
+  await page.waitForTimeout(600);
+  if ((await rowOrder(page)).join() === before.join()) fail(tag, 'sort by renewal did not change row order');
+  await page.getByTestId('sort-menu-trigger').first().click();
+  await page.getByTestId('sort-option-default').click();
+  await page.waitForTimeout(500);
+  if ((await rowOrder(page)).join() !== before.join()) fail(tag, 'default sort did not restore order');
+
+  // Command actions in search
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT', null, { timeout: 3000 });
+  await page.keyboard.type(tag.endsWith('dark') ? '浅色' : '深色');
+  await page.waitForTimeout(250);
+  if (!(await page.getByTestId('cmd-action-theme').isVisible())) fail(tag, 'theme command not offered');
+  await snap(page, tag, '18-cmd-actions');
+  const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+  if (wasDark === isDark) fail(tag, 'theme command did not toggle theme');
+  await snap(page, tag, '19-after-theme-command');
+  // switch back so the rest of the tour stays in the requested theme
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT', null, { timeout: 3000 });
+  await page.keyboard.type('theme');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  const backDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+  if (backDark !== tag.endsWith('dark')) fail(tag, 'reopening search right after a command did not run the second command: ' + JSON.stringify(await page.evaluate(() => ({ inputs: [...document.querySelectorAll('[role=dialog] input')].map((i) => i.value), dialogs: document.querySelectorAll('[role=dialog]').length, inert: [...document.querySelectorAll('[role=dialog]')].map((d) => d.hasAttribute('inert')), active: document.activeElement?.tagName, text: document.querySelector('[role=dialog]')?.innerText.slice(0, 200) }))));
+  let left = 1;
+  for (let i = 0; i < 15 && left; i += 1) {
+    left = await dialogCount(page);
+    if (left) await page.waitForTimeout(100);
+  }
+  if (left) fail(tag, 'search still open after running a command');
+
+  const firstRow = page.locator('[data-testid^="binding-row-"]:visible').first();
+  const rowId = (await firstRow.getAttribute('data-testid')).replace('binding-row-', '');
+  if (kind === 'desktop') {
+    // Right-click context menu
+    await firstRow.click({ button: 'right' });
+    await page.waitForTimeout(250);
+    if (!(await page.getByTestId('row-context-menu').isVisible())) fail(tag, 'context menu did not open');
+    await snap(page, tag, '20-context-menu');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    if (await page.getByTestId('row-context-menu').isVisible().catch(() => false)) fail(tag, 'context menu did not close on Escape');
+    // Keyboard: Shift+F10 opens it from the focused row, Edit opens the editor
+    await firstRow.focus();
+    await page.keyboard.press('Shift+F10');
+    await page.waitForTimeout(250);
+    await page.getByTestId('row-menu-edit').click();
+    await page.waitForTimeout(500);
+    if ((await dialogCount(page)) !== 1) fail(tag, 'menu Edit did not open the editor');
+    await pressEscapeAndExpect(page, tag, 'menu-edit', 0);
+  } else {
+    const shownName = (await rowNames(page))[0];
+    // Swipe left, then a tap elsewhere must close it again
+    await swipeLeft(page, firstRow);
+    if (!(await page.getByTestId(`swipe-${rowId}`).getAttribute('data-swipe-open'))) fail(tag, 'swipe did not reveal actions');
+    await page.getByTestId('sort-menu-trigger').first().boundingBox().then((b) => page.mouse.click(b.x - 120, b.y + b.height / 2));
+    await page.waitForTimeout(400);
+    if (await page.getByTestId(`swipe-${rowId}`).getAttribute('data-swipe-open')) fail(tag, 'tap elsewhere did not close the swiped row');
+    // Swipe again and delete
+    await swipeLeft(page, firstRow);
+    const open = await page.getByTestId(`swipe-${rowId}`).getAttribute('data-swipe-open');
+    await snap(page, tag, '20-swipe-actions');
+    if (!open) {
+      fail(tag, 'swipe did not reveal actions');
+      return;
+    }
+    await page.getByTestId(`swipe-${rowId}-delete`).click();
+    await page.waitForTimeout(500);
+    if (!(await page.getByTestId('undo-toast').isVisible().catch(() => false))) fail(tag, 'delete via swipe showed no undo toast');
+    else if (!(await page.getByTestId('undo-toast').innerText()).includes(shownName)) fail(tag, `undo toast does not name the row as shown ("${shownName}")`);
+    await snap(page, tag, '21-swipe-deleted-undo');
+    await page.getByTestId('undo-restore-btn').click();
+    await page.waitForTimeout(500);
+    if (!(await page.getByTestId(`binding-row-${rowId}`).isVisible().catch(() => false))) fail(tag, 'undo did not restore the swiped row');
+  }
+}
+
 async function dialogCount(page) {
   return page.locator('[role="dialog"]:visible').count();
 }
@@ -114,6 +233,10 @@ async function tour(browser, kind, theme) {
   await addBtn.click();
   await page.waitForTimeout(400);
   await snap(page, tag, '03-quickpick');
+  const focusedInside = await page
+    .waitForFunction(() => !!document.activeElement?.closest('[role="dialog"]:not([inert])'), null, { timeout: 1500, polling: 50 })
+    .then(() => true, () => false);
+  if (!focusedInside) fail(tag, 'quick pick: focus did not move into the dialog on first open');
   await page.getByTestId('paste-import-toggle').click();
   await page.getByTestId('paste-import-text').fill('Netflix RM54.90 每月3号\nSpotify USD 11.99 21st\nlinear.app $8\n买菜 23.50');
   await page.getByTestId('paste-import-run').click();
@@ -135,7 +258,7 @@ async function tour(browser, kind, theme) {
 
   // Subscription overview
   await page.getByTestId('global-spend-pill').first().click().catch(() => {});
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(800);
   if (await page.getByTestId('subscription-overview-modal').isVisible().catch(() => false)) {
     await snap(page, tag, '06-subscriptions');
     await pressEscapeAndExpect(page, tag, 'subscriptions', 0);
@@ -214,6 +337,8 @@ async function tour(browser, kind, theme) {
     if (privacyBefore !== privacyAfter) fail(tag, '"p" toggled privacy behind an open dialog');
     await pressEscapeAndExpect(page, tag, 'n-quickpick', 0);
 
+    await interactionChecks(page, tag, kind);
+
     // Settings popover with shortcut hints
     await page.getByTestId('settings-trigger').first().click();
     await page.waitForTimeout(300);
@@ -222,6 +347,7 @@ async function tour(browser, kind, theme) {
   } else {
     await page.locator('button:has-text("卡包"):visible').first().click().catch(() => {});
     await page.waitForTimeout(500);
+    await interactionChecks(page, tag, kind);
     await page.getByTestId('mobile-card-more-btn').first().click().catch(() => {});
     await page.waitForTimeout(300);
     await snap(page, tag, '14-mobile-more');
@@ -245,7 +371,7 @@ try {
       try {
         await tour(browser, kind, theme);
       } catch (err) {
-        fail(`${kind}-${theme}`, `aborted: ${String(err?.message ?? err).split('\n')[0]}`);
+        fail(`${kind}-${theme}`, `aborted: ${String(err?.message ?? err).split('\n').slice(0, 12).join(' | ')}`);
       }
     }
   }

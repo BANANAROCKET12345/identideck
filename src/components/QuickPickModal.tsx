@@ -751,7 +751,7 @@ export function QuickPickModal({
                         onClick={() => toggleSelectService(item)}
                         data-testid={`catalog-tile-${item.id}`}
                         aria-pressed={selected}
-                        className={`relative flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all duration-150 ${
+                        className={`relative flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-all duration-150 [content-visibility:auto] [contain-intrinsic-size:auto_60px] ${
                           selected
                             ? 'border-fg bg-black/[0.04] ring-1 ring-fg dark:bg-white/[0.08]'
                             : 'border-black/[0.07] bg-white hover:border-black/20 hover:bg-black/[0.015] dark:border-white/[0.08] dark:bg-[#0B0B0E] dark:hover:border-white/20 dark:hover:bg-[#141419]'

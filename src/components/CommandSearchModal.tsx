@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useDialogLayer } from '../hooks/useDialogLayer';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useDialogLayer, useOpenSessionKey, useSharedNodeRef } from '../hooks/useDialogLayer';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   CornerDownLeft,
+  Zap,
   CreditCard,
   Network,
   Plus,
@@ -39,9 +40,27 @@ export interface CommandSearchModalProps {
   onSelectIdentityWallet: (identityId: string) => void;
   onSelectIdentityGraph: (identityId: string) => void;
   onQuickBindService: (serviceId: string) => void;
+  /** App-level commands ("dark mode", "backup", "add app"…) matched by the query. */
+  actions?: CommandAction[];
+}
+
+export interface CommandAction {
+  id: string;
+  label: string;
+  /** Extra words to match, in both languages. */
+  keywords: string;
+  /** Shortcut shown on the right, e.g. "G". */
+  hint?: string;
+  icon: ReactNode;
+  run: () => void;
 }
 
 type SearchEntry =
+  | {
+      key: string;
+      kind: 'action';
+      action: CommandAction;
+    }
   | {
       key: string;
       kind: 'binding';
@@ -88,6 +107,7 @@ export function CommandSearchModal({
   onSelectIdentityWallet,
   onSelectIdentityGraph,
   onQuickBindService,
+  actions = [],
 }: CommandSearchModalProps) {
   const { t, language } = useT();
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -98,14 +118,27 @@ export function CommandSearchModal({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [typedPlaceholder, setTypedPlaceholder] = useState('');
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [inputRef, attachInput] = useSharedNodeRef<HTMLInputElement>();
+  const [dialogRef, attachDialog] = useSharedNodeRef<HTMLDivElement>();
+  const openSession = useOpenSessionKey(isOpen);
   useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef, initialFocusRef: inputRef });
+
+  // Reset the query while rendering the opening frame (not in an effect), so a
+  // reopened palette never shows, or appends typing to, the previous query.
+  const [openedWith, setOpenedWith] = useState<{ isOpen: boolean; initialQuery: string }>({
+    isOpen: false,
+    initialQuery: '',
+  });
+  if (openedWith.isOpen !== isOpen || (isOpen && openedWith.initialQuery !== initialQuery)) {
+    setOpenedWith({ isOpen, initialQuery });
+    if (isOpen) {
+      setQuery(initialQuery);
+      setActiveIndex(0);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
-    setQuery(initialQuery);
-    setActiveIndex(0);
     const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
     return () => {
       window.clearTimeout(timer);
@@ -184,8 +217,16 @@ export function CommandSearchModal({
     return counts;
   }, [identities, bindings]);
 
-  const { bindingEntries, identityEntries, catalogEntries, flatEntries } = useMemo(() => {
+  const { actionEntries, bindingEntries, identityEntries, catalogEntries, flatEntries } = useMemo(() => {
     const q = query.trim().toLowerCase();
+
+    // 0. Commands: only when typing, so the empty state stays calm.
+    const matchedActions: Extract<SearchEntry, { kind: 'action' }>[] = q
+      ? actions
+          .filter((a) => `${a.label} ${a.keywords}`.toLowerCase().includes(q))
+          .slice(0, 4)
+          .map((action) => ({ key: `a-${action.id}`, kind: 'action', action }))
+      : [];
 
     // 1. Bound Accounts (includes billing bank card name / last-4 lookup!)
     const matchedBindings: Extract<SearchEntry, { kind: 'binding' }>[] = [];
@@ -286,18 +327,20 @@ export function CommandSearchModal({
     );
 
     const flat: SearchEntry[] = [
+      ...matchedActions,
       ...limitedBindings,
       ...matchedIdentities,
       ...matchedCatalog,
     ];
 
     return {
+      actionEntries: matchedActions,
       bindingEntries: limitedBindings,
       identityEntries: matchedIdentities,
       catalogEntries: matchedCatalog,
       flatEntries: flat,
     };
-  }, [query, bindings, identities, identityMap, boundCountByIdentity, boundCountByService]);
+  }, [query, actions, bindings, identities, identityMap, boundCountByIdentity, boundCountByService]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -305,7 +348,9 @@ export function CommandSearchModal({
 
   const executeEntry = (entry: SearchEntry) => {
     onClose();
-    if (entry.kind === 'binding') {
+    if (entry.kind === 'action') {
+      entry.action.run();
+    } else if (entry.kind === 'binding') {
       onSelectBindingWallet(entry.identity.id, entry.binding.id);
     } else if (entry.kind === 'identity') {
       onSelectIdentityWallet(entry.identity.id);
@@ -345,7 +390,8 @@ export function CommandSearchModal({
     <AnimatePresence>
       {isOpen && (
         <div
-          ref={dialogRef}
+          key={openSession}
+          ref={attachDialog}
           role="dialog"
           aria-modal="true"
           aria-label={t('searchShortcut')}
@@ -374,7 +420,7 @@ export function CommandSearchModal({
             <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3.5 dark:border-white/[0.07]">
               <Search className="h-4.5 w-4.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
               <input
-                ref={inputRef}
+                ref={attachInput}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -411,6 +457,46 @@ export function CommandSearchModal({
                 </div>
               ) : (
                 <div className="space-y-3">
+                  {/* Group 0: Commands */}
+                  {actionEntries.length > 0 && (
+                    <div data-testid="cmd-actions">
+                      <div className="px-2.5 pb-1.5 text-[10.5px] font-semibold tracking-[0.07em] text-zinc-500 uppercase dark:text-zinc-400">
+                        {language === 'zh' ? '操作' : 'Actions'}
+                      </div>
+                      <div className="space-y-0.5">
+                        {actionEntries.map((entry) => {
+                          const idx = runningIndex++;
+                          const isActive = idx === activeIndex;
+                          return (
+                            <button
+                              key={entry.key}
+                              type="button"
+                              data-testid={`cmd-action-${entry.action.id}`}
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              onClick={() => executeEntry(entry)}
+                              className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl px-2 py-2 text-left transition-colors ${
+                                isActive
+                                  ? 'bg-black/[0.055] dark:bg-white/[0.08]'
+                                  : 'hover:bg-black/[0.035] dark:hover:bg-white/[0.05]'
+                              }`}
+                            >
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-black/[0.05] text-fg dark:bg-white/[0.08]">
+                                {entry.action.icon}
+                              </span>
+                              <span className="flex-1 truncate text-sm font-medium text-fg">{entry.action.label}</span>
+                              {entry.action.hint && (
+                                <kbd className="rounded border border-black/[0.08] bg-black/[0.03] px-1.5 py-px font-mono text-[10px] text-fg-2 dark:border-white/[0.1] dark:bg-white/[0.06]">
+                                  {entry.action.hint}
+                                </kbd>
+                              )}
+                              {isActive && <Zap className="h-3.5 w-3.5 text-fg-3" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Group 1: Bound Accounts (1-Second Login + Billing Card Lookup) */}
                   {bindingEntries.length > 0 && (
                     <div>

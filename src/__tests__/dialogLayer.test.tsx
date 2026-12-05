@@ -60,4 +60,36 @@ describe('useDialogLayer', () => {
     // jsdom has no layout, so focusables() may be empty; either way focus stays inside the dialog.
     expect(view.getByRole('dialog', { name: 'inner' }).contains(document.activeElement)).toBe(true);
   });
+
+  it('a dialog still on screen for its exit animation lets go of focus and clicks, and revives on reopen', async () => {
+    // Stays mounted when closed, like an AnimatePresence child mid-exit.
+    function Lingering({ open }: { open: boolean }) {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const inputRef = useRef<HTMLInputElement | null>(null);
+      useDialogLayer({ isOpen: open, onClose: () => {}, containerRef: ref, initialFocusRef: inputRef });
+      return (
+        <div ref={ref} role="dialog" aria-label="search">
+          <input ref={inputRef} aria-label="q" />
+        </div>
+      );
+    }
+    const frame = () => act(async () => {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+    });
+    const view = render(<Lingering open />);
+    await frame();
+    const dialog = view.getByRole('dialog');
+    expect(document.activeElement).toBe(view.getByLabelText('q'));
+
+    view.rerender(<Lingering open={false} />);
+    expect(dialog.hasAttribute('inert')).toBe(true);
+    expect(dialog.style.pointerEvents).toBe('none');
+    expect(dialog.contains(document.activeElement)).toBe(false);
+
+    view.rerender(<Lingering open />);
+    await frame();
+    expect(dialog.hasAttribute('inert')).toBe(false);
+    expect(dialog.style.pointerEvents).toBe('');
+    expect(document.activeElement).toBe(view.getByLabelText('q'));
+  });
 });

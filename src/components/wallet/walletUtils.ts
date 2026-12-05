@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { CurrencyCode } from '../../types/vault';
-import type { RenewalUrgency } from '../../utils/renewal';
+import type { AppBinding, CurrencyCode } from '../../types/vault';
+import { getSubscriptionCountdown, type RenewalUrgency } from '../../utils/renewal';
 
 export const SPEND_SEGMENT_CLASSES = [
   'bg-[#18181B] dark:bg-[#E4E4E7]',
@@ -72,4 +72,90 @@ export function escapeAttrValue(value: string): string {
   return cssApi && typeof cssApi.escape === 'function'
     ? cssApi.escape(value)
     : value.replace(/"/g, '\\"');
+}
+
+// ---------------------------------------------------------------------------
+// List sorting
+// ---------------------------------------------------------------------------
+
+export type BindingSortMode = 'default' | 'price' | 'renewal' | 'name';
+export const BINDING_SORT_MODES: readonly BindingSortMode[] = ['default', 'price', 'renewal', 'name'];
+const SORT_KEY = 'identideck_binding_sort_v1';
+
+export function readBindingSortMode(): BindingSortMode {
+  try {
+    const v = localStorage.getItem(SORT_KEY);
+    return BINDING_SORT_MODES.includes(v as BindingSortMode) ? (v as BindingSortMode) : 'default';
+  } catch {
+    return 'default';
+  }
+}
+
+export function writeBindingSortMode(mode: BindingSortMode): void {
+  try {
+    localStorage.setItem(SORT_KEY, mode);
+  } catch {
+    // storage unavailable (private mode): sorting still works for this session
+  }
+}
+
+/** Monthly-equivalent spend in MYR, only for ordering (not shown to the user). */
+function monthlyWeight(binding: AppBinding): number {
+  const sub = binding.subscription;
+  if (!sub?.isPaid || typeof sub.price !== 'number') return 0;
+  const fx = CURRENCY_WEIGHT_MYR[sub.currency ?? 'MYR'] ?? 1;
+  const cycle = sub.cycle ?? 'monthly';
+  if (cycle === 'yearly') return (sub.price / 12) * fx;
+  if (cycle === 'lifetime') return 0;
+  return sub.price * fx;
+}
+
+/**
+ * Stable sort; ties keep the original order.
+ * `nameOf` should return the name the row actually shows (catalog name, localised),
+ * so "name" order matches what the user reads. Falls back to the stored serviceName.
+ */
+export function sortBindingLinks<T extends { binding: AppBinding }>(
+  links: readonly T[],
+  mode: BindingSortMode,
+  now: Date = new Date(),
+  nameOf: (binding: AppBinding) => string = (b) => b.serviceName,
+  locale?: string,
+): T[] {
+  if (mode === 'default') return [...links];
+  const indexed = links.map((link, i) => ({ link, i }));
+  const key = (b: AppBinding): number | string => {
+    if (mode === 'price') return -monthlyWeight(b);
+    if (mode === 'renewal') return getSubscriptionCountdown(b.subscription, now)?.daysUntil ?? Number.POSITIVE_INFINITY;
+    return nameOf(b);
+  };
+  const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+  indexed.sort((a, b) => {
+    const ka = key(a.link.binding);
+    const kb = key(b.link.binding);
+    if (typeof ka === 'string' && typeof kb === 'string') {
+      const c = collator.compare(ka, kb);
+      return c !== 0 ? c : a.i - b.i;
+    }
+    if (ka !== kb) return (ka as number) < (kb as number) ? -1 : 1;
+    return a.i - b.i;
+  });
+  return indexed.map((x) => x.link);
+}
+
+/** True on touch-first devices (phones/tablets), where swipe gestures make sense. */
+export function useCoarsePointer(): boolean {
+  const [coarse, setCoarse] = useState<boolean>(() =>
+    typeof window !== 'undefined' && !!window.matchMedia
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(pointer: coarse)');
+    const onChange = () => setCoarse(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return coarse;
 }

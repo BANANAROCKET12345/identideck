@@ -25,6 +25,7 @@ import {
 } from '../store/useVaultStore';
 import { formatAccountName, formatIdentityIdentifier } from '../utils/mask';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
+import { getBindingDisplayName } from '../data/serviceCatalog';
 
 export interface MigrationDrawerProps {
   identityId: string | null;
@@ -98,9 +99,9 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
       const bOAuth =
         b.binding.authMethod !== 'direct' && b.binding.authMethod !== 'phone_otp' ? 1 : 0;
       if (aOAuth !== bOAuth) return bOAuth - aOAuth;
-      return a.binding.serviceName.localeCompare(b.binding.serviceName);
+      return getBindingDisplayName(a.binding, language).localeCompare(getBindingDisplayName(b.binding, language));
     });
-  }, [bindings, identity]);
+  }, [bindings, identity, language]);
 
   const stats = useMemo(
     () =>
@@ -380,7 +381,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                                   : 'text-fg'
                               }`}
                             >
-                              {binding.serviceName}
+                              {getBindingDisplayName(binding, language)}
                             </span>
                             {binding.accountName && (
                               <span className="truncate text-xs text-zinc-500 dark:text-zinc-400">

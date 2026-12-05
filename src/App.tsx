@@ -1,14 +1,30 @@
 import {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { WifiOff } from 'lucide-react';
+import { preloadable } from './utils/preloadable';
+import {
+  ArrowRightLeft,
+  Cloud,
+  CreditCard,
+  EyeOff,
+  Landmark,
+  Languages,
+  Moon,
+  Network,
+  Plus,
+  ReceiptText,
+  Sun,
+  Wallet,
+  WifiOff,
+} from 'lucide-react';
+import type { CommandAction } from './components/CommandSearchModal';
 import { SelectionFloatCapsule } from './components/MicroMechanical';
 import type { GraphFocusTarget } from './components/RelationshipGraph';
 import { Sidebar, type SidebarSelection } from './components/Sidebar';
@@ -35,16 +51,25 @@ const loadGraph = () => import('./components/RelationshipGraph');
 const loadSubOverview = () => import('./components/SubscriptionOverviewModal');
 const loadSync = () => import('./components/SyncBackupModal');
 
-const CommandSearchModal = lazy(() => loadCommandSearch().then((m) => ({ default: m.CommandSearchModal })));
-const EcosystemAtlasModal = lazy(() => loadAtlas().then((m) => ({ default: m.EcosystemAtlasModal })));
-const IdentityEditorModal = lazy(() => loadIdentityEditor().then((m) => ({ default: m.IdentityEditorModal })));
-const MigrationDrawer = lazy(() => loadMigration().then((m) => ({ default: m.MigrationDrawer })));
-const QuickPickModal = lazy(() => loadQuickPick().then((m) => ({ default: m.QuickPickModal })));
-const RelationshipGraph = lazy(() => loadGraph().then((m) => ({ default: m.RelationshipGraph })));
-const SubscriptionOverviewModal = lazy(() => loadSubOverview().then((m) => ({ default: m.SubscriptionOverviewModal })));
-const SyncBackupModal = lazy(() => loadSync().then((m) => ({ default: m.SyncBackupModal })));
+const CommandSearchModal = preloadable(() => loadCommandSearch().then((m) => m.CommandSearchModal));
+const EcosystemAtlasModal = preloadable(() => loadAtlas().then((m) => m.EcosystemAtlasModal));
+const IdentityEditorModal = preloadable(() => loadIdentityEditor().then((m) => m.IdentityEditorModal));
+const MigrationDrawer = preloadable(() => loadMigration().then((m) => m.MigrationDrawer));
+const QuickPickModal = preloadable(() => loadQuickPick().then((m) => m.QuickPickModal));
+const RelationshipGraph = preloadable(() => loadGraph().then((m) => m.RelationshipGraph));
+const SubscriptionOverviewModal = preloadable(() => loadSubOverview().then((m) => m.SubscriptionOverviewModal));
+const SyncBackupModal = preloadable(() => loadSync().then((m) => m.SyncBackupModal));
 
-const PREFETCHERS = [loadQuickPick, loadCommandSearch, loadGraph, loadMigration, loadSubOverview, loadIdentityEditor, loadSync, loadAtlas];
+const PREFETCHERS = [
+  QuickPickModal,
+  CommandSearchModal,
+  RelationshipGraph,
+  MigrationDrawer,
+  SubscriptionOverviewModal,
+  IdentityEditorModal,
+  SyncBackupModal,
+  EcosystemAtlasModal,
+].map((c) => c.preload);
 
 /** Mounts its children the first time `when` becomes true and keeps them mounted
  *  afterwards, so each dialog keeps its own open/close animations. */
@@ -107,6 +132,9 @@ export function App() {
   const identities = useVaultStore((s) => s.identities);
   const theme = useVaultStore((s) => s.theme);
   const togglePrivacyMode = useVaultStore((s) => s.togglePrivacyMode);
+  const toggleTheme = useVaultStore((s) => s.toggleTheme);
+  const toggleLanguage = useVaultStore((s) => s.toggleLanguage);
+  const privacyMode = useVaultStore((s) => s.privacyMode);
 
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(shouldShowIntroInitially);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -519,6 +547,120 @@ export function App() {
     });
   }, [isSubOverviewOpen, sidebarSelection, runSidebarTransition]);
 
+  // Commands offered in Cmd/Ctrl+K search (matched by label and keywords).
+  const commandActions = useMemo<CommandAction[]>(() => {
+    const zh = language === 'zh';
+    const icon = 'h-4 w-4';
+    const list: CommandAction[] = [];
+    if (identities.length > 0) {
+      list.push({
+        id: 'add-app',
+        label: zh ? '添加 App' : 'Add apps',
+        keywords: 'add app bind new subscription paste 添加 绑定 新增 订阅 粘贴 识别',
+        hint: 'N',
+        icon: <Plus className={icon} />,
+        run: () => handleOpenQuickPick(),
+      });
+    }
+    list.push(
+      {
+        id: 'add-identity',
+        label: zh ? '新增身份卡' : 'Add identity card',
+        keywords: 'add identity card email phone sim bank 新增 身份 邮箱 手机 号码 银行卡',
+        icon: <CreditCard className={icon} />,
+        run: () => handleAddIdentity(),
+      },
+      activeView === 'graph'
+        ? {
+            id: 'wallet',
+            label: zh ? '回到卡包' : 'Back to wallet',
+            keywords: 'wallet cards home 卡包 首页',
+            hint: 'G',
+            icon: <Wallet className={icon} />,
+            run: () => handleSidebarSelectView('wallet'),
+          }
+        : {
+            id: 'graph',
+            label: zh ? '打开关系图' : 'Open relationship graph',
+            keywords: 'graph map relationship 关系 图谱 关系图',
+            hint: 'G',
+            icon: <Network className={icon} />,
+            run: () => handleSidebarSelectView('graph'),
+          },
+      {
+        id: 'subscriptions',
+        label: zh ? '订阅账单总览' : 'Subscription overview',
+        keywords: 'subscriptions bill spend monthly 订阅 账单 支出 月费 扣款',
+        icon: <ReceiptText className={icon} />,
+        run: () => handleOpenSubOverview(),
+      },
+      {
+        id: 'privacy',
+        label: privacyMode
+          ? zh ? '关闭隐私模式' : 'Turn off privacy mode'
+          : zh ? '开启隐私模式' : 'Turn on privacy mode',
+        keywords: 'privacy mask hide 隐私 遮盖 隐藏',
+        hint: 'P',
+        icon: <EyeOff className={icon} />,
+        run: () => togglePrivacyMode(),
+      },
+      {
+        id: 'theme',
+        label: theme === 'dark'
+          ? zh ? '切换到浅色' : 'Switch to light mode'
+          : zh ? '切换到深色' : 'Switch to dark mode',
+        keywords: 'theme dark light appearance 主题 深色 浅色 暗色 外观 夜间',
+        icon: theme === 'dark' ? <Sun className={icon} /> : <Moon className={icon} />,
+        run: () => toggleTheme(),
+      },
+      {
+        id: 'language',
+        label: zh ? 'Switch to English' : '切换到中文',
+        keywords: 'language english chinese 语言 中文 英文',
+        icon: <Languages className={icon} />,
+        run: () => toggleLanguage(),
+      },
+      {
+        id: 'backup',
+        label: zh ? '备份与加密同步' : 'Backup & encrypted sync',
+        keywords: 'backup sync gist json import export restore 备份 同步 导入 导出 恢复',
+        icon: <Cloud className={icon} />,
+        run: () => setIsSyncOpen(true),
+      },
+      {
+        id: 'atlas',
+        label: zh ? '银行与身份图鉴' : 'Bank & identity atlas',
+        keywords: 'atlas bank logo 图鉴 银行 卡面',
+        icon: <Landmark className={icon} />,
+        run: () => setIsEcosystemOpen(true),
+      },
+    );
+    if (selectedIdentityId) {
+      list.push({
+        id: 'migration',
+        label: zh ? '当前卡的换号迁移清单' : 'Migration checklist for this card',
+        keywords: 'migration checklist replace change 换号 迁移 换卡 挂失 清单',
+        icon: <ArrowRightLeft className={icon} />,
+        run: () => setMigrationIdentityId(selectedIdentityId),
+      });
+    }
+    return list;
+  }, [
+    language,
+    identities.length,
+    activeView,
+    privacyMode,
+    theme,
+    selectedIdentityId,
+    handleOpenQuickPick,
+    handleAddIdentity,
+    handleSidebarSelectView,
+    handleOpenSubOverview,
+    togglePrivacyMode,
+    toggleTheme,
+    toggleLanguage,
+  ]);
+
   const handleIntroComplete = useCallback(() => {
     setIsIntroOpen(false);
     try {
@@ -599,6 +741,7 @@ export function App() {
                 onOpenSubOverview={handleOpenSubOverview}
                 onSelectCard={handleSelectCardFromDeck}
                 highlightedBindingId={highlightedBindingId}
+                onViewInGraph={handleIsolateServiceInGraph}
               />
             ) : (
               <Suspense
@@ -725,6 +868,7 @@ export function App() {
         onSelectIdentityWallet={(identityId) => handleJumpToWallet(identityId)}
         onSelectIdentityGraph={handleIsolateIdentityInGraph}
         onQuickBindService={handleQuickBindFromSearch}
+        actions={commandActions}
       />
       </MountOnFirstOpen>
 

@@ -22,6 +22,8 @@ import {
   Copy,
   EyeOff,
   MoreHorizontal,
+  Network,
+  ChevronDown,
   Pencil,
   Plus,
   ReceiptText,
@@ -29,7 +31,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { resolveIdentityAuraHex } from '../data/bankCardSkins';
-import { getServiceById } from '../data/serviceCatalog';
+import { getBindingDisplayName, getServiceById } from '../data/serviceCatalog';
 import { useT } from '../i18n/translations';
 import {
   computeMigrationStats,
@@ -62,6 +64,8 @@ import { BindingRow } from './wallet/BindingRow';
 import { EmptyWallet } from './wallet/EmptyWallet';
 import { SortableStackedCard } from './wallet/SortableStackedCard';
 import { SpendProportionBar } from './wallet/SpendProportionBar';
+import { SortMenu } from './wallet/SortMenu';
+import { RowContextMenu, type ContextMenuItem } from './wallet/RowContextMenu';
 import {
   CURRENCY_WEIGHT_MYR,
   SPEND_SEGMENT_CLASSES,
@@ -69,6 +73,11 @@ import {
   getRenewalTone,
   formatPriceAmount,
   useIsDesktopLg,
+  readBindingSortMode,
+  sortBindingLinks,
+  useCoarsePointer,
+  writeBindingSortMode,
+  type BindingSortMode,
 } from './wallet/walletUtils';
 import { haptic } from '../utils/haptics';
 
@@ -82,6 +91,8 @@ export interface WalletDeckProps {
   onOpenSubOverview?: () => void;
   onSelectCard?: (cardId: string) => void;
   highlightedBindingId?: string | null;
+  /** Open the relationship graph isolated on this service. */
+  onViewInGraph?: (serviceId: string) => void;
 }
 
 export function WalletDeck({
@@ -94,6 +105,7 @@ export function WalletDeck({
   onOpenSubOverview,
   onSelectCard,
   highlightedBindingId,
+  onViewInGraph,
 }: WalletDeckProps) {
   const { t, language } = useT();
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -111,6 +123,10 @@ export function WalletDeck({
 
   const [filterMode, setFilterMode] = useState<'all' | 'paid'>('all');
   const [expandedBindingId, setExpandedBindingId] = useState<string | null>(null);
+  const [sortMode, setSortMode] = useState<BindingSortMode>(() => readBindingSortMode());
+  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+  const [rowMenu, setRowMenu] = useState<{ binding: AppBinding; x: number; y: number } | null>(null);
+  const isCoarsePointer = useCoarsePointer();
   const [hoveredSpendId, setHoveredSpendId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedBindingId, setCopiedBindingId] = useState<string | null>(null);
@@ -192,11 +208,24 @@ export function WalletDeck({
   );
 
   const filteredBindingLinks = useMemo(() => {
-    if (filterMode === 'paid') {
-      return activeBindingLinks.filter((l) => l.binding.subscription?.isPaid);
-    }
-    return activeBindingLinks;
-  }, [activeBindingLinks, filterMode]);
+    const base =
+      filterMode === 'paid'
+        ? activeBindingLinks.filter((l) => l.binding.subscription?.isPaid)
+        : activeBindingLinks;
+    const shownName = (b: AppBinding) => getBindingDisplayName(b, language);
+    return sortBindingLinks(base, sortMode, new Date(), shownName, language === 'zh' ? 'zh-Hans' : 'en');
+  }, [activeBindingLinks, filterMode, sortMode, language]);
+
+  // A swiped-open row or an open menu belongs to the card it was opened on.
+  useEffect(() => {
+    setOpenSwipeId(null);
+    setRowMenu(null);
+  }, [selectedIdentityId]);
+
+  const handleSortChange = (mode: BindingSortMode) => {
+    setSortMode(mode);
+    writeBindingSortMode(mode);
+  };
 
   const activeTotals = useMemo(
     () =>
@@ -1384,6 +1413,7 @@ export function WalletDeck({
                   </span>
                 </div>
 
+                <div className="flex items-center gap-3">
                 {!isBankActive && paidBindingsCount > 0 && (
                   <div className="flex items-center gap-3 text-xs">
                     {(
@@ -1416,6 +1446,10 @@ export function WalletDeck({
                     })}
                   </div>
                 )}
+                {activeBindingLinks.length >= 2 && (
+                  <SortMenu value={sortMode} onChange={handleSortChange} reduceMotion={prefersReducedMotion} />
+                )}
+                </div>
               </div>
 
               {/* Apple Grouped List (1px Hairline Dividers, Zero Colored Capsules, Expandable Micro-Drawer) */}
@@ -1452,6 +1486,7 @@ export function WalletDeck({
                       key={`${activeIdentity.id}:${filterMode}:${binding.id}`}
                       initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
+                      layout={prefersReducedMotion ? false : 'position'}
                       transition={{
                         duration: 0.22,
                         ease: [0.22, 1, 0.36, 1],
@@ -1477,6 +1512,12 @@ export function WalletDeck({
                         haptic('warn');
                         deleteBinding(id);
                       }}
+                      swipeEnabled={isCoarsePointer}
+                      isSwipeOpen={openSwipeId === binding.id}
+                      onSwipeOpenChange={(open) =>
+                        setOpenSwipeId((prev) => (open ? binding.id : prev === binding.id ? null : prev))
+                      }
+                      onRequestMenu={(b, x, y) => setRowMenu({ binding: b, x, y })}
                     />
                     </motion.div>
                   ))}
@@ -1491,6 +1532,67 @@ export function WalletDeck({
           </AnimatePresence>
         </div>
       </div>
+
+      {rowMenu && (
+        <RowContextMenu
+          x={rowMenu.x}
+          y={rowMenu.y}
+          title={getBindingDisplayName(rowMenu.binding, language)}
+          reduceMotion={prefersReducedMotion}
+          onClose={() => setRowMenu(null)}
+          items={((): ContextMenuItem[] => {
+            const b = rowMenu.binding;
+            const zh = language === 'zh';
+            const fallbackId =
+              identityById.get(b.identityId)?.identifier ?? activeIdentity.identifier;
+            const items: ContextMenuItem[] = [];
+            if (!privacyMode) {
+              items.push({
+                id: 'copy',
+                label: zh ? '复制账号' : 'Copy account',
+                icon: <Copy className="h-3.5 w-3.5" />,
+                onSelect: () => void handleCopyBinding(b, fallbackId),
+              });
+            }
+            items.push(
+              {
+                id: 'toggle',
+                label:
+                  expandedBindingId === b.id
+                    ? zh ? '收起详情' : 'Collapse details'
+                    : zh ? '展开详情' : 'Show details',
+                icon: <ChevronDown className="h-3.5 w-3.5" />,
+                onSelect: () => setExpandedBindingId((prev) => (prev === b.id ? null : b.id)),
+              },
+              {
+                id: 'edit',
+                label: zh ? '编辑' : 'Edit',
+                icon: <Pencil className="h-3.5 w-3.5" />,
+                onSelect: () => onEditBinding(b),
+              },
+            );
+            if (onViewInGraph) {
+              items.push({
+                id: 'graph',
+                label: zh ? '在关系图中查看' : 'View in graph',
+                icon: <Network className="h-3.5 w-3.5" />,
+                onSelect: () => onViewInGraph(b.serviceId),
+              });
+            }
+            items.push({
+              id: 'delete',
+              label: zh ? '删除（可撤销）' : 'Delete (undoable)',
+              icon: <Trash2 className="h-3.5 w-3.5" />,
+              tone: 'danger',
+              onSelect: () => {
+                haptic('warn');
+                deleteBinding(b.id);
+              },
+            });
+            return items;
+          })()}
+        />
+      )}
     </div>
   );
 }

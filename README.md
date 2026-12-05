@@ -9,7 +9,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-111113?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Vite 6](https://img.shields.io/badge/Vite-6-111113?style=flat-square&logo=vite&logoColor=BD34FE)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-111113?style=flat-square&logo=tailwindcss&logoColor=06B6D4)
-![Vitest 76 tests](https://img.shields.io/badge/Vitest-76_tests-111113?style=flat-square)
+![Vitest 91 tests](https://img.shields.io/badge/Vitest-91_tests-111113?style=flat-square)
 ![License MIT](https://img.shields.io/badge/License-MIT-52525B?style=flat-square)
 
 [**截图 / Screenshots**](#-截图--screenshots) · [**简体中文**](#-简体中文) · [**English**](#-english)
@@ -80,6 +80,8 @@ IdentiDeck 记录的是**身份（邮箱 / 手机号）→ 登录方式 → App 
 | 搜索 | `Cmd/Ctrl + K` 或 `/`，按 App、邮箱、卡号后四位反查 |
 | 快捷键 | `[` `]` 上一张 / 下一张卡，`1-9` 直达，`N` 添加 App，`G` 卡包 ⇄ 关系图，`P` 隐私模式；弹窗打开时单键快捷键不生效，`Esc` 只关最上层 |
 | 撤销与恢复 | 删除后 6 秒内可撤销；导入、拉取云端、重置示例数据前会自动存一份快照，可在"备份"里一键恢复 |
+| 列表操作 | 应用列表可按默认 / 金额 / 最近续费 / 名称排序（记住选择）；手机上左滑一行露出"编辑 / 删除"，点别处或滚动即收起；桌面右键（或 `Shift+F10`）打开行菜单：复制账号、展开、编辑、在关系图中查看、删除（可撤销） |
+| 搜索里的命令 | `Ctrl/⌘+K` 输入"深色""备份""添加""隐私"等即可直接执行操作，中英文关键词都认 |
 | 图鉴 | 内置 52 家银行（马来西亚 30、国际/新加坡 13、中国 9）的 logo 和卡面图，以及常见邮箱与运营商图标，共 125 张本地 webp |
 | 离线 | PWA，全部静态资源（含 125 张图）预缓存，离线可打开 |
 | 隐私模式 | 一键遮盖邮箱、手机号和卡号 |
@@ -102,7 +104,7 @@ IdentiDeck 记录的是**身份（邮箱 / 手机号）→ 登录方式 → App 
 npm install
 npm run dev          # 开发服务器
 npm run typecheck    # 类型检查（tsconfig.app.json + tsconfig.node.json）
-npm run test         # 76 个测试（加密、同步决策与 store 级同步、Token/本地加密存储、撤销、粘贴识别、弹层与组件）
+npm run test         # 91 个测试（加密、同步决策与 store 级同步、Token/本地加密存储、撤销、粘贴识别、弹层、排序/左滑/右键菜单/命令与组件）
 npm run e2e -- --url http://127.0.0.1:4173   # 真浏览器巡检：桌面 + iPhone 17 Pro Max，深浅色（需先 build + preview，使用本机 Chrome，可用 CHROME_PATH 指定）
 npm run build        # 生产构建（含 PWA）
 npm run preview      # 预览生产构建
@@ -146,6 +148,8 @@ IdentiDeck records the links between **identities (email / phone) → sign-in me
 | Search | `Cmd/Ctrl + K` or `/`, by app, email or last four card digits |
 | Shortcuts | `[` `]` previous / next card, `1-9` jump, `N` add apps, `G` wallet ⇄ graph, `P` privacy. Single-key shortcuts are off while a dialog is open; `Esc` closes only the top layer |
 | Undo & restore | Deletes can be undone for 6 seconds. Import, cloud pull and demo reset save a snapshot first, restorable from Backup |
+| List actions | Sort the app list by default / amount / next renewal / name (remembered). On phones, swipe a row left for Edit / Delete; tap elsewhere or scroll to close. On desktop, right-click (or `Shift+F10`) a row for Copy, Expand, Edit, View in graph, Delete (undoable) |
+| Commands in search | In `Ctrl/⌘+K`, type "dark", "backup", "add", "privacy"… to run an action directly; Chinese and English keywords both work |
 | Atlas | Logos and card art for 52 banks (30 Malaysia, 13 global/Singapore, 9 China) plus common email and carrier marks: 125 bundled webp files |
 | Offline | PWA. All static assets, including the 125 images, are precached |
 | Privacy mode | Masks emails, phone numbers and card digits in one tap |
@@ -168,7 +172,7 @@ IdentiDeck records the links between **identities (email / phone) → sign-in me
 npm install
 npm run dev          # dev server
 npm run typecheck    # type-check (tsconfig.app.json + tsconfig.node.json)
-npm run test         # 76 tests (crypto, sync decisions + store-level sync, sealed token/vault storage, undo, paste parser, dialog layers, components)
+npm run test         # 91 tests (crypto, sync decisions + store-level sync, sealed token/vault storage, undo, paste parser, dialog layers, sort/swipe/context menu/commands, components)
 npm run e2e -- --url http://127.0.0.1:4173   # real-browser tour: desktop + iPhone 17 Pro Max, dark/light (build + preview first; uses local Chrome, override with CHROME_PATH)
 npm run build        # production build incl. PWA
 npm run preview      # preview the production build

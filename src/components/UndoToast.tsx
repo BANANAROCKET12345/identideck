@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { RotateCcw, X } from 'lucide-react';
 import { useT } from '../i18n/translations';
+import { getBindingDisplayName } from '../data/serviceCatalog';
 import { UNDO_TTL_MS, useVaultStore } from '../store/useVaultStore';
 
 export function UndoToast() {
-  const { t } = useT();
+  const { t, language } = useT();
   const undoStack = useVaultStore((s) => s.undoStack);
   const undoLastDelete = useVaultStore((s) => s.undoLastDelete);
   const dismissUndo = useVaultStore((s) => s.dismissUndo);
@@ -35,10 +36,17 @@ export function UndoToast() {
   );
   const secondsLeft = Math.max(1, Math.ceil(remainingMs / 1000));
 
+  // Name the app the way its row showed it (catalog name, current language).
+  function shownBindingLabel() {
+    const b = activeEntry?.deletedBindings?.[0];
+    if (!b || activeEntry?.deletedBindings?.length !== 1) return activeEntry?.label ?? '';
+    return getBindingDisplayName(b, language);
+  }
+
   const message =
     activeEntry.kind === 'identity'
       ? t('undoDeletedIdentity', { label: activeEntry.label })
-      : t('undoDeletedBinding', { label: activeEntry.label });
+      : t('undoDeletedBinding', { label: shownBindingLabel() });
 
   return (
     <div

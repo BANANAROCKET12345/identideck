@@ -131,7 +131,7 @@ export function ServiceBadge({
         <img
           src={localOfficialLogoPath}
           alt=""
-          loading="eager"
+          loading="lazy"
           decoding="async"
           onError={() => setLocalFailed(true)}
           className="h-full w-full object-cover"
@@ -156,7 +156,7 @@ export function ServiceBadge({
         <img
           src={logoUrls[imgIdx]}
           alt=""
-          loading="eager"
+          loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgIdx((prev) => prev + 1)}
@@ -283,7 +283,7 @@ export function IdentityLogoBadge({
         <img
           src={localPath}
           alt=""
-          loading="eager"
+          loading="lazy"
           decoding="async"
           onError={() => setFailed(true)}
           className="h-full w-full object-cover"

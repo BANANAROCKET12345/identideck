@@ -9,7 +9,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { getServiceById } from '../../data/serviceCatalog';
+import { getBindingDisplayName, getServiceById } from '../../data/serviceCatalog';
 import { getAuthMethodLabel, getBillingCycleLabel, useT } from '../../i18n/translations';
 import { useVaultStore } from '../../store/useVaultStore';
 import type { AppBinding, IdentityCard } from '../../types/vault';
@@ -22,6 +22,7 @@ import {
 import { ScrambleText, usePrefersReducedMotion } from '../MotionPrimitives';
 import { IdentityLogoBadge, ServiceBadge } from '../ServiceBadge';
 import { formatPriceAmount, getRenewalTone } from './walletUtils';
+import { SwipeableRow } from './SwipeableRow';
 
 export interface BindingRowProps {
   binding: AppBinding;
@@ -37,6 +38,12 @@ export interface BindingRowProps {
   onSelectCard: (cardId: string) => void;
   onEdit: (binding: AppBinding) => void;
   onDelete: (bindingId: string) => void;
+  /** Touch devices: swipe left for Edit / Delete. */
+  swipeEnabled?: boolean;
+  isSwipeOpen?: boolean;
+  onSwipeOpenChange?: (open: boolean) => void;
+  /** Right-click / Menu key: ask the list to open a context menu at (x, y). */
+  onRequestMenu?: (binding: AppBinding, x: number, y: number) => void;
 }
 
 /** One row of the grouped subscriptions list, with its expandable detail drawer. */
@@ -54,6 +61,10 @@ export function BindingRow({
   onSelectCard,
   onEdit,
   onDelete,
+  swipeEnabled = false,
+  isSwipeOpen = false,
+  onSwipeOpenChange,
+  onRequestMenu,
 }: BindingRowProps) {
   const { t, language } = useT();
   const privacyMode = useVaultStore((s) => s.privacyMode);
@@ -64,10 +75,7 @@ export function BindingRow({
       binding.serviceName,
       binding.serviceDomain,
     );
-    const displayName =
-      language === 'zh'
-        ? catalog.nameZh || binding.serviceName
-        : catalog.name || binding.serviceName;
+    const displayName = getBindingDisplayName(binding, language);
     const originIdentity = identityById.get(binding.identityId);
     const billingBankCard = binding.subscription?.paymentCardId
       ? identityById.get(binding.subscription.paymentCardId)
@@ -127,12 +135,53 @@ export function BindingRow({
           }`}
         >
           {/* Clean Grouped List Row (w/ Hover-Revealed 1-Click Copy on Desktop) */}
-          <div className="relative flex items-center">
+          <SwipeableRow
+            enabled={swipeEnabled}
+            isOpen={isSwipeOpen}
+            onOpenChange={(open) => onSwipeOpenChange?.(open)}
+            reduceMotion={prefersReducedMotion}
+            testId={`swipe-${binding.id}`}
+            actions={[
+              {
+                id: 'edit',
+                label: language === 'zh' ? '编辑' : 'Edit',
+                icon: <Pencil className="h-4 w-4" />,
+                tone: 'neutral',
+                onSelect: () => onEdit(binding),
+              },
+              {
+                id: 'delete',
+                label: language === 'zh' ? '删除' : 'Delete',
+                icon: <Trash2 className="h-4 w-4" />,
+                tone: 'danger',
+                onSelect: () => onDelete(binding.id),
+              },
+            ]}
+          >
+          <div
+            className={`relative flex items-center ${
+              swipeEnabled && (isHighlighted || isSpendHovered) ? 'bg-black/[0.04] dark:bg-white/[0.06]' : ''
+            }`}
+          >
             <button
               type="button"
               aria-expanded={isExpanded}
+              aria-haspopup={onRequestMenu ? 'menu' : undefined}
               data-testid={`binding-row-${binding.id}`}
               onClick={onToggle}
+              onContextMenu={(e) => {
+                if (!onRequestMenu) return;
+                e.preventDefault();
+                onRequestMenu(binding, e.clientX, e.clientY);
+              }}
+              onKeyDown={(e) => {
+                if (!onRequestMenu) return;
+                if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+                  e.preventDefault();
+                  const r = e.currentTarget.getBoundingClientRect();
+                  onRequestMenu(binding, r.left + 56, r.top + r.height - 4);
+                }
+              }}
               className="flex w-full items-center gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 text-left transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
             >
               <ServiceBadge
@@ -205,6 +254,7 @@ export function BindingRow({
               </button>
             )}
           </div>
+          </SwipeableRow>
 
           {/* Smooth Expandable In-Place Micro-Drawer */}
           <AnimatePresence initial={false}>
