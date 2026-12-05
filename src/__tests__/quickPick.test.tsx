@@ -81,4 +81,28 @@ describe('QuickPick — batch add with per-app subscription details', () => {
     expect((screen.getByLabelText(/Currency/i) as HTMLSelectElement).value).toBe('USD');
     expect(screen.getByTestId(`billing-card-${bankCard.id}`).className).toContain('ring-1');
   });
+  it('paste to recognise: pre-fills each app and stores the prices after confirming', async () => {
+    const identityId = firstEmailIdentityId();
+    const beforeIds = new Set(useVaultStore.getState().bindings.map((b) => b.id));
+    render(<QuickPickModal isOpen initialIdentityId={identityId} onClose={() => {}} />);
+
+    fireEvent.click(screen.getByTestId('paste-import-toggle'));
+    fireEvent.change(screen.getByTestId('paste-import-text'), {
+      target: { value: ['Netflix RM54.90 every 3rd', 'Spotify RM 15.90 day 21', 'grocery 12.00'].join(String.fromCharCode(10)) },
+    });
+    fireEvent.click(screen.getByTestId('paste-import-run'));
+    expect(screen.getByTestId('paste-import-results').querySelectorAll('li')).toHaveLength(2);
+    expect(screen.getByText(/1 line\(s\) not recognised/)).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('paste-import-apply'));
+    // Step 2, paid, per-app rows pre-filled
+    expect((screen.getByLabelText(/Netflix .*Price/i) as HTMLInputElement).value).toBe('54.9');
+    expect((screen.getByLabelText(/Spotify .*Renewal/i) as HTMLInputElement).value).toBe('21');
+
+    fireEvent.click(screen.getByText('Bind Selected (2)'));
+    const added = useVaultStore.getState().bindings.filter((b) => !beforeIds.has(b.id));
+    const bySvc = Object.fromEntries(added.map((b) => [b.serviceId, b.subscription]));
+    expect(bySvc.netflix).toMatchObject({ isPaid: true, price: 54.9, currency: 'MYR', renewalDay: 3 });
+    expect(bySvc.spotify).toMatchObject({ isPaid: true, price: 15.9, renewalDay: 21 });
+  });
 });

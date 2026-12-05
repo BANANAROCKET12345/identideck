@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent, useRef } from 'react';
 import { useDialogLayer } from '../hooks/useDialogLayer';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
+  ClipboardPaste,
   CreditCard,
   Globe,
   Plus,
@@ -43,6 +44,8 @@ import type {
 } from '../types/vault';
 import { formatIdentityIdentifier } from '../utils/mask';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
+import { PasteImportPanel } from './quickpick/PasteImportPanel';
+import type { PastedServiceGuess } from '../utils/pasteImport';
 
 export interface QuickPickModalProps {
   isOpen: boolean;
@@ -133,6 +136,7 @@ export function QuickPickModal({
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [renewalDayStr, setRenewalDayStr] = useState('');
   const [renewalMonthStr, setRenewalMonthStr] = useState('');
+  const [isPasteOpen, setIsPasteOpen] = useState(false);
   const [paymentCardId, setPaymentCardId] = useState('');
   const [note, setNote] = useState('');
   // Batch + paid: each selected service gets its own plan / price / renewal day
@@ -247,6 +251,7 @@ export function QuickPickModal({
     setPaymentCardId(defaultCard);
     setPerService({});
     setNote('');
+    setIsPasteOpen(false);
   }, [
     isOpen,
     editingBinding,
@@ -318,6 +323,52 @@ export function QuickPickModal({
       }
       return [...prev, item];
     });
+  };
+
+  const existingServiceIds = useMemo(
+    () => new Set(existingServiceMap.keys()),
+    [existingServiceMap],
+  );
+
+  /** Merge recognised apps into the selection and pre-fill what the paste told us. */
+  const applyPastedGuesses = (guesses: PastedServiceGuess[]) => {
+    if (guesses.length === 0) return;
+    const merged = [...selectedServices];
+    for (const g of guesses) {
+      if (!merged.some((svc) => svc.id === g.service.id)) merged.push(g.service);
+    }
+    setSelectedServices(merged);
+
+    const priced = guesses.filter((g) => g.price !== undefined);
+    if (priced.length > 0) {
+      setIsPaid(true);
+      const currencies = new Set(priced.map((g) => g.currency).filter(Boolean));
+      if (currencies.size === 1) setCurrency([...currencies][0] as CurrencyCode);
+      const cycles = new Set(priced.map((g) => g.cycle).filter(Boolean));
+      if (cycles.size === 1) setCycle([...cycles][0] as BillingCycle);
+      const months = new Set(priced.map((g) => g.renewalMonth).filter(Boolean));
+      if (months.size === 1) setRenewalMonthStr(String([...months][0]));
+    }
+
+    setPerService((prev) => {
+      const next = { ...prev };
+      for (const g of guesses) {
+        const row = next[g.service.id] ?? { planName: '', price: '', renewalDay: '' };
+        next[g.service.id] = {
+          ...row,
+          price: g.price !== undefined ? String(g.price) : row.price,
+          renewalDay: g.renewalDay ? String(g.renewalDay) : row.renewalDay,
+        };
+      }
+      return next;
+    });
+    if (merged.length === 1) {
+      const only = guesses[0];
+      if (only.price !== undefined) setPriceStr(String(only.price));
+      if (only.renewalDay) setRenewalDayStr(String(only.renewalDay));
+    }
+    setIsPasteOpen(false);
+    setStep(2);
   };
 
   const handleAddCustomService = () => {
@@ -627,8 +678,32 @@ export function QuickPickModal({
                     <Plus className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">{t('quickPickAddCustom')}</span>
                   </button>
+                  <button
+                    type="button"
+                    data-testid="paste-import-toggle"
+                    aria-expanded={isPasteOpen}
+                    onClick={() => setIsPasteOpen((v) => !v)}
+                    title={language === 'zh' ? '粘贴清单或账单，自动识别 App 和价格' : 'Paste a list or receipts to recognise apps and prices'}
+                    className={`inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                      isPasteOpen
+                        ? 'border-fg bg-fg text-white dark:text-[#09090B]'
+                        : 'border-black/[0.09] bg-white text-fg hover:bg-black/[0.04] dark:border-white/[0.1] dark:bg-[#18181D] dark:hover:bg-white/[0.09]'
+                    }`}
+                  >
+                    <ClipboardPaste className="h-3.5 w-3.5" />
+                    <span>{language === 'zh' ? '粘贴识别' : 'Paste'}</span>
+                  </button>
                 </div>
               </div>
+
+              <AnimatePresence initial={false}>
+                {isPasteOpen && (
+                  <PasteImportPanel
+                    existingServiceIds={existingServiceIds}
+                    onApply={applyPastedGuesses}
+                  />
+                )}
+              </AnimatePresence>
 
               <div className="mask-fade-right no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8">
                 <button
