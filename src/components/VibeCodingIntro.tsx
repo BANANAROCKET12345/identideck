@@ -285,7 +285,7 @@ export function VibeCodingIntro({ isOpen, onComplete }: VibeCodingIntroProps) {
                       <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]/85" />
                       <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]/85" />
                       <span className="ml-2 font-mono text-xs text-fg-3">
-                        antigravity — identideck/src
+                        identideck/src
                       </span>
                     </div>
 
