@@ -19,6 +19,15 @@ import { getBindingsForIdentity, useVaultStore } from '../store/useVaultStore';
 import type { IdentityCard, IdentityType } from '../types/vault';
 import { usePrefersReducedMotion } from './MotionPrimitives';
 import { IdentityLogoBadge } from './ServiceBadge';
+import { resolveIdentityAuraHex } from '../data/bankCardSkins';
+import { hexLuminance } from './wallet/walletUtils';
+
+/** The card's own colour for its selection marker; near-black / near-white fall back to the text colour. */
+function markerAccent(card: IdentityCard): string | undefined {
+  const hex = resolveIdentityAuraHex(card);
+  const lum = hexLuminance(hex);
+  return lum > 0.03 && lum < 0.85 ? hex : undefined;
+}
 
 export type SidebarGroupId = 'views' | 'identity' | 'bank';
 
@@ -148,6 +157,7 @@ function SidebarNavContent({
     group: SidebarGroupId,
     itemKey: string,
     isActive: boolean,
+    accent?: string,
   ) => {
     const isGhost = !supportsViewTransition && ghostKey === itemKey && !isActive;
 
@@ -171,7 +181,11 @@ function SidebarNavContent({
         data-sidebar-pill={group}
         className={`pointer-events-none absolute inset-0 rounded-xl bg-[rgba(17,17,19,0.075)] dark:bg-[rgba(255,255,255,0.10)] ${vtClass} ${fallbackClass}`}
       >
-        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-fg" />
+        <span
+          data-testid={accent ? 'sidebar-accent-marker' : undefined}
+          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-fg transition-colors duration-500"
+          style={accent ? { backgroundColor: accent } : undefined}
+        />
       </span>
     );
   };
@@ -206,6 +220,7 @@ function SidebarNavContent({
     trailing,
     onClick,
     testId,
+    accent,
   }: {
     group: SidebarGroupId;
     id: string;
@@ -214,6 +229,7 @@ function SidebarNavContent({
     trailing?: ReactNode;
     onClick: () => void;
     testId?: string;
+    accent?: string;
   }) => {
     const itemKey = `${group}:${id}`;
     const isActive = selection.group === group && selection.id === id;
@@ -238,7 +254,7 @@ function SidebarNavContent({
             : 'font-medium text-fg-2 hover:bg-black/[0.035] hover:text-fg dark:hover:bg-white/[0.04]'
         }`}
       >
-        {renderHighlightPill(group, itemKey, isActive)}
+        {renderHighlightPill(group, itemKey, isActive, accent)}
         <span className="relative z-10 flex shrink-0 items-center justify-center">
           {icon}
         </span>
@@ -310,6 +326,7 @@ function SidebarNavContent({
                   trailing: countsByCard.get(card.id) ?? 0,
                   onClick: () => onSelectCard(card),
                   testId: `sidebar-card-${card.id}`,
+                  accent: markerAccent(card),
                 }),
               )}
             </div>
@@ -343,6 +360,7 @@ function SidebarNavContent({
                   trailing: last4Text,
                   onClick: () => onSelectCard(card),
                   testId: `sidebar-card-${card.id}`,
+                  accent: markerAccent(card),
                 });
               })}
             </div>

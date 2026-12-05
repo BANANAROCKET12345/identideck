@@ -4,7 +4,14 @@ import { CommandSearchModal, type CommandAction } from '../components/CommandSea
 import { RowContextMenu } from '../components/wallet/RowContextMenu';
 import { SortMenu } from '../components/wallet/SortMenu';
 import { SwipeableRow } from '../components/wallet/SwipeableRow';
-import { readBindingSortMode, sortBindingLinks, writeBindingSortMode } from '../components/wallet/walletUtils';
+import {
+  getRenewalTone,
+  hexLuminance,
+  readBindingSortMode,
+  sortBindingLinks,
+  spendSegmentColor,
+  writeBindingSortMode,
+} from '../components/wallet/walletUtils';
 import { useVaultStore } from '../store/useVaultStore';
 import type { AppBinding } from '../types/vault';
 
@@ -209,5 +216,26 @@ describe('Command search actions', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onClose).toHaveBeenCalled();
     expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('colour with meaning', () => {
+  it('spend segments keep the brand colour unless it vanishes into the page', () => {
+    expect(spendSegmentColor('#D97757', 'dark')).toBe('#D97757');
+    expect(spendSegmentColor('#D97757', 'light')).toBe('#D97757');
+    expect(spendSegmentColor('#000000', 'dark')).toBe('#A1A1AA'); // black brand on dark page
+    expect(spendSegmentColor('#000000', 'light')).toBe('#000000');
+    expect(spendSegmentColor('#FFFFFF', 'light')).toBe('#71717A'); // white brand on light page
+    expect(spendSegmentColor(undefined, 'light')).toBe('#71717A');
+  });
+  it('luminance is sane for black, white and junk', () => {
+    expect(hexLuminance('#000')).toBe(0);
+    expect(hexLuminance('#ffffff')).toBeCloseTo(1);
+    expect(hexLuminance('nope')).toBe(0.5);
+  });
+  it('renewal scale: ≤2 days rose, ≤7 days amber, otherwise quiet grey', () => {
+    expect(getRenewalTone('urgent').text).toContain('rose');
+    expect(getRenewalTone('soon').text).toContain('amber');
+    expect(getRenewalTone('safe').text).toBe('text-fg-3');
   });
 });

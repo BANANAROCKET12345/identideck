@@ -9,7 +9,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-111113?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Vite 6](https://img.shields.io/badge/Vite-6-111113?style=flat-square&logo=vite&logoColor=BD34FE)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-111113?style=flat-square&logo=tailwindcss&logoColor=06B6D4)
-![Vitest 91 tests](https://img.shields.io/badge/Vitest-91_tests-111113?style=flat-square)
+![Vitest 94 tests](https://img.shields.io/badge/Vitest-94_tests-111113?style=flat-square)
 ![License MIT](https://img.shields.io/badge/License-MIT-52525B?style=flat-square)
 
 [**截图 / Screenshots**](#-截图--screenshots) · [**简体中文**](#-简体中文) · [**English**](#-english)
@@ -104,7 +104,7 @@ IdentiDeck 记录的是**身份（邮箱 / 手机号）→ 登录方式 → App 
 npm install
 npm run dev          # 开发服务器
 npm run typecheck    # 类型检查（tsconfig.app.json + tsconfig.node.json）
-npm run test         # 91 个测试（加密、同步决策与 store 级同步、Token/本地加密存储、撤销、粘贴识别、弹层、排序/左滑/右键菜单/命令与组件）
+npm run test         # 94 个测试（加密、同步决策与 store 级同步、Token/本地加密存储、撤销、粘贴识别、弹层、排序/左滑/右键菜单/命令与组件）
 npm run e2e -- --url http://127.0.0.1:4173   # 真浏览器巡检：桌面 + iPhone 17 Pro Max，深浅色（需先 build + preview，使用本机 Chrome，可用 CHROME_PATH 指定）
 npm run build        # 生产构建（含 PWA）
 npm run preview      # 预览生产构建
@@ -172,7 +172,7 @@ IdentiDeck records the links between **identities (email / phone) → sign-in me
 npm install
 npm run dev          # dev server
 npm run typecheck    # type-check (tsconfig.app.json + tsconfig.node.json)
-npm run test         # 91 tests (crypto, sync decisions + store-level sync, sealed token/vault storage, undo, paste parser, dialog layers, sort/swipe/context menu/commands, components)
+npm run test         # 94 tests (crypto, sync decisions + store-level sync, sealed token/vault storage, undo, paste parser, dialog layers, sort/swipe/context menu/commands, components)
 npm run e2e -- --url http://127.0.0.1:4173   # real-browser tour: desktop + iPhone 17 Pro Max, dark/light (build + preview first; uses local Chrome, override with CHROME_PATH)
 npm run build        # production build incl. PWA
 npm run preview      # preview the production build

@@ -1,5 +1,6 @@
 import type { CarrierSimArtworkId } from '../components/SimCardArtwork';
 import type { CardTheme, IdentityCard } from '../types/vault';
+import { findCatalogService } from './serviceCatalog';
 
 export type BankArtworkId =
   | 'maybank-mae'
@@ -1106,6 +1107,14 @@ export function resolveIdentityAuraHex(identity?: IdentityCard | null): string {
   if (wantsAuthentic && identity.type === 'phone') {
     const simSkin = getCarrierSimSkin(identity.provider, identity.simCarrier);
     if (simSkin) return simSkin.auraHex;
+  }
+  // Neutral card themes (titanium / silver) carry no colour of their own: use the
+  // provider's brand colour (Gmail red, iCloud blue...) so every card has an accent.
+  // A colour theme the user picked is visible on the card, so it wins.
+  if (identity.cardTheme === 'titanium' || identity.cardTheme === 'silver' || !identity.cardTheme) {
+    const service =
+      findCatalogService(identity.provider) ?? findCatalogService(`${identity.provider}-mail`);
+    if (service?.brandColor) return service.brandColor;
   }
   return THEME_AURA_FALLBACK[identity.cardTheme] ?? '#71717A';
 }

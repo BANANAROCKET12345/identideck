@@ -2051,6 +2051,14 @@ const SERVICE_ID_ALIASES: Record<string, string> = {
   chatgpt: 'openai',
 };
 
+/** Catalog entry for an id or alias, or undefined (no guessing for unknown ids). */
+export function findCatalogService(id?: string): ServiceCatalogItem | undefined {
+  if (!id) return undefined;
+  const normalized = id.trim().toLowerCase();
+  const aliasedId = SERVICE_ID_ALIASES[normalized] ?? normalized;
+  return SERVICE_BY_ID[aliasedId] ?? SERVICE_BY_ID[normalized];
+}
+
 /** The name a binding's row shows: catalog name in the UI language, else what was stored. */
 export function getBindingDisplayName(
   binding: Pick<AppBinding, 'serviceId' | 'serviceName' | 'serviceDomain'>,

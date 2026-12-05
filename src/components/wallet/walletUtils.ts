@@ -2,13 +2,30 @@ import { useEffect, useState } from 'react';
 import type { AppBinding, CurrencyCode } from '../../types/vault';
 import { getSubscriptionCountdown, type RenewalUrgency } from '../../utils/renewal';
 
-export const SPEND_SEGMENT_CLASSES = [
-  'bg-[#18181B] dark:bg-[#E4E4E7]',
-  'bg-[#71717A] dark:bg-[#71717A]',
-  'bg-[#A1A1AA] dark:bg-[#52525B]',
-  'bg-[#D4D4D8] dark:bg-[#3F3F46]',
-  'bg-[#E4E4E7] dark:bg-[#27272A]',
-] as const;
+/** Relative luminance (0 black – 1 white) of a #rgb / #rrggbb colour. */
+export function hexLuminance(hex: string): number {
+  let h = hex.replace('#', '').trim();
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return 0.5;
+  const ch = [0, 2, 4].map((i) => {
+    const v = parseInt(h.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/**
+ * Colour of an app's segment in the spend bar: its brand colour, so the bar
+ * matches the icons below it. Brands too close to the page (black on dark,
+ * white on light) fall back to a neutral that stays visible.
+ */
+export function spendSegmentColor(brandColor: string | undefined, theme: 'light' | 'dark'): string {
+  if (!brandColor) return theme === 'dark' ? '#A1A1AA' : '#71717A';
+  const lum = hexLuminance(brandColor);
+  if (theme === 'dark' && lum < 0.045) return '#A1A1AA';
+  if (theme === 'light' && lum > 0.8) return '#71717A';
+  return brandColor;
+}
 
 // Approximate FX weights used strictly for visual proportion bar widths when multiple currencies mix on one card
 export const CURRENCY_WEIGHT_MYR: Record<CurrencyCode, number> = {
@@ -24,17 +41,18 @@ export function getRenewalTone(urgency: RenewalUrgency): {
   dot: string;
 } {
   switch (urgency) {
+    // Same scale as the subscription overview: ≤2 days rose, ≤7 days amber, else quiet.
     case 'urgent':
       return {
-        text: 'text-rose-600/90 dark:text-rose-300/90',
-        bar: 'bg-rose-500/80 dark:bg-rose-400/80',
-        dot: 'bg-rose-500/80',
+        text: 'text-rose-600 dark:text-rose-300',
+        bar: 'bg-rose-500/85 dark:bg-rose-400/85',
+        dot: 'bg-rose-500',
       };
     case 'soon':
       return {
-        text: 'text-[#3F3F46] dark:text-[#D4D4D8]',
-        bar: 'bg-zinc-500 dark:bg-zinc-400',
-        dot: 'bg-zinc-500 dark:bg-zinc-300',
+        text: 'text-amber-700 dark:text-amber-300',
+        bar: 'bg-amber-500/85 dark:bg-amber-400/80',
+        dot: 'bg-amber-500',
       };
     default:
       return {

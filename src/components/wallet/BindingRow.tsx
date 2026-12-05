@@ -197,12 +197,6 @@ export function BindingRow({
                   <span className="truncate text-[14px] font-semibold tracking-tight text-fg">
                     {displayName}
                   </span>
-                  {renewalInfo?.urgency === 'urgent' && (
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"
-                      title={formatRenewalRelative(renewalInfo, language)}
-                    />
-                  )}
                 </div>
                 <p className="mt-0.5 truncate text-xs text-fg-3">
                   {metaSegments.join(' · ')}
@@ -211,8 +205,19 @@ export function BindingRow({
 
               <div className="flex shrink-0 items-center gap-2 sm:pr-7">
                 {rightPriceDisplay ? (
-                  <span className="text-[13px] font-semibold tabular-nums text-fg">
-                    {rightPriceDisplay}
+                  <span className="flex flex-col items-end leading-tight">
+                    <span className="text-[13px] font-semibold tabular-nums text-fg">
+                      {rightPriceDisplay}
+                    </span>
+                    {/* Only a renewal within a week earns colour; the rest stays quiet. */}
+                    {renewalInfo && renewalTone && renewalInfo.urgency !== 'safe' && (
+                      <span
+                        data-testid={`renewal-hint-${binding.id}`}
+                        className={`mt-0.5 text-[11px] font-medium tabular-nums ${renewalTone.text}`}
+                      >
+                        {formatRenewalRelative(renewalInfo, language, true)}
+                      </span>
+                    )}
                   </span>
                 ) : (
                   <span className="text-xs text-fg-3">

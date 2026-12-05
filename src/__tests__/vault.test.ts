@@ -1078,6 +1078,12 @@ describe('IdentiDeck — Physical Bank Cards & Dual-Link Subscription Billing', 
     expect(
       resolveIdentityAuraHex({ ...maybankCard, useAuthenticSkin: false, cardTheme: 'navy' }),
     ).toBe('#2563EB');
+    // Neutral themes take the provider's brand colour; a colour theme the user picked wins
+    const gmailCard = demo.identities.find((c) => c.id === DEMO_IDENTITY_IDS.primaryGmail)!;
+    expect(gmailCard.cardTheme).toBe('titanium');
+    expect(resolveIdentityAuraHex(gmailCard)).toBe('#EA4335');
+    expect(resolveIdentityAuraHex({ ...gmailCard, cardTheme: 'emerald' })).toBe('#10B981');
+    expect(resolveIdentityAuraHex({ ...gmailCard, provider: 'unknown-mail-host' })).toBe('#71717A');
 
     // Verify ALL 52 banks have bundled local official App Store / official logos on disk
     expect(LOCAL_BANK_LOGO_IDS.size).toBe(52);

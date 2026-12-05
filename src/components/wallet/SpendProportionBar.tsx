@@ -6,7 +6,8 @@ export interface SpendSegment {
   displayAmount: string;
   percent: number;
   rawPercent: number;
-  toneClass: string;
+  /** Brand colour of the app (already contrast-checked for the theme). */
+  color: string;
 }
 
 export interface SpendProportionBarProps {
@@ -18,7 +19,8 @@ export interface SpendProportionBarProps {
 }
 
 /**
- * Interactive 6px Rounded Segmented Spend Proportion Bar (Monochrome Titanium Scale)
+ * Interactive 6px segmented spend bar. Each app keeps its brand colour, so the
+ * bar, its legend and the app icons below read as one.
  */
 export function SpendProportionBar({
   segments,
@@ -53,8 +55,9 @@ export function SpendProportionBar({
               style={{
                 width: `${Math.max(3, seg.rawPercent)}%`,
                 opacity: isDimmed ? 0.32 : 1,
+                backgroundColor: seg.color,
               }}
-              className={`h-full cursor-pointer first:rounded-l-full last:rounded-r-full transition-[width,opacity] duration-200 focus:outline-none ${seg.toneClass}`}
+              className="h-full cursor-pointer first:rounded-l-full last:rounded-r-full transition-[width,opacity,background-color] duration-200 focus:outline-none"
             />
           );
         })}
@@ -78,9 +81,7 @@ export function SpendProportionBar({
                   : 'text-fg-2 hover:text-fg'
               }`}
             >
-              <span
-                className={`h-2 w-2 shrink-0 rounded-full ${seg.toneClass}`}
-              />
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
               <span className="font-medium text-fg">
                 {seg.name}
               </span>

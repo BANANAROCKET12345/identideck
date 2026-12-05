@@ -1293,8 +1293,8 @@ export function RelationshipGraph({
                               data-testid={`graph-renewal-chip-${group.serviceId}`}
                               className={`hidden sm:inline text-xs font-medium ${
                                 group.soonestRenewal.urgency === 'urgent'
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : 'text-fg-2'
+                                  ? 'text-rose-600 dark:text-rose-300'
+                                  : 'text-amber-700 dark:text-amber-300'
                               }`}
                             >
                               {formatRenewalRelative(

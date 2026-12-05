@@ -68,7 +68,7 @@ import { SortMenu } from './wallet/SortMenu';
 import { RowContextMenu, type ContextMenuItem } from './wallet/RowContextMenu';
 import {
   CURRENCY_WEIGHT_MYR,
-  SPEND_SEGMENT_CLASSES,
+  spendSegmentColor,
   escapeAttrValue,
   getRenewalTone,
   formatPriceAmount,
@@ -111,6 +111,7 @@ export function WalletDeck({
   const prefersReducedMotion = usePrefersReducedMotion();
   const isDesktop = useIsDesktopLg();
 
+  const theme = useVaultStore((s) => s.theme);
   const identities = useVaultStore((s) => s.identities);
   const bindings = useVaultStore((s) => s.bindings);
   const selectedIdentityId = useVaultStore((s) => s.selectedIdentityId);
@@ -284,6 +285,7 @@ export function WalletDeck({
       isLifetime: boolean;
       displayAmount: string;
       weightMyr: number;
+      brandColor: string;
     }> = [];
 
     for (const { binding } of activeBindingLinks) {
@@ -305,6 +307,7 @@ export function WalletDeck({
           ? catalog.nameZh || binding.serviceName
           : catalog.name || binding.serviceName;
       const weightMyr = monthlyAmount * (CURRENCY_WEIGHT_MYR[currency] ?? 1);
+      const brandColor = catalog.brandColor;
       const displayAmount = `${currency} ${formatPriceAmount(monthlyAmount)}${
         isLifetime ? '' : language === 'zh' ? '/月' : '/mo'
       }`;
@@ -316,6 +319,7 @@ export function WalletDeck({
         isLifetime,
         displayAmount,
         weightMyr,
+        brandColor,
       });
     }
 
@@ -324,13 +328,13 @@ export function WalletDeck({
     const totalWeight = raw.reduce((acc, item) => acc + item.weightMyr, 0);
     if (totalWeight <= 0) return [];
 
-    return raw.map((item, idx) => ({
+    return raw.map((item) => ({
       ...item,
-      toneClass: SPEND_SEGMENT_CLASSES[idx % SPEND_SEGMENT_CLASSES.length],
+      color: spendSegmentColor(item.brandColor, theme),
       percent: Math.max(2, Math.round((item.weightMyr / totalWeight) * 100)),
       rawPercent: (item.weightMyr / totalWeight) * 100,
     }));
-  }, [activeBindingLinks, language]);
+  }, [activeBindingLinks, language, theme]);
 
   const handleStepCard = useCallback(
     (dir: -1 | 1) => {
@@ -706,13 +710,15 @@ export function WalletDeck({
           className="w-full min-w-0 lg:sticky lg:top-20"
         >
           {isDesktop ? (
-            <div className="relative">
+            // `isolate`: own stacking context, so the -z aura layers paint above the
+            // page background instead of disappearing beneath it.
+            <div className="relative isolate">
               {/* Secondary Differential Parallax Depth Backdrop (Desktop 60fps optical depth) */}
               <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-3 -top-3 bottom-4 -z-20 rounded-[32px] opacity-[0.06] blur-2xl dark:opacity-[0.11]"
+                className="pointer-events-none absolute inset-x-0 -top-6 bottom-0 -z-20 rounded-[48px] opacity-[0.18] blur-3xl transition-[background] duration-700 dark:opacity-[0.2]"
                 style={{
-                  background: `radial-gradient(circle at 50% 35%, ${auraHex}, transparent 72%)`,
+                  background: `radial-gradient(ellipse 55% 50% at 50% 45%, ${auraHex}, transparent 72%)`,
                   y: prefersReducedMotion ? 0 : rawBackdropParallaxY,
                 }}
               />
@@ -720,7 +726,7 @@ export function WalletDeck({
               {/* Primary Brand Ambient Aura Glow w/ GPU Scroll Parallax */}
               <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-4 bottom-2 -z-10 h-44 rounded-full blur-3xl transition-colors duration-700 opacity-[0.14] dark:opacity-[0.22]"
+                className="pointer-events-none absolute inset-x-4 bottom-2 -z-10 h-44 rounded-full blur-3xl transition-colors duration-700 opacity-[0.26] dark:opacity-[0.28]"
                 style={{
                   backgroundColor: auraHex,
                   y: prefersReducedMotion ? 0 : rawAuraParallaxY,
@@ -814,11 +820,11 @@ export function WalletDeck({
             </div>
           ) : (
             /* MOBILE (< lg): Native 1:1 Horizontal Scroll-Snap Physical Card Carousel + Leica Optical Ruler */
-            <div className="relative -mx-4 sm:-mx-6">
+            <div className="relative isolate -mx-4 sm:-mx-6">
               {/* Soft Brand Ambient Aura Glow w/ GPU Scroll Parallax */}
               <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-10 bottom-1 -z-10 h-36 rounded-full blur-3xl transition-colors duration-700 opacity-[0.16] dark:opacity-[0.24]"
+                className="pointer-events-none absolute inset-x-6 bottom-1 -z-10 h-44 rounded-full blur-3xl transition-colors duration-700 opacity-[0.28] dark:opacity-[0.3]"
                 style={{
                   backgroundColor: auraHex,
                   y: prefersReducedMotion ? 0 : rawAuraParallaxY,
