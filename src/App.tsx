@@ -11,6 +11,7 @@ import { flushSync } from 'react-dom';
 import { preloadable } from './utils/preloadable';
 import {
   ArrowRightLeft,
+  CalendarPlus,
   Cloud,
   CreditCard,
   EyeOff,
@@ -34,6 +35,8 @@ import { VibeCodingIntro } from './components/VibeCodingIntro';
 import { WalletDeck } from './components/WalletDeck';
 import { useT } from './i18n/translations';
 import { useVaultStore } from './store/useVaultStore';
+import { getBindingDisplayName } from './data/serviceCatalog';
+import { exportRenewalCalendar } from './utils/calendarExport';
 import { hasOpenDialogLayer } from './hooks/useDialogLayer';
 import type { AppBinding, IdentityCard, IdentityType } from './types/vault';
 
@@ -130,6 +133,7 @@ export function App() {
   const setSelectedIdentityId = useVaultStore((s) => s.setSelectedIdentityId);
   const selectedIdentityId = useVaultStore((s) => s.selectedIdentityId);
   const identities = useVaultStore((s) => s.identities);
+  const bindings = useVaultStore((s) => s.bindings);
   const theme = useVaultStore((s) => s.theme);
   const togglePrivacyMode = useVaultStore((s) => s.togglePrivacyMode);
   const toggleTheme = useVaultStore((s) => s.toggleTheme);
@@ -620,6 +624,19 @@ export function App() {
         icon: <Languages className={icon} />,
         run: () => toggleLanguage(),
       },
+      ...(bindings.some((b) => b.subscription?.isPaid)
+        ? [
+            {
+              id: 'calendar',
+              label: zh ? '导出续费日历（.ics）' : 'Export renewal calendar (.ics)',
+              keywords: 'calendar ics export renewal reminder trial google apple outlook 日历 导出 续费 提醒 试用 扣款',
+              icon: <CalendarPlus className={icon} />,
+              run: () => {
+                exportRenewalCalendar(bindings, language, (b) => getBindingDisplayName(b, language));
+              },
+            },
+          ]
+        : []),
       {
         id: 'backup',
         label: zh ? '备份与加密同步' : 'Backup & encrypted sync',
@@ -648,6 +665,7 @@ export function App() {
   }, [
     language,
     identities.length,
+    bindings,
     activeView,
     privacyMode,
     theme,
@@ -742,6 +760,7 @@ export function App() {
                 onSelectCard={handleSelectCardFromDeck}
                 highlightedBindingId={highlightedBindingId}
                 onViewInGraph={handleIsolateServiceInGraph}
+                onJumpToBinding={handleJumpToWallet}
               />
             ) : (
               <Suspense

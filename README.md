@@ -9,7 +9,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-111113?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Vite 6](https://img.shields.io/badge/Vite-6-111113?style=flat-square&logo=vite&logoColor=BD34FE)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-111113?style=flat-square&logo=tailwindcss&logoColor=06B6D4)
-![Vitest 94 tests](https://img.shields.io/badge/Vitest-94_tests-111113?style=flat-square)
+![Vitest 110 tests](https://img.shields.io/badge/Vitest-110_tests-111113?style=flat-square)
 ![License MIT](https://img.shields.io/badge/License-MIT-52525B?style=flat-square)
 
 [**截图 / Screenshots**](#-截图--screenshots) · [**简体中文**](#-简体中文) · [**English**](#-english)
@@ -76,6 +76,9 @@ IdentiDeck 记录的是**身份（邮箱 / 手机号）→ 登录方式 → App 
 | 粘贴识别 | 在"添加 App"里粘贴 App 清单、扣款短信或账单行，本机识别出 App、价格（RM / S$ / US$ / $ / ¥ / 元）、周期和续费日，勾选确认后预填到每个 App；不联网 |
 | 关系图 | 同一屏显示"身份 → App"登录链路和"银行卡 → App"扣款链路，点任意节点可以只看它的完整路径 |
 | 订阅账单 | 按卡汇总月支出，显示最近续费 |
+| 免费试用 | 付费 App 可以记下"免费试用到期日"。试用期内，行上直接显示"试用剩 N 天"（7 天内琥珀、2 天内玫红，和续费同一套颜色），到期后自动回到正常续费日 |
+| 续费日历 | 在订阅账单或 `Ctrl/⌘+K`（搜"日历"）导出 `.ics`，导入 Google / Apple / Outlook 日历：每个订阅一条重复日程，扣款前一天 9:00 提醒；试用到期提前 3 天和 1 天提醒。本机生成，不含账号名、卡号和备注 |
+| 30 天时间线 | 桌面卡包下方：所有卡未来 30 天的扣款按日期排在一条轴上，点一项跳到对应卡和那一行 |
 | 迁移清单 | 换号或换卡时，逐项勾选需要改绑的服务，进度保存在本地；可以复制成 Markdown |
 | 搜索 | `Cmd/Ctrl + K` 或 `/`，按 App、邮箱、卡号后四位反查 |
 | 快捷键 | `[` `]` 上一张 / 下一张卡，`1-9` 直达，`N` 添加 App，`G` 卡包 ⇄ 关系图，`P` 隐私模式；弹窗打开时单键快捷键不生效，`Esc` 只关最上层 |
@@ -104,7 +107,7 @@ IdentiDeck 记录的是**身份（邮箱 / 手机号）→ 登录方式 → App 
 npm install
 npm run dev          # 开发服务器
 npm run typecheck    # 类型检查（tsconfig.app.json + tsconfig.node.json）
-npm run test         # 94 个测试（加密、同步决策与 store 级同步、Token/本地加密存储、撤销、粘贴识别、弹层、排序/左滑/右键菜单/命令与组件）
+npm run test         # 110 个测试（加密、同步决策与 store 级同步、Token/本地加密存储、撤销、粘贴识别、弹层、排序/左滑/右键菜单/命令与组件、免费试用、.ics 日历、30 天时间线）
 npm run e2e -- --url http://127.0.0.1:4173   # 真浏览器巡检：桌面 + iPhone 17 Pro Max，深浅色（需先 build + preview，使用本机 Chrome，可用 CHROME_PATH 指定）
 npm run build        # 生产构建（含 PWA）
 npm run preview      # 预览生产构建
@@ -120,6 +123,7 @@ npm run preview      # 预览生产构建
 - 粘贴识别是基于规则的本地解析，不是 AI；写法太随意的账单行可能认不出，需要手动补。不能直接连接邮箱或银行。
 - 震动反馈用的是 Web Vibration API，iPhone 的 Safari 不支持，在 iPhone 上没有震动。
 - 年付订阅如果没填续费月份，就不显示倒计时（不知道具体日期，不会假装按月算）。
+- 续费日历是一次性导出的文件，不会自动同步：改了价格或续费日要重新导出（同一订阅的日程 UID 不变，日历一般会覆盖旧的）。iPhone 上点导出后需要手动点"添加到日历"。每月 29 / 30 日续费没有各家日历都支持的重复规则，所以写成未来 12 个月的单独日程。
 
 ---
 
@@ -144,6 +148,9 @@ IdentiDeck records the links between **identities (email / phone) → sign-in me
 | Paste to recognise | In "Add apps", paste a list of apps, receipt texts or statement lines. Apps, prices (RM / S$ / US$ / $ / ¥ / 元), cycles and renewal days are recognised on the device, previewed with checkboxes, then pre-filled per app. No network |
 | Relationship graph | Sign-in links (identity → app) and billing links (card → app) on one screen; tap any node to isolate its path |
 | Subscription overview | Monthly spend per card, plus the next renewal |
+| Free trials | Paid apps can record a free-trial end date. While the trial runs, the row says "Trial Nd" (amber within 7 days, rose within 2, the same scale as renewals); afterwards it falls back to the regular renewal day |
+| Renewal calendar | Export an `.ics` from the subscription overview or `Ctrl/⌘+K` ("calendar") for Google / Apple / Outlook: one repeating event per subscription with a 09:00 reminder the day before, and 3-day + 1-day reminders for trial ends. Built on the device; no account names, card numbers or notes |
+| 30-day timeline | Desktop, under the wallet: every charge in the next 30 days across all cards on one date axis. Click one to jump to its card and row |
 | Migration checklist | When you change a number or card, tick off each service to re-link. Progress is saved locally and can be copied as Markdown |
 | Search | `Cmd/Ctrl + K` or `/`, by app, email or last four card digits |
 | Shortcuts | `[` `]` previous / next card, `1-9` jump, `N` add apps, `G` wallet ⇄ graph, `P` privacy. Single-key shortcuts are off while a dialog is open; `Esc` closes only the top layer |
@@ -172,7 +179,7 @@ IdentiDeck records the links between **identities (email / phone) → sign-in me
 npm install
 npm run dev          # dev server
 npm run typecheck    # type-check (tsconfig.app.json + tsconfig.node.json)
-npm run test         # 94 tests (crypto, sync decisions + store-level sync, sealed token/vault storage, undo, paste parser, dialog layers, sort/swipe/context menu/commands, components)
+npm run test         # 110 tests (crypto, sync decisions + store-level sync, sealed token/vault storage, undo, paste parser, dialog layers, sort/swipe/context menu/commands, components, free trials, .ics calendar, 30-day timeline)
 npm run e2e -- --url http://127.0.0.1:4173   # real-browser tour: desktop + iPhone 17 Pro Max, dark/light (build + preview first; uses local Chrome, override with CHROME_PATH)
 npm run build        # production build incl. PWA
 npm run preview      # preview the production build
@@ -184,6 +191,7 @@ npm run preview      # preview the production build
 - Paste-to-recognise is a rule-based local parser, not AI. Loosely written lines may be missed and need manual entry. There is no direct email or bank connection.
 - Haptics use the Web Vibration API, which iPhone Safari does not support.
 - Yearly plans without a renewal month show no countdown (the date is unknown, so it is not faked as monthly).
+- The renewal calendar is a one-off file, not a live feed: re-export after changing a price or renewal day (event UIDs stay the same, so calendars usually replace the old ones). On iPhone, tap "Add to Calendar" after exporting. Monthly renewals on day 29/30 have no repeat rule every calendar supports, so they are written as the next 12 months of single events.
 
 ### Tech stack
 

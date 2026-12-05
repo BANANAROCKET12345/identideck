@@ -64,6 +64,7 @@ import { BindingRow } from './wallet/BindingRow';
 import { EmptyWallet } from './wallet/EmptyWallet';
 import { SortableStackedCard } from './wallet/SortableStackedCard';
 import { SpendProportionBar } from './wallet/SpendProportionBar';
+import { RenewalTimeline } from './wallet/RenewalTimeline';
 import { SortMenu } from './wallet/SortMenu';
 import { RowContextMenu, type ContextMenuItem } from './wallet/RowContextMenu';
 import {
@@ -93,6 +94,8 @@ export interface WalletDeckProps {
   highlightedBindingId?: string | null;
   /** Open the relationship graph isolated on this service. */
   onViewInGraph?: (serviceId: string) => void;
+  /** Select a card and reveal one of its rows (used by the 30-day timeline). */
+  onJumpToBinding?: (identityId: string, bindingId: string) => void;
 }
 
 export function WalletDeck({
@@ -106,6 +109,7 @@ export function WalletDeck({
   onSelectCard,
   highlightedBindingId,
   onViewInGraph,
+  onJumpToBinding,
 }: WalletDeckProps) {
   const { t, language } = useT();
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -1538,6 +1542,18 @@ export function WalletDeck({
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Desktop only: the space under the wallet shows what's about to be charged, across all cards. */}
+      {isDesktop && onJumpToBinding && (
+        <div className="mt-8">
+          <RenewalTimeline
+            bindings={bindings}
+            identities={identities}
+            language={language}
+            onJump={onJumpToBinding}
+          />
+        </div>
+      )}
 
       {rowMenu && (
         <RowContextMenu

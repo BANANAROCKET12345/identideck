@@ -1,4 +1,5 @@
 import { computeSubscriptionTotals } from '../store/useVaultStore';
+import { isValidIsoDate } from '../types/vault';
 import type {
   AppBinding,
   CurrencySubtotal,
@@ -17,6 +18,8 @@ export interface RenewalCountdownInfo {
   renewalDay: number;
   /** Set for yearly renewals (1..12) */
   renewalMonth?: number;
+  /** The date is the end of a free trial (first charge), not a regular renewal */
+  isTrial?: boolean;
 }
 
 export interface UpcomingRenewalItem {
@@ -152,7 +155,10 @@ export function getSubscriptionCountdown(
   sub: SubscriptionMeta | undefined,
   now: Date = new Date(),
 ): RenewalCountdownInfo | null {
-  if (!sub?.isPaid || sub.cycle === 'lifetime' || !sub.renewalDay) return null;
+  if (!sub?.isPaid) return null;
+  const trial = getTrialCountdown(sub, now);
+  if (trial) return trial;
+  if (sub.cycle === 'lifetime' || !sub.renewalDay) return null;
   if (sub.cycle === 'yearly') {
     if (!sub.renewalMonth) return null;
     return getRenewalCountdown(sub.renewalDay, now, sub.renewalMonth);
@@ -160,11 +166,60 @@ export function getSubscriptionCountdown(
   return getRenewalCountdown(sub.renewalDay, now);
 }
 
-/** "每月 15 日" / "每年 3月15日" / "Day 15" / "Yearly · Mar 15" */
+/** Local midnight for a YYYY-MM-DD string, or null if it isn't a real date. */
+export function parseLocalIsoDate(value: string | undefined): Date | null {
+  if (!isValidIsoDate(value)) return null;
+  const [y, m, d] = value.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** YYYY-MM-DD for a local date (what <input type="date"> reads and writes). */
+export function toLocalIsoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * While a free trial is still running (its end date is today or later), the next
+ * thing that happens to the user's money is the trial ending, so that date wins
+ * over the regular renewal day. Once the trial is over this returns null.
+ */
+export function getTrialCountdown(
+  sub: SubscriptionMeta | undefined,
+  now: Date = new Date(),
+): RenewalCountdownInfo | null {
+  const end = parseLocalIsoDate(sub?.trialEndsAt);
+  if (!sub?.isPaid || !end) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysUntil = diffCalendarDays(today, end);
+  if (daysUntil < 0) return null;
+  const urgency: RenewalUrgency = daysUntil <= 2 ? 'urgent' : daysUntil <= 7 ? 'soon' : 'safe';
+  return {
+    daysUntil,
+    nextDate: end,
+    // Trials are usually ~a month; the bar fills over the last 30 days.
+    cycleProgress: Math.min(1, Math.max(0, Number((1 - daysUntil / 30).toFixed(4)))),
+    urgency,
+    renewalDay: end.getDate(),
+    isTrial: true,
+  };
+}
+
+function formatMonthDay(date: Date, lang: Language): string {
+  if (lang === 'zh') return `${date.getMonth() + 1}月${date.getDate()}日`;
+  return date.toLocaleString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/** "每月 15 日" / "每年 3月15日" / "Day 15" / "Yearly · Mar 15" / "试用至 12月8日" */
 export function formatRenewalSchedule(
-  info: Pick<RenewalCountdownInfo, 'renewalDay' | 'renewalMonth'>,
+  info: Pick<RenewalCountdownInfo, 'renewalDay' | 'renewalMonth'> &
+    Partial<Pick<RenewalCountdownInfo, 'isTrial' | 'nextDate'>>,
   lang: Language,
 ): string {
+  if (info.isTrial && info.nextDate) {
+    const day = formatMonthDay(info.nextDate, lang);
+    return lang === 'zh' ? `试用至 ${day}` : `Trial until ${day}`;
+  }
   if (info.renewalMonth) {
     if (lang === 'zh') return `每年 ${info.renewalMonth}月${info.renewalDay}日`;
     const mon = new Date(2000, info.renewalMonth - 1, 1).toLocaleString('en-US', { month: 'short' });
@@ -182,6 +237,18 @@ export function formatRenewalRelative(
   lang: Language,
   compact = false,
 ): string {
+  if (info.isTrial) {
+    // Compact chips stand alone, so they name the trial; the long form always sits
+    // next to formatRenewalSchedule ("试用至 12月8日"), which already does.
+    if (lang === 'zh') {
+      if (info.daysUntil === 0) return compact ? '试用今天到期' : '今天到期';
+      if (info.daysUntil === 1) return compact ? '试用明天到期' : '明天到期';
+      return compact ? `试用剩${info.daysUntil}天` : `还剩 ${info.daysUntil} 天`;
+    }
+    if (info.daysUntil === 0) return compact ? 'Trial ends today' : 'Ends today';
+    if (info.daysUntil === 1) return compact ? 'Trial ends tomorrow' : 'Ends tomorrow';
+    return compact ? `Trial ${info.daysUntil}d` : `Ends in ${info.daysUntil}d`;
+  }
   if (lang === 'zh') {
     if (info.daysUntil === 0) return '今天扣款';
     if (info.daysUntil === 1) return '明天扣款';
@@ -294,4 +361,46 @@ export function computeBankSpendBreakdown(
   }
 
   return rows;
+}
+
+/** Paid charges (renewals and trial ends) falling within the next `days` days, soonest first. */
+export function getRenewalsWithin(
+  bindings: AppBinding[],
+  identities: IdentityCard[],
+  days: number,
+  now: Date = new Date(),
+): UpcomingRenewalItem[] {
+  return getUpcomingRenewals(bindings, identities, now).filter((item) => item.countdown.daysUntil <= days);
+}
+
+export interface TimelineSlot {
+  /** Start of the label along the axis, in days (labels near the end grow leftwards). */
+  start: number;
+  /** Row the label sits on, 0 = closest to the axis. */
+  lane: number;
+}
+
+/**
+ * Lays out timeline labels that are `labelDays` wide so none overlap: each label
+ * takes the first lane where it fits. Past `maxLanes` it goes to the lane that
+ * frees up earliest (a slight overlap beats an unbounded height).
+ */
+export function assignTimelineLanes(
+  dayOffsets: number[],
+  { windowDays, labelDays, maxLanes = 3 }: { windowDays: number; labelDays: number; maxLanes?: number },
+): TimelineSlot[] {
+  const laneEnds: number[] = [];
+  return dayOffsets.map((day) => {
+    const start = day > windowDays - labelDays ? Math.max(0, day - labelDays) : day;
+    let lane = laneEnds.findIndex((end) => end <= start);
+    if (lane === -1) {
+      if (laneEnds.length < maxLanes) {
+        lane = laneEnds.length;
+      } else {
+        lane = laneEnds.indexOf(Math.min(...laneEnds));
+      }
+    }
+    laneEnds[lane] = start + labelDays;
+    return { start, lane };
+  });
 }

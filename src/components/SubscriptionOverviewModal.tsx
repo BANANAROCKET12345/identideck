@@ -1,16 +1,19 @@
-import { useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useDialogLayer } from '../hooks/useDialogLayer';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
   CalendarClock,
+  CalendarPlus,
+  Check,
   CreditCard,
   Wallet,
   X,
 } from 'lucide-react';
 import { getBankPresetById } from '../data/bankCatalog';
 import { getBankLogoDomain } from '../data/brandIcons';
-import { getServiceById } from '../data/serviceCatalog';
+import { getBindingDisplayName, getServiceById } from '../data/serviceCatalog';
+import { exportRenewalCalendar } from '../utils/calendarExport';
 import { getBillingCycleLabel, useT } from '../i18n/translations';
 import { computeSubscriptionTotals, useVaultStore } from '../store/useVaultStore';
 import type { CurrencyCode, CurrencySubtotal } from '../types/vault';
@@ -105,6 +108,18 @@ export function SubscriptionOverviewModal({
   );
 
   const isAnnual = period === 'annual';
+
+  // Inline "exported" confirmation on the button itself (no extra toast layer).
+  const [exportedCount, setExportedCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (exportedCount === null) return;
+    const timer = window.setTimeout(() => setExportedCount(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [exportedCount]);
+  const handleExportCalendar = () => {
+    const count = exportRenewalCalendar(bindings, language, (b) => getBindingDisplayName(b, language));
+    if (count > 0) setExportedCount(count);
+  };
 
   const maxRowWeight = useMemo(() => {
     let max = 0;
@@ -498,6 +513,34 @@ export function SubscriptionOverviewModal({
                   <h3 className="text-xs font-semibold tracking-wide text-fg-2 uppercase">
                     {t('subOverviewUpcoming')}
                   </h3>
+                  {upcomingRenewals.length > 0 && (
+                    <button
+                      type="button"
+                      data-testid="export-renewal-calendar"
+                      onClick={handleExportCalendar}
+                      title={
+                        language === 'zh'
+                          ? '下载 .ics，导入 Google / Apple / Outlook 日历，扣款前一天提醒'
+                          : 'Download an .ics for Google / Apple / Outlook calendar, with a reminder the day before'
+                      }
+                      className="tactile-press ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-black/[0.08] px-2.5 text-[11px] font-medium text-fg-2 transition-colors hover:border-black/15 hover:text-fg dark:border-white/[0.1] dark:hover:border-white/20"
+                    >
+                      {exportedCount !== null ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      ) : (
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                      )}
+                      <span aria-live="polite">
+                        {exportedCount !== null
+                          ? language === 'zh'
+                            ? `已导出 ${exportedCount} 项`
+                            : `Exported ${exportedCount}`
+                          : language === 'zh'
+                            ? '导出到日历'
+                            : 'Add to calendar'}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 {upcomingRenewals.length === 0 ? (
@@ -519,7 +562,7 @@ export function SubscriptionOverviewModal({
                             : catalog.name || binding.serviceName;
                         const sub = binding.subscription;
                         const relLabel = formatRenewalRelative(countdown, language);
-                        const daySuffix = countdown.renewalMonth
+                        const daySuffix = countdown.renewalMonth || countdown.isTrial
                           ? formatRenewalSchedule(countdown, language)
                           : language === 'zh'
                             ? `${countdown.renewalDay}日`

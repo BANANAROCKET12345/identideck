@@ -148,6 +148,8 @@ export interface SubscriptionMeta {
   renewalMonth?: number;
   /** Optional Bank/Payment IdentityCard ID charged for this subscription */
   paymentCardId?: string;
+  /** Free trial ends on this local date (YYYY-MM-DD); the first charge falls on it */
+  trialEndsAt?: string;
 }
 
 export interface AppBinding {
@@ -361,6 +363,14 @@ export function stripForbiddenSecretFields<T>(value: T): T {
   return cleaned as T;
 }
 
+/** A real calendar date written as YYYY-MM-DD (rejects 2026-02-30 and friends). */
+export function isValidIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
 export function sanitizeLast4(raw?: string): string | undefined {
   if (!raw) return undefined;
   const digits = String(raw).replace(/\D/g, '');
@@ -452,6 +462,9 @@ export function sanitizeVaultData(vault: VaultData): VaultData {
             ...(safe.subscription.paymentCardId &&
             validIdentityIds.has(String(safe.subscription.paymentCardId))
               ? { paymentCardId: String(safe.subscription.paymentCardId) }
+              : {}),
+            ...(isValidIsoDate(safe.subscription.trialEndsAt)
+              ? { trialEndsAt: safe.subscription.trialEndsAt }
               : {}),
           }
         : undefined;

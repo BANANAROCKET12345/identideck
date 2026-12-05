@@ -43,6 +43,7 @@ import type {
   ServiceCategory,
 } from '../types/vault';
 import { formatIdentityIdentifier } from '../utils/mask';
+import { getTrialCountdown, parseLocalIsoDate, toLocalIsoDate } from '../utils/renewal';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
 import { BatchPaidRows, type PerServicePaidRow } from './quickpick/BatchPaidRows';
 import {
@@ -109,6 +110,9 @@ export function QuickPickModal({
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [renewalDayStr, setRenewalDayStr] = useState('');
   const [renewalMonthStr, setRenewalMonthStr] = useState('');
+  // Free trial: tucked behind a link so the common case stays a short form.
+  const [trialEndsStr, setTrialEndsStr] = useState('');
+  const [isTrialOpen, setIsTrialOpen] = useState(false);
   const [isPasteOpen, setIsPasteOpen] = useState(false);
   const [paymentCardId, setPaymentCardId] = useState('');
   const [note, setNote] = useState('');
@@ -185,6 +189,10 @@ export function QuickPickModal({
           : '',
       );
       setPaymentCardId(editingBinding.subscription?.paymentCardId ?? '');
+      // A trial that already ended is history: start the field empty.
+      const liveTrial = getTrialCountdown(editingBinding.subscription) !== null;
+      setTrialEndsStr(liveTrial ? editingBinding.subscription?.trialEndsAt ?? '' : '');
+      setIsTrialOpen(liveTrial);
       setNote(editingBinding.note ?? '');
       return;
     }
@@ -219,6 +227,8 @@ export function QuickPickModal({
     setCycle(remembered?.cycle ?? 'monthly');
     setRenewalDayStr('');
     setRenewalMonthStr('');
+    setTrialEndsStr('');
+    setIsTrialOpen(false);
     setPaymentCardId(defaultCard);
     setPerService({});
     setNote('');
@@ -381,6 +391,7 @@ export function QuickPickModal({
           renewalMonth:
             cycle === 'yearly' && renewalMonthStr ? Number(renewalMonthStr) : undefined,
           paymentCardId: paymentCardId || undefined,
+          trialEndsAt: parseLocalIsoDate(trialEndsStr) ? trialEndsStr : undefined,
         }
       : undefined;
 
@@ -1130,6 +1141,47 @@ export function QuickPickModal({
                       </div>
                       )}
                     </div>
+
+                    {isTrialOpen ? (
+                      <div className="flex items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                          <label
+                            htmlFor="sub-trial-input"
+                            className="mb-1 block text-[11px] font-semibold text-fg-2"
+                          >
+                            {language === 'zh' ? '免费试用到期日' : 'Free trial ends'}
+                          </label>
+                          <input
+                            id="sub-trial-input"
+                            data-testid="sub-trial-input"
+                            type="date"
+                            value={trialEndsStr}
+                            min={toLocalIsoDate(new Date())}
+                            onChange={(e) => setTrialEndsStr(e.target.value)}
+                            className="h-9 w-full rounded-xl border border-black/[0.1] bg-white px-3 font-mono text-xs text-fg focus:border-[#111113] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:[color-scheme:dark]"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTrialEndsStr('');
+                            setIsTrialOpen(false);
+                          }}
+                          className="h-9 shrink-0 rounded-xl px-3 text-[11px] font-medium text-fg-3 transition-colors hover:text-fg"
+                        >
+                          {language === 'zh' ? '移除' : 'Remove'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid="sub-trial-toggle"
+                        onClick={() => setIsTrialOpen(true)}
+                        className="-my-1 inline-flex min-h-8 items-center text-[11px] font-medium text-fg-3 underline-offset-4 transition-colors hover:text-fg hover:underline"
+                      >
+                        {language === 'zh' ? '+ 还在免费试用期？记下到期日' : '+ On a free trial? Add the end date'}
+                      </button>
+                    )}
 
                     {isBatchPaid && (
                       <BatchPaidRows

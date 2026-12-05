@@ -13,7 +13,7 @@
  * Uses your installed Chrome via playwright-core (no browser download).
  * Override the binary with CHROME_PATH=/path/to/chrome.
  */
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
@@ -201,6 +201,84 @@ async function pressEscapeAndExpect(page, tag, name, expectedAfter) {
   if (n !== expectedAfter) fail(tag, `${name}: expected ${expectedAfter} dialog(s) after Escape, got ${n}`);
 }
 
+/** "Add to calendar" in the overview downloads a real .ics without private fields. */
+async function calendarExportCheck(page, tag) {
+  const btn = page.getByTestId('export-renewal-calendar');
+  await btn.scrollIntoViewIfNeeded();
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), btn.click()]);
+  if (download.suggestedFilename() !== 'identideck-renewals.ics') {
+    fail(tag, `calendar: unexpected file name ${download.suggestedFilename()}`);
+  }
+  const ics = readFileSync(await download.path(), 'utf8');
+  const events = (ics.match(/BEGIN:VEVENT/g) ?? []).length;
+  if (!ics.startsWith('BEGIN:VCALENDAR\r\n') || events < 4) fail(tag, `calendar: bad file (${events} events)`);
+  if (/roy\.dev|@gmail|4829/.test(ics)) fail(tag, 'calendar: leaked an account name or card number');
+  await page.waitForTimeout(150);
+  const label = await btn.innerText();
+  if (!/已导出|Exported/.test(label)) fail(tag, `calendar: no inline confirmation (${label})`);
+  await snap(page, tag, '06b-calendar-exported');
+}
+
+/** Add a free trial through the real editor, then see it on the row (and the desktop timeline). */
+async function trialAndTimelineChecks(page, tag, kind) {
+  const id = 'demo-bind-claude';
+  await page.getByTestId(`binding-row-${id}`).click();
+  await page.getByTestId(`binding-edit-${id}`).click();
+  await page.getByTestId('sub-trial-toggle').click();
+  const trialEnd = await page.evaluate(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 2);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  await page.getByTestId('sub-trial-input').fill(trialEnd);
+  await page.getByTestId('sub-trial-input').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+  await snap(page, tag, '06c-trial-editor');
+  await page.getByTestId('quick-pick-confirm-btn').click();
+  await page.waitForTimeout(700);
+  const hint = await page.getByTestId(`renewal-hint-${id}`).innerText().catch(() => '');
+  if (!/试用剩2天|Trial 2d/.test(hint)) fail(tag, `trial: row hint is "${hint}"`);
+  await page.getByTestId(`binding-row-${id}`).scrollIntoViewIfNeeded();
+  await snap(page, tag, '06d-trial-row');
+
+  const timeline = page.getByTestId('renewal-timeline');
+  if (kind !== 'desktop') {
+    if (await timeline.count()) fail(tag, 'timeline: should be desktop only');
+    return;
+  }
+  if (!(await timeline.isVisible().catch(() => false))) {
+    fail(tag, 'timeline: not shown on desktop');
+    return;
+  }
+  const trialChip = await page.getByTestId(`timeline-item-${id}`).innerText().catch(() => '');
+  if (!/试用剩2天|Trial 2d/.test(trialChip)) fail(tag, `timeline: trial chip is "${trialChip}"`);
+  // Labels must not overlap each other.
+  const overlaps = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('[data-testid^="timeline-item-"]')].map((el) => el.getBoundingClientRect());
+    let n = 0;
+    for (let i = 0; i < boxes.length; i += 1)
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i], b = boxes[j];
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) n += 1;
+      }
+    return n;
+  });
+  if (overlaps) fail(tag, `timeline: ${overlaps} overlapping labels`);
+  await timeline.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await snap(page, tag, '06e-timeline');
+  // A chip on another card switches to that card and reveals the row.
+  await page.getByTestId('timeline-item-demo-bind-spotify').click().catch(() => fail(tag, 'timeline: no Spotify chip'));
+  await page.waitForTimeout(900);
+  if (!(await page.getByTestId('binding-drawer-demo-bind-spotify').isVisible().catch(() => false))) {
+    fail(tag, 'timeline: clicking a chip did not reveal its row');
+  }
+  await snap(page, tag, '06f-timeline-jump');
+  await page.keyboard.press('[');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+}
+
 async function tour(browser, kind, theme) {
   const tag = `${kind}-${theme}`;
   const context = await browser.newContext({ ...VIEWPORTS[kind], colorScheme: theme });
@@ -261,8 +339,13 @@ async function tour(browser, kind, theme) {
   await page.waitForTimeout(800);
   if (await page.getByTestId('subscription-overview-modal').isVisible().catch(() => false)) {
     await snap(page, tag, '06-subscriptions');
+    await calendarExportCheck(page, tag);
     await pressEscapeAndExpect(page, tag, 'subscriptions', 0);
+  } else {
+    fail(tag, 'subscription overview did not open');
   }
+
+  await trialAndTimelineChecks(page, tag, kind);
 
   // Search
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');

@@ -209,8 +209,8 @@ export function BindingRow({
                     <span className="text-[13px] font-semibold tabular-nums text-fg">
                       {rightPriceDisplay}
                     </span>
-                    {/* Only a renewal within a week earns colour; the rest stays quiet. */}
-                    {renewalInfo && renewalTone && renewalInfo.urgency !== 'safe' && (
+                    {/* Only a charge within a week earns colour; a running trial is always named. */}
+                    {renewalInfo && renewalTone && (renewalInfo.isTrial || renewalInfo.urgency !== 'safe') && (
                       <span
                         data-testid={`renewal-hint-${binding.id}`}
                         className={`mt-0.5 text-[11px] font-medium tabular-nums ${renewalTone.text}`}
@@ -360,7 +360,11 @@ export function BindingRow({
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="text-fg-3">
-                          {t('renewalProgressLabel')}
+                          {renewalInfo.isTrial
+                            ? language === 'zh'
+                              ? '免费试用'
+                              : 'Free trial'
+                            : t('renewalProgressLabel')}
                         </span>
                         <span className={`font-medium ${renewalTone.text}`}>
                           {formatRenewalRelative(renewalInfo, language)} ·{' '}
@@ -441,6 +445,7 @@ export function BindingRow({
 
                     <button
                       type="button"
+                      data-testid={`binding-edit-${binding.id}`}
                       onClick={() => onEdit(binding)}
                       className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-black/18 hover:text-fg dark:border-white/[0.1] dark:bg-white/[0.04] dark:hover:border-white/20"
                     >
