@@ -947,7 +947,7 @@ export function QuickPickModal({
 
                 {isPaid && (
                   <div className="mt-4 space-y-4">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className={`grid grid-cols-2 gap-3 ${isBatchPaid ? "" : "sm:grid-cols-4"}`}>
                       {!isBatchPaid && (
                       <div className="col-span-2">
                         <label
@@ -1009,7 +1009,7 @@ export function QuickPickModal({
                         </select>
                       </div>
 
-                      <div className="col-span-1 sm:col-span-2">
+                      <div className={isBatchPaid ? "col-span-1" : "col-span-1 sm:col-span-2"}>
                         <label
                           htmlFor="sub-cycle-select"
                           className="mb-1 block text-[11px] font-semibold text-fg-2"
