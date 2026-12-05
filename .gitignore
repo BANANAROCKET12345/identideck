@@ -28,3 +28,6 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Real-browser tour screenshots (npm run e2e -- --shots)
+e2e-shots/

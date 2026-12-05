@@ -115,6 +115,10 @@ export function TopBar({
   const syncConfig = useVaultStore((s) => s.syncConfig);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [confirmLoadDemo, setConfirmLoadDemo] = useState(false);
+  useEffect(() => {
+    if (!isSettingsOpen) setConfirmLoadDemo(false);
+  }, [isSettingsOpen]);
   const [confirmClearDemo, setConfirmClearDemo] = useState(false);
   const settingsRef = useRef<HTMLDivElement | null>(null);
 
@@ -1123,14 +1127,32 @@ export function TopBar({
                         ) : (
                           <button
                             type="button"
+                            data-testid="load-demo-btn"
                             onClick={() => {
+                              // Real data would be replaced: ask once (a snapshot is still kept).
+                              if (identities.length > 0 && !confirmLoadDemo) {
+                                setConfirmLoadDemo(true);
+                                return;
+                              }
                               resetDemoData();
                               setIsSettingsOpen(false);
                             }}
-                            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg-2 transition-colors hover:bg-black/[0.04] hover:text-fg dark:hover:bg-white/[0.06]"
+                            className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                              confirmLoadDemo
+                                ? 'bg-amber-500/10 text-amber-800 dark:text-amber-200'
+                                : 'text-fg-2 hover:bg-black/[0.04] hover:text-fg dark:hover:bg-white/[0.06]'
+                            }`}
                           >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>{language === 'zh' ? '载入示例数据预览' : 'Load demo dataset'}</span>
+                            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              {confirmLoadDemo
+                                ? language === 'zh'
+                                  ? '再点一次：用示例数据替换当前数据（可在备份里恢复）'
+                                  : 'Click again to replace your data with the demo (restorable in Backup)'
+                                : language === 'zh'
+                                  ? '载入示例数据预览'
+                                  : 'Load demo dataset'}
+                            </span>
                           </button>
                         )}
                       </div>
