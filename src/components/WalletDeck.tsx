@@ -81,6 +81,7 @@ import {
   type BindingSortMode,
 } from './wallet/walletUtils';
 import { haptic } from '../utils/haptics';
+import { flipKeyProps, useListFlip } from '../hooks/useListFlip';
 import { formatAmount } from '../utils/money';
 
 export interface WalletDeckProps {
@@ -227,6 +228,17 @@ export function WalletDeck({
     setOpenSwipeId(null);
     setRowMenu(null);
   }, [selectedIdentityId]);
+
+  // Rows glide to their new place on sort or delete (see useListFlip).
+  const rowListRef = useRef<HTMLDivElement | null>(null);
+  const rowKeys = useMemo(
+    () =>
+      filteredBindingLinks.map(
+        ({ binding }) => `${activeIdentity?.id ?? ''}:${filterMode}:${binding.id}`,
+      ),
+    [filteredBindingLinks, activeIdentity?.id, filterMode],
+  );
+  useListFlip(rowListRef, rowKeys, { disabled: prefersReducedMotion });
 
   const handleSortChange = (mode: BindingSortMode) => {
     setSortMode(mode);
@@ -1483,15 +1495,16 @@ export function WalletDeck({
                 </div>
               ) : (
                 <div
+                  ref={rowListRef}
                   data-testid="apple-grouped-list"
                   className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white/85 divide-y divide-black/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:border-white/[0.09] dark:bg-[#111116]/85 dark:divide-white/[0.07]"
                 >
                   {filteredBindingLinks.map(({ binding }, rowIndex) => (
                     <motion.div
                       key={`${activeIdentity.id}:${filterMode}:${binding.id}`}
+                      {...flipKeyProps(`${activeIdentity.id}:${filterMode}:${binding.id}`)}
                       initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      layout={prefersReducedMotion ? false : 'position'}
                       transition={{
                         duration: 0.22,
                         ease: [0.22, 1, 0.36, 1],

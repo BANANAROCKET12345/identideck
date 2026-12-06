@@ -157,11 +157,14 @@ export function TopBar({
       );
     };
 
-    syncScrollState();
+    // ResizeObserver reports once right after the browser lays the page out, so the
+    // first sync costs nothing; calling it here directly forced a layout of the
+    // freshly rendered view (e.g. the whole graph) in the middle of the switch.
     const ro =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(syncScrollState)
         : null;
+    if (!ro) syncScrollState();
     ro?.observe(document.documentElement);
     window.addEventListener('resize', syncScrollState, { passive: true });
     return () => {
