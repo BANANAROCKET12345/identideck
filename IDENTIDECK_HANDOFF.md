@@ -1,6 +1,6 @@
 # IdentiDeck（身份卡包）项目交接文档
 
-> 最后更新：2026-12-03（主分支最新功能与 GitHub README / 实拍截图已全量同步）
+> 最后更新：2026-12-06（12-05 的 8 轮迭代已全部合并进 `main` 并推送；README 截图已重拍）
 
 ## 1. 项目概览
 - **路径**：`c:\Users\User\OneDrive\Desktop\hi\Projects\Web\identideck`
@@ -24,12 +24,31 @@
   - [VibeCodingIntro.tsx](file:///c:/Users/User/OneDrive/Desktop/hi/Projects/Web/identideck/src/components/VibeCodingIntro.tsx) 支持 Beat 3 `clip-path` 遮罩展开与 Beat 4 卷帘离场（支持 `?intro=1` 重播）。
   - [TopBar.tsx](file:///c:/Users/User/OneDrive/Desktop/hi/Projects/Web/identideck/src/components/TopBar.tsx) 支持滚动液态玻璃抬升、`1.5px` 液态银阅读进度条、手机端滚动卡包上下文胶囊（点击丝滑回顶）与桌面非重复双入口悬停菜单（`速切卡片` / `52 银行生态`）。
 
-## 3. 验证记录
+## 2.5 2026-12-05 迭代（8 轮，24 个提交，已合并进 `main`）
+| 轮次 | 分支（保留作回退点） | 内容 |
+|---|---|---|
+| 1 | `ui-polish-glass` | 统一毛玻璃系统与体验打磨 |
+| 2 | `ui-calm` | 降低视觉噪音：更少字体/颜色/抢眼元素 |
+| 3 | `core-fixes` | 同步按 vault 时间戳定版本防误冲突、同步 Token 落盘加密（不可导出设备密钥）、语义色 token、拆分 WalletDeck、批量添加逐 App 价格/续费日、README 重写 |
+| 4 | `polish-round-3` | 图谱配色降噪、懒加载与分包、本地库落盘加密、撤销/导入修复、弹层统一层栈（Esc/焦点/滚动锁）、粘贴识别、滑动下划线/列表错峰/触感、组件拆分、e2e 真浏览器巡检脚本、生产环境毛玻璃失效修复 |
+| 4.5 | `interactions-round-4` | 列表交互（排序/左滑/右键菜单）、弹层重开与首开卡顿修复 |
+| 5 | `color-meaning-round-5` | 颜色只承担含义：品牌支出条、续费紧急度、卡片强调色 |
+| 6 | `useful-components-round-6` | 免费试用提醒、.ics 续费日历导出、桌面 30 天时间线 |
+| 7 | `bugfix-round-7` | 数据安全、同步与显示类 bug |
+| 8 | `mobile-ux-round-8` | 移动端：返回手势先关弹层、触屏 44px 点击区、输入框 16px 防聚焦放大并恢复双指缩放、正确键盘类型、有效期自动补斜杠、搜索弹层"取消"、弹层滚动不穿透、空间不足时菜单向上展开 |
+
+**仍未做 / 已知局限**
+- 底部弹层不支持下拉关闭（可用返回手势、关闭按钮、点背景）。
+- 只做过 Chrome 模拟 iPhone，未在真机验证 iOS 边缘右滑与键盘遮挡。
+- 少数 chip/按钮为 34–36px（高于 WCAG 24px 下限）。
+- 弹层开着时刷新，刷新后第一次按返回键可能无反应。
+
+## 3. 验证记录（2026-12-06，合并前于 `mobile-ux-round-8` 复核）
 - `npm run typecheck`：**0 错误**
-- `npm run test`：**34 / 34 通过**（[vault.test.ts](file:///c:/Users/User/OneDrive/Desktop/hi/Projects/Web/identideck/src/__tests__/vault.test.ts)）
-- `npm run build`：**0 错误**（PWA Workbox 16 项预缓存生成）
-- 真浏览器复核：Desktop `1440×900`（深/浅色、生态图鉴、瑞士表盘、关系图谱）与 iPhone 17 Pro Max `430×932`（深/浅色首屏 4 条 App 全部位于底栏之上、手机端关系图谱）全部 `0` Console 报错、`0` HTTP 失败、`0px` 横向溢出。
-- GitHub 首页截图目录 `docs/screenshots/` 已全部更新为最新版实拍（6 张 PNG）。
+- `npm run test`：**129 / 129 通过**（10 个测试文件，`src/__tests__/`）
+- `npm run build`：**0 错误**（PWA 预缓存 150 项）
+- `npm run e2e`（[scripts/e2e-tour.mjs](scripts/e2e-tour.mjs)，真 Chrome）：Desktop `1440×900` 与 iPhone 17 Pro Max `430×932@3x`，深/浅色 + 新用户流程，共 **114 屏 0 失败**（无 Console 报错、无请求失败、无横向溢出）；114 张截图已逐屏人工查看。
+- `docs/screenshots/` 6 张 README 截图已按最新界面重拍（桌面 2× 像素）。
 
 ## 4. 常用命令（Windows PowerShell 5.1）
 ```powershell
