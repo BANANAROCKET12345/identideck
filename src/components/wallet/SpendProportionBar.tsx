@@ -40,8 +40,10 @@ export function SpendProportionBar({
       <div
         role="group"
         aria-label={t('spendBreakdownTitle')}
-        className="flex h-1.5 w-full gap-[2px] overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]"
       >
+        {/* Grows in from the left on mount (CSS only). */}
+        <div className="bar-grow flex h-full w-full gap-[2px]">
         {segments.map((seg) => {
           const isDimmed = hoveredId !== null && hoveredId !== seg.id;
           return (
@@ -62,6 +64,7 @@ export function SpendProportionBar({
             />
           );
         })}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:gap-x-4">

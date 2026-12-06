@@ -162,7 +162,10 @@ export interface AppBinding {
   authMethod: AuthMethod;
   oauthProviderId?: string;
   subscription?: SubscriptionMeta;
+  /** Done on the owner card's account-migration checklist. */
   migrated?: boolean;
+  /** Done on the payment card's card-replacement checklist (separate from `migrated`). */
+  billingMigrated?: boolean;
   note?: string;
   createdAt: number;
   updatedAt?: number;
@@ -231,8 +234,10 @@ export interface CurrencySubtotal {
 
 export interface UndoEntry {
   id: string;
-  kind: 'identity' | 'binding';
+  kind: 'identity' | 'binding' | 'payment';
   label: string;
+  /** kind 'payment': a payment card was unlinked from an app (the app stays). */
+  unlinkedPayment?: { bindingId: string; cardId: string };
   deletedIdentity?: IdentityCard;
   deletedBindings: AppBinding[];
   /** Binding IDs whose subscription.paymentCardId pointed to a deleted bank card */
@@ -490,6 +495,9 @@ export function sanitizeVaultData(vault: VaultData): VaultData {
           : {}),
         ...(sub ? { subscription: sub } : {}),
         ...(typeof safe.migrated === 'boolean' ? { migrated: safe.migrated } : {}),
+        ...(typeof safe.billingMigrated === 'boolean'
+          ? { billingMigrated: safe.billingMigrated }
+          : {}),
         ...(safe.note ? { note: String(safe.note).trim() } : {}),
         createdAt: typeof safe.createdAt === 'number' ? safe.createdAt : Date.now(),
         ...(typeof safe.updatedAt === 'number' ? { updatedAt: safe.updatedAt } : {}),

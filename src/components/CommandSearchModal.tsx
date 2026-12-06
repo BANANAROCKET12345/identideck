@@ -219,6 +219,9 @@ export function CommandSearchModal({
   }, [identities, bindings]);
 
   const { actionEntries, bindingEntries, identityEntries, catalogEntries, flatEntries } = useMemo(() => {
+    // With privacy on, hidden values (emails, numbers, last-4) must not be
+    // searchable either: a match would reveal what the mask hides.
+    const secret = (value: string | undefined | null) => (privacyMode ? '' : (value ?? ''));
     const q = query.trim().toLowerCase();
 
     // 0. Commands: only when typing, so the empty state stays calm.
@@ -246,20 +249,20 @@ export function CommandSearchModal({
           serviceMeta.nameZh,
           ...serviceMeta.aliases,
           b.serviceDomain ?? '',
-          b.accountName ?? '',
+          secret(b.accountName),
           b.note ?? '',
           b.subscription?.planName ?? '',
           b.subscription?.isPaid ? 'paid pro plus vip 会员 付费 订阅 扣款' : '',
           b.authMethod,
           identity.label,
-          identity.identifier,
+          secret(identity.identifier),
           identity.simCarrier ?? '',
           identity.bankName ?? '',
-          identity.cardLast4 ?? '',
+          secret(identity.cardLast4),
           billingCard?.label ?? '',
           billingCard?.bankName ?? '',
           billingCard?.bankId ?? '',
-          billingCard?.cardLast4 ?? '',
+          secret(billingCard?.cardLast4),
           billingCard?.cardNetwork ?? '',
         ]
           .join(' ')
@@ -291,12 +294,12 @@ export function CommandSearchModal({
         if (!q) return true;
         const haystack = [
           card.label,
-          card.identifier,
+          secret(card.identifier),
           card.provider,
           card.simCarrier ?? '',
           card.bankName ?? '',
           card.bankId ?? '',
-          card.cardLast4 ?? '',
+          secret(card.cardLast4),
           card.cardNetwork ?? '',
           card.cardKind ?? '',
           card.type === 'bank'
@@ -341,7 +344,7 @@ export function CommandSearchModal({
       catalogEntries: matchedCatalog,
       flatEntries: flat,
     };
-  }, [query, actions, bindings, identities, identityMap, boundCountByIdentity, boundCountByService]);
+  }, [query, actions, bindings, identities, identityMap, boundCountByIdentity, boundCountByService, privacyMode]);
 
   useEffect(() => {
     setActiveIndex(0);

@@ -287,10 +287,13 @@ export async function pushEncryptedVault(
         fetcher,
       );
       const baseline = config.lastRemoteUpdatedAt;
+      // Never synced from this device: we cannot tell which side is newer (a fresh
+      // demo vault is stamped "now"), so any different cloud copy is a conflict
+      // rather than something a plain push may overwrite.
       const remoteMovedOn =
         baseline !== undefined
           ? remote.updatedAtMs !== baseline && remote.updatedAtMs !== vault.updatedAt
-          : remote.updatedAtMs > vault.updatedAt;
+          : remote.updatedAtMs !== vault.updatedAt;
       if (remoteMovedOn) {
         throw new GistSyncError(
           'CONFLICT',

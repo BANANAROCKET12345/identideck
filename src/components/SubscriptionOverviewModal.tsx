@@ -1,3 +1,4 @@
+import { useToday } from '../hooks/useToday';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useDialogLayer } from '../hooks/useDialogLayer';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -79,6 +80,7 @@ export function SubscriptionOverviewModal({
   onJumpToBinding,
 }: SubscriptionOverviewModalProps) {
   const { t, language } = useT();
+  const zh = language === 'zh';
 
   const identities = useVaultStore((s) => s.identities);
   const bindings = useVaultStore((s) => s.bindings);
@@ -100,9 +102,12 @@ export function SubscriptionOverviewModal({
     [bindings, identities],
   );
 
+  // `today`: the modal stays mounted, so refresh countdowns when the date changes.
+  const today = useToday();
   const upcomingRenewals = useMemo(
     () => getUpcomingRenewals(bindings, identities),
-    [bindings, identities],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bindings, identities, today],
   );
 
   const isAnnual = period === 'annual';
@@ -186,7 +191,7 @@ export function SubscriptionOverviewModal({
     return {
       ratio: topRatio,
       primaryLabel: '—',
-      secondaryLabel: isAnnual ? 'ANNUAL' : 'MONTHLY',
+      secondaryLabel: zh ? (isAnnual ? '年度' : '月度') : isAnnual ? 'ANNUAL' : 'MONTHLY',
       caption:
         language === 'zh'
           ? `${totalPaidCount} 项活跃`
@@ -264,7 +269,7 @@ export function SubscriptionOverviewModal({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div
                     role="tablist"
-                    aria-label="Billing period"
+                    aria-label={zh ? '计费周期' : 'Billing period'}
                     className="inline-flex items-center rounded-full bg-black/[0.055] p-1 dark:bg-white/[0.07]"
                   >
                     {(
@@ -302,7 +307,7 @@ export function SubscriptionOverviewModal({
                   </div>
 
                   <span className="text-[11px] font-medium text-fg-3">
-                    {isAnnual ? '×12 EST.' : 'MONTHLY'}
+                    {zh ? (isAnnual ? '×12 估算' : '月度') : isAnnual ? '×12 EST.' : 'MONTHLY'}
                   </span>
                 </div>
 
@@ -342,6 +347,17 @@ export function SubscriptionOverviewModal({
                             <span className="text-xs font-medium text-fg-3">
                               {unit}
                             </span>
+                            {/* One-time purchases in a currency that also has monthly
+                                ones would otherwise not show anywhere. */}
+                            {!isAnnual && item.monthlyTotal > 0 && item.lifetimeTotal > 0 && (
+                              <span className="text-xs font-medium tabular-nums text-fg-3">
+                                {zh ? ' + 一次性 ' : ' + one-time '}
+                                {item.lifetimeTotal.toLocaleString('en-US', {
+                                  minimumFractionDigits: Number.isInteger(item.lifetimeTotal) ? 0 : 2,
+                                  maximumFractionDigits: 2,
+                                })}
+                              </span>
+                            )}
                           </div>
                         );
                       })}

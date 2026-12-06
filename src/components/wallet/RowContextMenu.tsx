@@ -45,7 +45,13 @@ export function RowContextMenu({ x, y, title, items, onClose, reduceMotion }: Ro
     setPos({ left, top });
   }, [x, y]);
 
+  // The parent passes a new onClose on every render; read the latest from a ref so
+  // the effect below runs once per opening (it focuses the first item).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
+    const onClose = () => onCloseRef.current();
     const buttons = () => Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
     buttons()[0]?.focus({ preventScroll: true });
 
@@ -82,7 +88,7 @@ export function RowContextMenu({ x, y, title, items, onClose, reduceMotion }: Ro
       window.removeEventListener('scroll', onScrollOrResize, true);
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
 
   return createPortal(
     <motion.div

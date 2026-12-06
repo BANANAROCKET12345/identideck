@@ -22,6 +22,7 @@ import {
   computeMigrationStats,
   getBindingsForIdentity,
   useVaultStore,
+  isMigratedFor,
 } from '../store/useVaultStore';
 import { formatAccountName, formatIdentityIdentifier } from '../utils/mask';
 import { formatAmount } from '../utils/money';
@@ -314,7 +315,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                   </div>
                 ) : (
                   scopedLinks.map(({ binding, linkKind }) => {
-                    const isDone = Boolean(binding.migrated);
+                    const isDone = isMigratedFor(binding, identity.id);
                     const isPaid = Boolean(binding.subscription?.isPaid);
                     const isOAuth =
                       binding.authMethod !== 'direct' && binding.authMethod !== 'phone_otp';
@@ -346,7 +347,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                         type="button"
                         role="checkbox"
                         aria-checked={isDone}
-                        onClick={() => toggleMigrated(binding.id)}
+                        onClick={() => toggleMigrated(binding.id, identity.id)}
                         className={`group flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-200 ${
                           isDone
                             ? 'border-[#10B981]/25 bg-[#10B981]/[0.06] opacity-70 dark:border-[#10B981]/20 dark:bg-[#10B981]/[0.08]'

@@ -69,6 +69,10 @@ export function BindingRow({
   const { t, language } = useT();
   const privacyMode = useVaultStore((s) => s.privacyMode);
   const prefersReducedMotion = usePrefersReducedMotion();
+  // Shown on a bank card only because it is billed there: removing it unlinks the card.
+  const isBillingOnly =
+    binding.identityId !== activeIdentity.id &&
+    binding.subscription?.paymentCardId === activeIdentity.id;
 
     const catalog = getServiceById(
       binding.serviceId,
@@ -151,7 +155,9 @@ export function BindingRow({
               },
               {
                 id: 'delete',
-                label: language === 'zh' ? '删除' : 'Delete',
+                label: isBillingOnly
+                  ? language === 'zh' ? '移除扣款' : 'Unlink'
+                  : language === 'zh' ? '删除' : 'Delete',
                 icon: <Trash2 className="h-4 w-4" />,
                 tone: 'danger',
                 onSelect: () => onDelete(binding.id),
@@ -459,7 +465,7 @@ export function BindingRow({
                       className="ml-auto inline-flex h-7.5 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-fg-3 transition-colors hover:bg-red-500/10 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>{t('deleteBinding')}</span>
+                      <span>{isBillingOnly ? t('unlinkPaymentCard') : t('deleteBinding')}</span>
                     </button>
                   </div>
                 </div>

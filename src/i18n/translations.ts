@@ -271,6 +271,8 @@ export const translations = {
     // Undo Toast
     undoDeletedIdentity: '已删除身份卡「{label}」及其关联绑定',
     undoDeletedBinding: '已移除「{label}」绑定',
+    undoUnlinkedPayment: '已从此卡移除「{label}」的扣款',
+    unlinkPaymentCard: '移除扣款',
     undoButton: '撤销',
     close: '关闭',
 
@@ -579,6 +581,8 @@ export const translations = {
     // Undo Toast
     undoDeletedIdentity: 'Deleted "{label}" and its bindings',
     undoDeletedBinding: 'Removed "{label}" binding',
+    undoUnlinkedPayment: 'Unlinked "{label}" from this card',
+    unlinkPaymentCard: 'Unlink card',
     undoButton: 'Undo',
     close: 'Close',
 

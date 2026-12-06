@@ -46,7 +46,9 @@ export function UndoToast() {
   const message =
     activeEntry.kind === 'identity'
       ? t('undoDeletedIdentity', { label: activeEntry.label })
-      : t('undoDeletedBinding', { label: shownBindingLabel() });
+      : activeEntry.kind === 'payment'
+        ? t('undoUnlinkedPayment', { label: activeEntry.label })
+        : t('undoDeletedBinding', { label: shownBindingLabel() });
 
   return (
     <div

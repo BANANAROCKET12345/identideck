@@ -842,6 +842,7 @@ export function RelationshipGraph({
               `}</style>
             </defs>
 
+            <g className="graph-edges-in">
             {measuredEdges.map((edge) => {
               const isHighlighted = !isolation.active || isolation.edgeIds.has(edge.id);
               if (isolation.active && isHighlighted) return null;
@@ -880,6 +881,7 @@ export function RelationshipGraph({
                 />
               );
             })}
+            </g>
 
             {hoverPreview.active &&
               measuredEdges
@@ -906,6 +908,16 @@ export function RelationshipGraph({
                         }
                         strokeLinecap="round"
                         opacity={0.92}
+                      />
+                      <path
+                        d={edge.path}
+                        fill="none"
+                        stroke={isDark ? '#FFFFFF' : edge.strokeColor}
+                        strokeWidth={2.6}
+                        strokeDasharray="0.1 17.9"
+                        strokeLinecap="round"
+                        opacity={isDark ? 0.85 : 0.7}
+                        className="graph-flow-dots"
                       />
                     </g>
                   );

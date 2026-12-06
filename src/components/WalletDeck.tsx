@@ -82,6 +82,7 @@ import {
 } from './wallet/walletUtils';
 import { haptic } from '../utils/haptics';
 import { flipKeyProps, useListFlip } from '../hooks/useListFlip';
+import { useToday } from '../hooks/useToday';
 import { formatAmount } from '../utils/money';
 
 export interface WalletDeckProps {
@@ -126,6 +127,7 @@ export function WalletDeck({
   const reorderIdentities = useVaultStore((s) => s.reorderIdentities);
   const deleteIdentity = useVaultStore((s) => s.deleteIdentity);
   const deleteBinding = useVaultStore((s) => s.deleteBinding);
+  const unlinkPaymentCard = useVaultStore((s) => s.unlinkPaymentCard);
   const resetDemoData = useVaultStore((s) => s.resetDemoData);
 
   const [filterMode, setFilterMode] = useState<'all' | 'paid'>('all');
@@ -214,14 +216,17 @@ export function WalletDeck({
     [activeBindingLinks],
   );
 
+  // Local midnight; changes at midnight so countdowns and sorting stay current.
+  const today = useToday();
+
   const filteredBindingLinks = useMemo(() => {
     const base =
       filterMode === 'paid'
         ? activeBindingLinks.filter((l) => l.binding.subscription?.isPaid)
         : activeBindingLinks;
     const shownName = (b: AppBinding) => getBindingDisplayName(b, language);
-    return sortBindingLinks(base, sortMode, new Date(), shownName, language === 'zh' ? 'zh-Hans' : 'en');
-  }, [activeBindingLinks, filterMode, sortMode, language]);
+    return sortBindingLinks(base, sortMode, new Date(today), shownName, language === 'zh' ? 'zh-Hans' : 'en');
+  }, [activeBindingLinks, filterMode, sortMode, language, today]);
 
   // A swiped-open row or an open menu belongs to the card it was opened on.
   useEffect(() => {
@@ -290,7 +295,9 @@ export function WalletDeck({
       }
     }
     return best;
-  }, [activeBindingLinks, language]);
+    // `today`: recompute "N days left" when the date changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBindingLinks, language, today]);
 
   // 6px Segmented Spend Proportion Bar items for active card
   const spendBreakdown = useMemo(() => {
@@ -341,11 +348,16 @@ export function WalletDeck({
     }
 
     if (raw.length === 0) return [];
-    raw.sort((a, b) => b.weightMyr - a.weightMyr);
-    const totalWeight = raw.reduce((acc, item) => acc + item.weightMyr, 0);
+    // Shares of monthly spend: a one-time (lifetime) price is not a monthly cost
+    // and would dwarf everything else. Only a card with nothing but one-time
+    // purchases compares those among themselves.
+    const recurring = raw.filter((item) => !item.isLifetime);
+    const shown = recurring.length > 0 ? recurring : raw;
+    shown.sort((a, b) => b.weightMyr - a.weightMyr);
+    const totalWeight = shown.reduce((acc, item) => acc + item.weightMyr, 0);
     if (totalWeight <= 0) return [];
 
-    return raw.map((item) => ({
+    return shown.map((item) => ({
       ...item,
       color: spendSegmentColor(item.brandColor, theme),
       // Honest share; the bar keeps a minimum width separately so tiny items stay clickable.
@@ -353,6 +365,18 @@ export function WalletDeck({
       rawPercent: (item.weightMyr / totalWeight) * 100,
     }));
   }, [activeBindingLinks, language, theme]);
+
+  // On a bank card the list also shows apps that are only *billed* to it (owned
+  // by an email or phone). Removing such a row unlinks this card from the
+  // subscription; it must not delete the app from its owner.
+  const isBillingRow = (b: AppBinding) =>
+    Boolean(activeIdentity) &&
+    b.identityId !== activeIdentity!.id &&
+    b.subscription?.paymentCardId === activeIdentity!.id;
+  const removeRow = (b: AppBinding) => {
+    if (isBillingRow(b)) unlinkPaymentCard(b.id);
+    else deleteBinding(b.id);
+  };
 
   const handleStepCard = useCallback(
     (dir: -1 | 1) => {
@@ -395,6 +419,17 @@ export function WalletDeck({
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable)
+      ) {
+        return;
+      }
+      // Something else already handled this arrow (menus, the sort list), or the
+      // focus is in a widget whose own arrow keys must not also switch cards
+      // (menus, tabs, sliders, a card being dragged with the keyboard).
+      if (e.defaultPrevented) return;
+      if (
+        target?.closest?.(
+          '[role="menu"], [role="listbox"], [role="tablist"], [role="slider"], [role="radiogroup"], [aria-roledescription="sortable"]',
+        )
       ) {
         return;
       }
@@ -865,7 +900,7 @@ export function WalletDeck({
                         else mobileSlideRefs.current.delete(card.id);
                       }}
                       data-testid={`mobile-snap-slide-${card.id}`}
-                      className={`w-[296px] shrink-0 snap-center rounded-[20px] sm:w-[336px] ${
+                      className={`card-swipe-slide w-[296px] shrink-0 snap-center rounded-[20px] sm:w-[336px] ${
                         prefersReducedMotion
                           ? ''
                           : 'transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
@@ -1040,7 +1075,7 @@ export function WalletDeck({
                           <span
                             className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                               getRenewalTone(nearestRenewal.info.urgency).dot
-                            }`}
+                            } ${nearestRenewal.info.urgency === 'safe' ? '' : 'live-dot'}`}
                           />
                           <span className="truncate">
                             {t('nearestRenewalPrefix')}：{nearestRenewal.serviceName} ·{' '}
@@ -1185,7 +1220,7 @@ export function WalletDeck({
                             <span
                               className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                                 getRenewalTone(nearestRenewal.info.urgency).dot
-                              }`}
+                              } ${nearestRenewal.info.urgency === 'safe' ? '' : 'live-dot'}`}
                             />
                             <span className="truncate">
                               {t('nearestRenewalPrefix')} · {nearestRenewal.serviceName}{' '}
@@ -1528,9 +1563,9 @@ export function WalletDeck({
                       onCopy={handleCopyBinding}
                       onSelectCard={selectCard}
                       onEdit={onEditBinding}
-                      onDelete={(id) => {
+                      onDelete={() => {
                         haptic('warn');
-                        deleteBinding(id);
+                        removeRow(binding);
                       }}
                       swipeEnabled={isCoarsePointer}
                       isSwipeOpen={openSwipeId === binding.id}
@@ -1611,14 +1646,17 @@ export function WalletDeck({
                 onSelect: () => onViewInGraph(b.serviceId),
               });
             }
+            const billingOnly = isBillingRow(b);
             items.push({
               id: 'delete',
-              label: zh ? '删除（可撤销）' : 'Delete (undoable)',
+              label: billingOnly
+                ? zh ? '移除扣款（可撤销）' : 'Unlink card (undoable)'
+                : zh ? '删除（可撤销）' : 'Delete (undoable)',
               icon: <Trash2 className="h-3.5 w-3.5" />,
               tone: 'danger',
               onSelect: () => {
                 haptic('warn');
-                deleteBinding(b.id);
+                removeRow(b);
               },
             });
             return items;

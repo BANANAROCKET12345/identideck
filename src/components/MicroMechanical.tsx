@@ -539,6 +539,29 @@ const DIAL_TICKS = 60;
 const DIAL_START_DEG = -135;
 const DIAL_SPAN_DEG = 270;
 
+function renderDialTicks(toneClass: string) {
+  const cx = 80;
+  const cy = 80;
+  return Array.from({ length: DIAL_TICKS }).map((_, idx) => {
+    const deg = DIAL_START_DEG + (idx / (DIAL_TICKS - 1)) * DIAL_SPAN_DEG;
+    const isMajor = idx % 10 === 0 || idx === DIAL_TICKS - 1;
+    return (
+      <line
+        key={idx}
+        x1={cx}
+        y1={cy - 72}
+        x2={cx}
+        y2={cy - (isMajor ? 61 : 65)}
+        transform={`rotate(${deg} ${cx} ${cy})`}
+        stroke="currentColor"
+        strokeWidth={isMajor ? 1.6 : 1}
+        strokeLinecap="round"
+        className={toneClass}
+      />
+    );
+  });
+}
+
 export function SwissPrecisionDial({
   ratio,
   primaryLabel,
@@ -548,11 +571,22 @@ export function SwissPrecisionDial({
 }: SwissPrecisionDialProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const clamped = Math.min(1, Math.max(0, ratio));
-  const activeTickCount = Math.round(clamped * DIAL_TICKS);
-  const needleAngle = DIAL_START_DEG + clamped * DIAL_SPAN_DEG;
-
-  const cx = 80;
-  const cy = 80;
+  // Sweeps up from empty when it first appears, and from the old value on change.
+  // The first sweep waits for the sheet/dialog it sits in to finish sliding in,
+  // so the two animations don't compete for the same frames.
+  const [shown, setShown] = useState(prefersReducedMotion ? clamped : 0);
+  const sweptOnce = useRef(false);
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setShown(clamped);
+      return;
+    }
+    const delay = sweptOnce.current ? 0 : 380;
+    sweptOnce.current = true;
+    const timer = window.setTimeout(() => setShown(clamped), delay);
+    return () => window.clearTimeout(timer);
+  }, [clamped, prefersReducedMotion]);
+  const needleAngle = DIAL_START_DEG + shown * DIAL_SPAN_DEG;
 
   return (
     <div
@@ -560,58 +594,47 @@ export function SwissPrecisionDial({
       className="relative inline-flex shrink-0 flex-col items-center justify-center select-none"
       style={{ width: `${size}px`, height: `${size}px` }}
     >
+      {/* Two identical tick rings: a dim one, and a lit one cut by a conic mask at
+          the value. On appearing, the pointer glides round (a GPU layer) while the
+          lit arc fades in: both are compositor-only, unlike animating the mask or
+          60 separate ticks, which re-paints the dial on every frame. */}
+      <svg viewBox="0 0 160 160" className="h-full w-full overflow-visible" aria-hidden="true">
+        {renderDialTicks('text-[#71717A] opacity-25 dark:text-[#71717A]')}
+      </svg>
       <svg
         viewBox="0 0 160 160"
-        className="h-full w-full overflow-visible"
+        className="dial-lit absolute inset-0 h-full w-full overflow-visible"
+        style={{
+          ['--dial' as string]: clamped,
+          opacity: shown > 0 || clamped === 0 ? 1 : 0,
+          transition: prefersReducedMotion
+            ? undefined
+            : 'opacity 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms',
+        }}
         aria-hidden="true"
       >
-        {/* 60 Swiss Precision Radial Ticks */}
-        {Array.from({ length: DIAL_TICKS }).map((_, idx) => {
-          const deg = DIAL_START_DEG + (idx / (DIAL_TICKS - 1)) * DIAL_SPAN_DEG;
-          const isMajor = idx % 10 === 0 || idx === DIAL_TICKS - 1;
-          const isActive = idx < activeTickCount;
-          const rOuter = 72;
-          const rInner = isMajor ? 61 : 65;
-
-          return (
-            <line
-              key={idx}
-              x1={cx}
-              y1={cy - rOuter}
-              x2={cx}
-              y2={cy - rInner}
-              transform={`rotate(${deg} ${cx} ${cy})`}
-              stroke="currentColor"
-              strokeWidth={isMajor ? 1.6 : 1}
-              strokeLinecap="round"
-              className={`${
-                prefersReducedMotion ? '' : 'transition-opacity duration-200'
-              } ${
-                isActive
-                  ? 'text-fg opacity-95'
-                  : 'text-[#71717A] opacity-25 dark:text-[#71717A]'
-              }`}
-            />
-          );
-        })}
-
-        {/* Minimalist Indicator Jewel / Micro Pointer */}
-        <g
-          transform={`rotate(${needleAngle} ${cx} ${cy})`}
-          className={
-            prefersReducedMotion
-              ? ''
-              : 'transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]'
-          }
-        >
-          <circle
-            cx={cx}
-            cy={cy - 54}
-            r="2.4"
-            className="fill-fg"
-          />
-        </g>
+        {renderDialTicks('text-fg opacity-95')}
       </svg>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          transform: `rotate(${needleAngle}deg)`,
+          transition: prefersReducedMotion
+            ? undefined
+            : 'transform 900ms cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'transform',
+        }}
+      >
+        <span
+          className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg"
+          style={{
+            top: `${(26 / 160) * 100}%`,
+            width: `${(4.8 / 160) * size}px`,
+            height: `${(4.8 / 160) * size}px`,
+          }}
+        />
+      </div>
 
       {/* Center Monospace Instrument Readout */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">

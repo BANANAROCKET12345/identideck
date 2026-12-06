@@ -227,22 +227,46 @@ function fromB64(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-async function idbDeviceKeyProvider(): Promise<CryptoKey | null> {
+const isCryptoKey = (value: unknown): value is CryptoKey =>
+  Boolean(value) && typeof value === 'object' && 'algorithm' in (value as object);
+
+async function loadOrCreateDeviceKey(): Promise<CryptoKey | null> {
   const subtle = globalThis.crypto?.subtle;
   const db = await getDb();
   if (!subtle || !db) return null;
   try {
-    const existing = (await db.get(STORE_NAME, KEYS.deviceKey)) as CryptoKey | undefined;
-    if (existing && typeof existing === 'object' && 'algorithm' in existing) return existing;
+    const existing = await db.get(STORE_NAME, KEYS.deviceKey);
+    if (isCryptoKey(existing)) return existing;
     const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
       'encrypt',
       'decrypt',
     ]);
-    await db.put(STORE_NAME, key, KEYS.deviceKey);
-    return key;
+    try {
+      // `add` only succeeds if no key exists yet. If another tab created one in
+      // the meantime, use theirs: two different keys would make one side's
+      // sealed data unreadable.
+      await db.add(STORE_NAME, key, KEYS.deviceKey);
+      return key;
+    } catch {
+      const winner = await db.get(STORE_NAME, KEYS.deviceKey);
+      return isCryptoKey(winner) ? winner : null;
+    }
   } catch {
     return null;
   }
+}
+
+// Concurrent saves in this tab share one lookup instead of each generating a key.
+let deviceKeyPromise: Promise<CryptoKey | null> | null = null;
+
+function idbDeviceKeyProvider(): Promise<CryptoKey | null> {
+  if (!deviceKeyPromise) {
+    deviceKeyPromise = loadOrCreateDeviceKey().then((key) => {
+      if (!key) deviceKeyPromise = null; // allow a retry later
+      return key;
+    });
+  }
+  return deviceKeyPromise;
 }
 
 let deviceKeyProvider: DeviceKeyProvider = idbDeviceKeyProvider;

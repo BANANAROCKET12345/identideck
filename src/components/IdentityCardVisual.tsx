@@ -57,6 +57,29 @@ const SURFACE_GRADIENTS: Record<CardTheme, string> = {
     'radial-gradient(120% 95% at 14% 8%, rgba(253,230,138,0.10) 0%, transparent 56%), linear-gradient(146deg, #4B381B 0%, #2E210E 54%, #171005 100%)',
 };
 
+const TILT_REST = {
+  transform: 'perspective(900px) rotateX(0deg) rotateY(0deg)',
+  transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+  transformStyle: 'preserve-3d' as const,
+};
+
+/**
+ * Specular highlight. Desktop: follows the pointer while the card tilts.
+ * Touch: a soft band that slides across as the card is swiped through the
+ * carousel (scroll-driven, no JS). See .card-glare in index.css.
+ */
+function CardGlare({ alpha }: { alpha: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="card-glare pointer-events-none absolute inset-0 overflow-hidden"
+      style={{ ['--glare-a' as string]: alpha }}
+    >
+      <span />
+    </div>
+  );
+}
+
 export function IdentityCardVisual({
   identity,
   privacyMode,
@@ -70,7 +93,8 @@ export function IdentityCardVisual({
   const cardRef = useRef<HTMLDivElement>(null);
   const wasActiveRef = useRef<boolean>(isActive);
   const [shimmerSeed, setShimmerSeed] = useState(0);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const tiltRaf = useRef(0);
+  const tiltOn = useRef(false);
   const [photoFailed, setPhotoFailed] = useState(false);
 
   useEffect(() => {
@@ -103,37 +127,47 @@ export function IdentityCardVisual({
     return true;
   };
 
+  // Tilt + glare are written straight to the DOM once per frame: the card is not
+  // re-rendered on every mouse move, and only transforms change (no repaint).
   const handlePointerMove = (e: MouseEvent<HTMLDivElement>) => {
     if (!canTilt() || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    const rx = (0.5 - ny) * 10;
-    const ry = (nx - 0.5) * 10;
-    setTilt({
-      rx,
-      ry,
-      gx: Math.round(nx * 100),
-      gy: Math.round(ny * 100),
-      active: true,
+    const el = cardRef.current;
+    const { clientX, clientY } = e;
+    cancelAnimationFrame(tiltRaf.current);
+    tiltRaf.current = requestAnimationFrame(() => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const nx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const ny = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+      el.style.transition = 'transform 90ms linear';
+      el.style.transform = `perspective(900px) rotateX(${((0.5 - ny) * 10).toFixed(2)}deg) rotateY(${((nx - 0.5) * 10).toFixed(2)}deg)`;
+      const glare = el.querySelector<HTMLElement>('.card-glare > span');
+      if (glare) glare.style.translate = `${(nx * rect.width).toFixed(1)}px ${(ny * rect.height).toFixed(1)}px`;
+      if (!tiltOn.current) {
+        tiltOn.current = true;
+        el.setAttribute('data-tilt', 'on');
+      }
     });
   };
 
   const handlePointerLeave = () => {
-    if (!tilt.active) return;
-    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+    cancelAnimationFrame(tiltRaf.current);
+    const el = cardRef.current;
+    if (!tiltOn.current || !el) return;
+    tiltOn.current = false;
+    el.removeAttribute('data-tilt');
+    el.style.transition = TILT_REST.transition;
+    el.style.transform = TILT_REST.transform;
   };
 
-  const tiltStyle = {
-    transform: tilt.active
-      ? `perspective(900px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`
-      : 'perspective(900px) rotateX(0deg) rotateY(0deg)',
-    transition: tilt.active
-      ? 'transform 60ms linear'
-      : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
-    transformStyle: 'preserve-3d' as const,
-  };
+  useEffect(() => () => cancelAnimationFrame(tiltRaf.current), []);
+  // A card that stops being the active one must not stay tilted.
+  useEffect(() => {
+    if (!isActive) handlePointerLeave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive]);
+
+  const tiltStyle = TILT_REST;
 
   const primaryText = isLight ? 'text-[#111113]' : 'text-[#FAFAFA]';
   const secondaryText = isLight ? 'text-[#52525B]' : 'text-white/75';
@@ -203,13 +237,7 @@ export function IdentityCardVisual({
               'linear-gradient(90deg, transparent, rgba(255,255,255,0.68), transparent)',
           }}
         />
-        <div
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-          style={{
-            opacity: tilt.active ? 1 : 0,
-            background: `radial-gradient(240px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.28), transparent 64%)`,
-          }}
-        />
+        <CardGlare alpha={0.28} />
         {shimmerSeed > 0 && (
           <span
             key={shimmerSeed}
@@ -277,15 +305,7 @@ export function IdentityCardVisual({
             cardIsLight ? 'wallet-card-sheen-light opacity-55' : 'wallet-card-sheen'
           }`}
         />
-        <div
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-          style={{
-            opacity: tilt.active ? 1 : 0,
-            background: `radial-gradient(250px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,${
-              cardIsLight ? '0.46' : '0.24'
-            }), transparent 65%)`,
-          }}
-        />
+        <CardGlare alpha={cardIsLight ? 0.46 : 0.24} />
         {shimmerSeed > 0 && (
           <span
             key={shimmerSeed}
@@ -598,15 +618,7 @@ export function IdentityCardVisual({
               }`}
             />
 
-            <div
-              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-              style={{
-                opacity: tilt.active ? 1 : 0,
-                background: `radial-gradient(240px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,${
-                  simIsLight ? '0.45' : '0.22'
-                }), transparent 65%)`,
-              }}
-            />
+            <CardGlare alpha={simIsLight ? 0.45 : 0.22} />
             {shimmerSeed > 0 && (
               <span
                 key={shimmerSeed}
@@ -793,15 +805,7 @@ export function IdentityCardVisual({
       />
 
       {/* 3D Pointer Specular Reflection */}
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        style={{
-          opacity: tilt.active ? 1 : 0,
-          background: `radial-gradient(250px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,${
-            isLight ? '0.52' : '0.20'
-          }), transparent 65%)`,
-        }}
-      />
+      <CardGlare alpha={isLight ? 0.52 : 0.20} />
       {shimmerSeed > 0 && (
         <span
           key={shimmerSeed}

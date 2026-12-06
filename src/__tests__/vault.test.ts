@@ -1269,8 +1269,14 @@ describe('IdentiDeck — Physical Bank Cards & Dual-Link Subscription Billing', 
     expect(stats.migrated).toBe(0);
     expect(stats.paidRemaining).toBe(3);
 
-    useVaultStore.getState().toggleMigrated('demo-bind-chatgpt');
+    const ownerId = useVaultStore
+      .getState()
+      .bindings.find((b) => b.id === 'demo-bind-chatgpt')!.identityId;
+    const ownerBefore = useVaultStore.getState().getMigrationStats(ownerId).migrated;
+    useVaultStore.getState().toggleMigrated('demo-bind-chatgpt', maybankId);
     expect(useVaultStore.getState().getMigrationStats(maybankId).migrated).toBe(1);
+    // Ticking it on the bank card's checklist leaves the email's checklist alone.
+    expect(useVaultStore.getState().getMigrationStats(ownerId).migrated).toBe(ownerBefore);
 
     const md = useVaultStore.getState().exportMigrationMarkdown(maybankId);
     expect(md).toContain('换卡 / 挂失自动扣款解绑清单');

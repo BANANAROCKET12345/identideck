@@ -150,6 +150,13 @@ export function App() {
   const toggleTheme = useVaultStore((s) => s.toggleTheme);
   const toggleLanguage = useVaultStore((s) => s.toggleLanguage);
   const privacyMode = useVaultStore((s) => s.privacyMode);
+  // Direction of the last view switch (wallet -> graph slides in from the right,
+  // back to the wallet from the left). Derived during render, React's
+  // "adjust state when a prop changes" pattern; nothing animates on first load.
+  const [viewAnim, setViewAnim] = useState({ view: activeView, cls: '' });
+  if (viewAnim.view !== activeView) {
+    setViewAnim({ view: activeView, cls: activeView === 'graph' ? 'view-in-fwd' : 'view-in-back' });
+  }
 
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(shouldShowIntroInitially);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -575,6 +582,11 @@ export function App() {
   const openEcosystem = useCallback(() => setIsEcosystemOpen(true), []);
   const openMigration = useCallback((id: string) => setMigrationIdentityId(id), []);
   const clearGraphFocus = useCallback(() => setGraphFocus(null), []);
+  // A focus request ("view in graph") is for that visit only: once the user
+  // leaves the graph, opening it again should not re-isolate the old item.
+  useEffect(() => {
+    if (activeView !== 'graph') setGraphFocus(null);
+  }, [activeView]);
 
   const handleOpenSubOverview = useCallback(() => {
     if (!isSubOverviewOpen) {
@@ -770,7 +782,7 @@ export function App() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="flex-1">
+          <main className={`flex-1 ${viewAnim.cls}`}>
             {!hydrated ? (
               <div className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6">
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">

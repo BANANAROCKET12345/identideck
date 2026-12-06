@@ -237,17 +237,27 @@ function collectScopedBindings(
   return Array.from(deduped.values());
 }
 
+/**
+ * A binding sits on two checklists: its owner card's (moving the login) and its
+ * payment card's (moving the auto-debit). Each keeps its own tick.
+ */
+export function isMigratedFor(binding: AppBinding, checklistCardId: string): boolean {
+  return binding.identityId === checklistCardId
+    ? Boolean(binding.migrated)
+    : Boolean(binding.billingMigrated);
+}
+
 export function computeMigrationStats(
   bindings: AppBinding[],
   identityId: string,
 ): MigrationStats {
   const scoped = collectScopedBindings(bindings, identityId);
   const total = scoped.length;
-  const migrated = scoped.filter((b) => Boolean(b.migrated)).length;
+  const migrated = scoped.filter((b) => isMigratedFor(b, identityId)).length;
   const remaining = total - migrated;
   const percentage = total === 0 ? 100 : Math.round((migrated / total) * 100);
   const paidRemaining = scoped.filter(
-    (b) => !b.migrated && Boolean(b.subscription?.isPaid),
+    (b) => !isMigratedFor(b, identityId) && Boolean(b.subscription?.isPaid),
   ).length;
   const oauthDependentCount = scoped.filter(
     (b) => b.authMethod !== 'direct' && b.authMethod !== 'phone_otp',
@@ -354,7 +364,7 @@ export function buildMigrationMarkdown(
       : `# Account Migration Checklist · ${identity.label} (${maskedId})\nProgress: ${stats.migrated} / ${stats.total} migrated (${stats.percentage}%)\n`;
 
   const lines = linked.map(({ binding: b, linkKind }) => {
-    const box = b.migrated ? '[x]' : '[ ]';
+    const box = isMigratedFor(b, identity.id) ? '[x]' : '[ ]';
     const tags: string[] = [];
     if (linkKind === 'billing') {
       const owner = identityMap.get(b.identityId);
@@ -442,6 +452,8 @@ export interface VaultStoreState {
   addBindingsBatch: (inputs: NewBindingInput[]) => AppBinding[];
   updateBinding: (id: string, patch: UpdateBindingInput) => void;
   deleteBinding: (id: string) => void;
+  /** Remove a payment card from an app's subscription (the app itself stays). Undoable. */
+  unlinkPaymentCard: (bindingId: string) => void;
   getBindingsForIdentity: (identityId: string) => IdentityBindingLink[];
 
   // Undo-delete stack (6s restore)
@@ -455,7 +467,8 @@ export interface VaultStoreState {
   ) => DuplicateBindingMatch[];
 
   // Swap-SIM / Breach / Card Replacement migration checklist
-  toggleMigrated: (bindingId: string) => void;
+  /** `checklistCardId`: whose checklist the tick is on (defaults to the owner's). */
+  toggleMigrated: (bindingId: string, checklistCardId?: string) => void;
   resetMigrationForIdentity: (identityId: string) => void;
   getMigrationStats: (identityId: string) => MigrationStats;
   exportMigrationMarkdown: (identityId: string) => string;
@@ -499,6 +512,22 @@ const DEFAULT_SYNC_CONFIG: SyncConfig = {
   gistId: '',
 };
 
+// Other open tabs / the installed app share the same IndexedDB vault. Each save
+// is announced, and the other tabs reload it, so a stale tab cannot silently
+// overwrite newer edits with its old copy on its next save.
+const TAB_ID = Math.random().toString(36).slice(2);
+const vaultChannel: BroadcastChannel | null = (() => {
+  if (typeof BroadcastChannel === 'undefined') return null;
+  try {
+    const channel = new BroadcastChannel('identideck-vault');
+    // Node (tests) would otherwise keep the process alive for the channel.
+    (channel as unknown as { unref?: () => void }).unref?.();
+    return channel;
+  } catch {
+    return null;
+  }
+})();
+
 export const useVaultStore = create<VaultStoreState>((set, get) => {
   const persistCurrentVault = () => {
     const state = get();
@@ -509,8 +538,33 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       identities: state.identities,
       bindings: state.bindings,
     };
-    void saveVaultToStorage(snapshot);
+    void saveVaultToStorage(snapshot).then(
+      () => vaultChannel?.postMessage({ type: 'vault-saved', from: TAB_ID }),
+      () => undefined,
+    );
   };
+
+  vaultChannel?.addEventListener('message', (event: MessageEvent) => {
+    const data = event.data as { type?: string; from?: string } | null;
+    if (data?.type !== 'vault-saved' || data.from === TAB_ID || !get().hydrated) return;
+    void loadVaultFromStorage().then((vault) => {
+      if (!vault) return;
+      const identities = [...vault.identities].sort((a, b) => a.order - b.order);
+      const selected = get().selectedIdentityId;
+      clearAllUndoTimers();
+      set({
+        identities,
+        bindings: vault.bindings,
+        isDemoData: vault.isDemoData,
+        updatedAt: vault.updatedAt,
+        // Keep the card the user is looking at, if it still exists.
+        selectedIdentityId: identities.some((c) => c.id === selected)
+          ? selected
+          : (identities[0]?.id ?? null),
+        undoStack: [],
+      });
+    });
+  });
 
   const scheduleUndoExpiry = (entryId: string) => {
     const existing = undoTimers.get(entryId);
@@ -911,6 +965,33 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       persistCurrentVault();
     },
 
+    unlinkPaymentCard: (bindingId) => {
+      const state = get();
+      const target = state.bindings.find((b) => b.id === bindingId);
+      const cardId = target?.subscription?.paymentCardId;
+      if (!target?.subscription || !cardId) return;
+      const now = Date.now();
+      const { paymentCardId: _removed, ...restSub } = target.subscription;
+      const undoEntry: UndoEntry = {
+        id: generateId('undo'),
+        kind: 'payment',
+        label: target.serviceName,
+        deletedBindings: [],
+        unlinkedPayment: { bindingId, cardId },
+        createdAt: now,
+        expiresAt: now + UNDO_TTL_MS,
+      };
+      set({
+        bindings: state.bindings.map((b) =>
+          b.id === bindingId ? { ...b, subscription: restSub, updatedAt: now } : b,
+        ),
+        undoStack: [undoEntry, ...state.undoStack].slice(0, 5),
+        updatedAt: now,
+      });
+      scheduleUndoExpiry(undoEntry.id);
+      persistCurrentVault();
+    },
+
     getBindingsForIdentity: (identityId) => {
       const state = get();
       const identity = state.identities.find((c) => c.id === identityId);
@@ -935,6 +1016,21 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       const remainingStack = state.undoStack.filter(
         (_, idx) => idx !== validIndex,
       );
+
+      if (entry.kind === 'payment' && entry.unlinkedPayment) {
+        const { bindingId, cardId } = entry.unlinkedPayment;
+        const cardExists = state.identities.some((c) => c.id === cardId);
+        let restored = false;
+        const bindings = state.bindings.map((b) => {
+          // Only if still unlinked: never overwrite a card chosen since then.
+          if (b.id !== bindingId || !cardExists || !b.subscription || b.subscription.paymentCardId) return b;
+          restored = true;
+          return { ...b, subscription: { ...b.subscription, paymentCardId: cardId }, updatedAt: now };
+        });
+        set(restored ? { bindings, undoStack: remainingStack, updatedAt: now } : { undoStack: remainingStack });
+        if (restored) persistCurrentVault();
+        return restored;
+      }
       let nextIdentities = [...state.identities];
       let nextSelected = state.selectedIdentityId;
 
@@ -1044,14 +1140,17 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
       );
     },
 
-    toggleMigrated: (bindingId) => {
+    toggleMigrated: (bindingId, checklistCardId) => {
       const now = Date.now();
       set((state) => ({
-        bindings: state.bindings.map((b) =>
-          b.id === bindingId
-            ? { ...b, migrated: !b.migrated, updatedAt: now }
-            : b,
-        ),
+        bindings: state.bindings.map((b) => {
+          if (b.id !== bindingId) return b;
+          const onBillingList =
+            checklistCardId !== undefined && checklistCardId !== b.identityId;
+          return onBillingList
+            ? { ...b, billingMigrated: !b.billingMigrated, updatedAt: now }
+            : { ...b, migrated: !b.migrated, updatedAt: now };
+        }),
         updatedAt: now,
       }));
       persistCurrentVault();
@@ -1060,11 +1159,13 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
     resetMigrationForIdentity: (identityId) => {
       const now = Date.now();
       set((state) => ({
+        // Only this card's checklist: the owner's ticks or the billing ticks.
         bindings: state.bindings.map((b) =>
-          b.identityId === identityId ||
-          b.subscription?.paymentCardId === identityId
+          b.identityId === identityId
             ? { ...b, migrated: false, updatedAt: now }
-            : b,
+            : b.subscription?.paymentCardId === identityId
+              ? { ...b, billingMigrated: false, updatedAt: now }
+              : b,
         ),
         updatedAt: now,
       }));

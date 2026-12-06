@@ -26,6 +26,7 @@ import {
 import {
   evaluatePassphraseStrength,
   isEncryptedVaultEnvelope,
+  parsePlainVaultJson,
 } from '../crypto/vaultCrypto';
 import { useT } from '../i18n/translations';
 import { useVaultStore } from '../store/useVaultStore';
@@ -381,12 +382,14 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
         return;
       }
 
-      const obj = (parsed ?? {}) as { identities?: unknown; bindings?: unknown };
+      // Count exactly what the import will bring in (the app's own export nests
+      // the data under `vault`; parsing also rejects an invalid file up front).
+      const preview = parsePlainVaultJson(rawText);
       setPendingPlain({
         raw: rawText,
         fileName: file.name,
-        identities: Array.isArray(obj.identities) ? obj.identities.length : 0,
-        bindings: Array.isArray(obj.bindings) ? obj.bindings.length : 0,
+        identities: preview.identities.length,
+        bindings: preview.bindings.length,
       });
     } catch (err) {
       setLocalNotice({
