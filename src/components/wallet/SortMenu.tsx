@@ -120,7 +120,7 @@ export function SortMenu({ value, onChange, reduceMotion }: SortMenuProps) {
                   className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-fg outline-none transition-colors hover:bg-black/[0.05] focus-visible:bg-black/[0.05] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
                 >
                   <span className="flex-1">{LABELS[mode][lang]}</span>
-                  {checked && <Check className="h-3.5 w-3.5" />}
+                  {checked && <Check className="icon-pop h-3.5 w-3.5" />}
                 </button>
               );
             })}

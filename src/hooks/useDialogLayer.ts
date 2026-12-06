@@ -119,13 +119,18 @@ function lockScroll() {
   if (lockCount === 0) {
     savedOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Lets CSS pause ambient motion hidden behind the layer (see .aura-glow).
+    document.documentElement.setAttribute('data-layer-open', '');
   }
   lockCount += 1;
 }
 
 function unlockScroll() {
   lockCount = Math.max(0, lockCount - 1);
-  if (lockCount === 0) document.body.style.overflow = savedOverflow;
+  if (lockCount === 0) {
+    document.body.style.overflow = savedOverflow;
+    document.documentElement.removeAttribute('data-layer-open');
+  }
 }
 
 /** Mark a closing dialog inert (no focus, no pointer) while it animates out. */

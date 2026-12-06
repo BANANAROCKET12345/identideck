@@ -674,10 +674,42 @@ html.theme-fallback-transition section {
   transition: --aura 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Breathing: the glow slowly swells and drifts, the wash behind it drifts the
+   other way on a different period, so the two never line up into a visible loop.
+   Uses the individual `scale` / `translate` properties, which stack on top of the
+   scroll parallax (`transform`, set by Framer Motion) instead of replacing it, and
+   run on the compositor: the cached texture is moved, nothing is re-painted. */
+@keyframes aura-breathe {
+  0%, 100% { scale: 1; translate: 0 0; }
+  50% { scale: 1.09 1.12; translate: 14px -10px; }
+}
+
+@keyframes aura-drift {
+  0%, 100% { scale: 1; translate: 0 0; }
+  50% { scale: 1.06; translate: -22px 8px; }
+}
+
+.aura-glow {
+  transform-origin: 50% 70%;
+  animation: aura-breathe 9s ease-in-out infinite;
+}
+
+.aura-backdrop {
+  animation: aura-drift 13s ease-in-out infinite;
+}
+
+/* Behind an open sheet or dialog the glow is covered by a frosted (backdrop-blur)
+   layer, which would have to re-blur on every frame of the breathing. Hold it. */
+[data-layer-open] .aura-glow,
+[data-layer-open] .aura-backdrop {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aura-glow,
   .aura-backdrop {
     transition: none;
+    animation: none;
   }
 }
 
@@ -742,6 +774,23 @@ html.theme-fallback-transition section {
 
 .tactile-press:active {
   transform: scale(0.98);
+}
+
+/* Success icon (e.g. the ✓ after copying) pops in instead of swapping in place. */
+@keyframes icon-pop {
+  0% { scale: 0.4; rotate: -25deg; opacity: 0; }
+  60% { scale: 1.18; rotate: 4deg; opacity: 1; }
+  100% { scale: 1; rotate: 0deg; opacity: 1; }
+}
+
+.icon-pop {
+  animation: icon-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-pop {
+    animation: none;
+  }
 }
 
 /* ==========================================================================

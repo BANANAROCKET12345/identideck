@@ -170,16 +170,21 @@ export function OpticalFocusRuler({
  * ========================================================================== */
 function SplitFlapChar({
   char,
+  fromChar,
   delayMs,
   prefersReducedMotion,
 }: {
   char: string;
+  /** Digit shown before this one mounted (the same place in the previous card's total). */
+  fromChar?: string;
   delayMs: number;
   prefersReducedMotion: boolean;
 }) {
-  const [prevChar, setPrevChar] = useState(char);
-  const [flipping, setFlipping] = useState(false);
-  const prevRef = useRef(char);
+  const startsFlipped =
+    fromChar !== undefined && fromChar !== char && !prefersReducedMotion && /\d/.test(char);
+  const [prevChar, setPrevChar] = useState(startsFlipped ? fromChar : char);
+  const [flipping, setFlipping] = useState(startsFlipped);
+  const prevRef = useRef(startsFlipped ? fromChar : char);
 
   useEffect(() => {
     if (prevRef.current === char) return;
@@ -280,11 +285,27 @@ function SplitFlapChar({
 export interface SplitFlapValueProps {
   text: string;
   className?: string;
+  /**
+   * Remembers the last text shown under this key, so a value that re-mounts
+   * (e.g. the total when switching cards) flips over from the previous value
+   * instead of just appearing.
+   */
+  memoryKey?: string;
 }
 
-export function SplitFlapValue({ text, className = '' }: SplitFlapValueProps) {
+const lastFlapText = new Map<string, string>();
+
+export function SplitFlapValue({ text, className = '', memoryKey }: SplitFlapValueProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const chars = useMemo(() => Array.from(text), [text]);
+  // Previous text, read once on mount; aligned from the right so the decimals line up.
+  const [fromChars] = useState(() => {
+    const prev = memoryKey ? lastFlapText.get(memoryKey) : undefined;
+    return prev !== undefined && prev !== text ? Array.from(prev) : null;
+  });
+  useEffect(() => {
+    if (memoryKey) lastFlapText.set(memoryKey, text);
+  }, [memoryKey, text]);
 
   return (
     <span
@@ -292,14 +313,19 @@ export function SplitFlapValue({ text, className = '' }: SplitFlapValueProps) {
       className={`inline-flex items-baseline tabular-nums ${className}`}
     >
       <span className="sr-only">{text}</span>
-      {chars.map((ch, idx) => (
-        <SplitFlapChar
-          key={idx}
-          char={ch}
-          delayMs={idx * 65}
-          prefersReducedMotion={prefersReducedMotion}
-        />
-      ))}
+      {chars.map((ch, idx) => {
+        const fromRight = chars.length - idx;
+        const fromIdx = fromChars ? fromChars.length - fromRight : -1;
+        return (
+          <SplitFlapChar
+            key={fromRight}
+            char={ch}
+            fromChar={fromChars ? (fromIdx >= 0 ? fromChars[fromIdx] : ' ') : undefined}
+            delayMs={idx * 65}
+            prefersReducedMotion={prefersReducedMotion}
+          />
+        );
+      })}
     </span>
   );
 }
@@ -467,7 +493,7 @@ export function SelectionFloatCapsule({
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <Check className="icon-pop h-3.5 w-3.5 text-emerald-400" />
                 <span>{language === 'zh' ? '已复制' : 'Copied'}</span>
               </>
             ) : (

@@ -169,7 +169,7 @@ export function PasteImportPanel({ existingServiceIds, onApply }: PasteImportPan
                                 : 'border-black/20 dark:border-white/25'
                             }`}
                           >
-                            {on && <Check className="h-3 w-3" strokeWidth={3} />}
+                            {on && <Check className="icon-pop h-3 w-3" strokeWidth={3} />}
                           </span>
                           <ServiceBadge service={g.service} size="xxs" />
                           <span className="min-w-0 flex-1">

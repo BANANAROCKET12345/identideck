@@ -832,7 +832,7 @@ export function QuickPickModal({
                           }`}
                         >
                           {selected ? (
-                            <Check className="h-3 w-3" />
+                            <Check className="icon-pop h-3 w-3" />
                           ) : existing?.hasPaid ? (
                             <CreditCard className="h-2.5 w-2.5" />
                           ) : null}
@@ -927,7 +927,7 @@ export function QuickPickModal({
                           </span>
                         </div>
                         {active && (
-                          <Check className="h-4 w-4 shrink-0 text-fg" />
+                          <Check className="icon-pop h-4 w-4 shrink-0 text-fg" />
                         )}
                       </button>
                     );
@@ -1293,7 +1293,7 @@ export function QuickPickModal({
                                 </span>
                               </div>
                               {active && (
-                                <Check className="h-3.5 w-3.5 shrink-0 text-fg" />
+                                <Check className="icon-pop h-3.5 w-3.5 shrink-0 text-fg" />
                               )}
                             </button>
                           );

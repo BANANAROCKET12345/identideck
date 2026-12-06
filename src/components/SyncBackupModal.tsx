@@ -618,7 +618,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                               </span>
                               {selected && (
                                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-fg text-white dark:text-[#09090B]">
-                                  <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                                  <Check className="icon-pop h-2.5 w-2.5" strokeWidth={3} />
                                 </span>
                               )}
                             </div>
@@ -770,7 +770,7 @@ export function SyncBackupModal({ isOpen, onClose }: SyncBackupModalProps) {
                           className="inline-flex cursor-pointer items-center justify-center rounded-2xl bg-black/[0.045] px-3 text-xs font-medium text-fg hover:bg-black/[0.085] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]"
                         >
                           {copiedGistId ? (
-                            <Check className="h-3.5 w-3.5 text-[#10B981]" />
+                            <Check className="icon-pop h-3.5 w-3.5 text-[#10B981]" />
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
                           )}

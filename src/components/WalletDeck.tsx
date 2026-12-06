@@ -942,7 +942,7 @@ export function WalletDeck({
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]"
                     >
                       {copiedId === activeIdentity.id ? (
-                        <Check className="h-4 w-4 text-fg" />
+                        <Check className="icon-pop h-4 w-4 text-fg" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}
@@ -1015,6 +1015,7 @@ export function WalletDeck({
                                 <span>{sub.currency} </span>
                                 <SplitFlapValue
                                   text={formatAmount(val)}
+                                  memoryKey={`card-total:${sub.currency}`}
                                 />
                                 {sub.monthlyTotal > 0 && idx === activeTotals.length - 1 && (
                                   <span className="ml-0.5 font-sans text-sm font-normal text-fg-3">
@@ -1125,6 +1126,7 @@ export function WalletDeck({
                                   <span>{sub.currency} </span>
                                   <SplitFlapValue
                                     text={formatAmount(val)}
+                                    memoryKey={`card-total:${sub.currency}`}
                                   />
                                   {sub.monthlyTotal > 0 &&
                                     idx === activeTotals.length - 1 && (
@@ -1245,7 +1247,7 @@ export function WalletDeck({
                       >
                         {copiedId === activeIdentity.id ? (
                           <>
-                            <Check className="h-4 w-4 shrink-0" />
+                            <Check className="icon-pop h-4 w-4 shrink-0" />
                             <span className="whitespace-nowrap leading-4">
                               {t('copied')}
                             </span>
@@ -1503,12 +1505,12 @@ export function WalletDeck({
                     <motion.div
                       key={`${activeIdentity.id}:${filterMode}:${binding.id}`}
                       {...flipKeyProps(`${activeIdentity.id}:${filterMode}:${binding.id}`)}
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{
-                        duration: 0.22,
+                        duration: 0.42,
                         ease: [0.22, 1, 0.36, 1],
-                        delay: Math.min(rowIndex, 10) * 0.022,
+                        delay: 0.04 + Math.min(rowIndex, 8) * 0.045,
                       }}
                     >
                     <BindingRow

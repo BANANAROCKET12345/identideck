@@ -363,7 +363,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
                               : 'border-zinc-300 bg-white group-hover:border-fg dark:border-zinc-600 dark:bg-zinc-900'
                           }`}
                         >
-                          {isDone && <Check className="h-3.5 w-3.5" strokeWidth={2.75} />}
+                          {isDone && <Check className="icon-pop h-3.5 w-3.5" strokeWidth={2.75} />}
                         </span>
 
                         <ServiceBadge
@@ -463,7 +463,7 @@ export function MigrationDrawer({ identityId, onClose }: MigrationDrawerProps) {
               >
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4" />
+                    <Check className="icon-pop h-4 w-4" />
                     {t('migrationCopied')}
                   </>
                 ) : (

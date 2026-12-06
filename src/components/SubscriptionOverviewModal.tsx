@@ -524,7 +524,7 @@ export function SubscriptionOverviewModal({
                       className="tactile-press ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-black/[0.08] px-2.5 text-[11px] font-medium text-fg-2 transition-colors hover:border-black/15 hover:text-fg dark:border-white/[0.1] dark:hover:border-white/20"
                     >
                       {exportedCount !== null ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <Check className="icon-pop h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       ) : (
                         <CalendarPlus className="h-3.5 w-3.5" />
                       )}

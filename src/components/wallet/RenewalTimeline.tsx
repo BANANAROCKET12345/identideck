@@ -155,7 +155,7 @@ export function RenewalTimeline({ bindings, identities, language, onJump }: Rene
           className="tactile-press -my-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-3 transition-colors hover:bg-black/[0.05] hover:text-fg dark:hover:bg-white/[0.07]"
         >
           {exported ? (
-            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Check className="icon-pop h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
           ) : (
             <CalendarPlus className="h-3.5 w-3.5" />
           )}

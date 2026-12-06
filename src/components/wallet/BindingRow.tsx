@@ -252,7 +252,7 @@ export function BindingRow({
                 }`}
               >
                 {isCopied ? (
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="icon-pop h-3.5 w-3.5" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -429,7 +429,7 @@ export function BindingRow({
                       >
                         {isCopied ? (
                           <>
-                            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                            <Check className="icon-pop h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span className="text-emerald-600 dark:text-emerald-400">
                               {t('copied')}
                             </span>

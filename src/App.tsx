@@ -39,6 +39,8 @@ import { useVaultStore } from './store/useVaultStore';
 import { getBindingDisplayName } from './data/serviceCatalog';
 import { exportRenewalCalendar } from './utils/calendarExport';
 import { hasOpenDialogLayer } from './hooks/useDialogLayer';
+import { usePressFeedback } from './hooks/usePressFeedback';
+import { usePrefersReducedMotion } from './components/MotionPrimitives';
 import type { AppBinding, IdentityCard, IdentityType } from './types/vault';
 
 /* --------------------------------------------------------------------------
@@ -134,6 +136,7 @@ function shouldShowIntroInitially(): boolean {
 
 export function App() {
   const { language } = useT();
+  usePressFeedback(usePrefersReducedMotion());
   const hydrated = useVaultStore((s) => s.hydrated);
   const hydrate = useVaultStore((s) => s.hydrate);
   const activeView = useVaultStore((s) => s.activeView);
