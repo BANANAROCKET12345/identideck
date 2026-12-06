@@ -607,6 +607,8 @@ html.theme-fallback-transition section {
 .sim-card-drop {
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.22));
   transition: filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Own GPU layer: the shadow is composited instead of re-painted with the card. */
+  will-change: filter;
 }
 
 .dark .sim-card-drop {
@@ -619,6 +621,64 @@ html.theme-fallback-transition section {
 
 .dark .sim-card-drop[data-active="true"] {
   filter: drop-shadow(0 26px 46px rgba(0, 0, 0, 0.85));
+}
+
+/* ==========================================================================
+   Card aura glow
+   A brand-coloured rectangle softened like a 64px Gaussian blur, but drawn with
+   two gradient masks (erf falloff, generated) instead of `filter: blur()`.
+   The blur filter re-blurred a large area on every frame of the 700ms colour
+   fade when switching cards; a masked colour fade is a cheap repaint.
+   Size: 192px (3 sigma) of falloff around the original 176px-tall glow box.
+   ========================================================================== */
+
+.aura-glow,
+.aura-backdrop {
+  /* Own GPU layer: the scroll parallax then moves a cached texture instead of
+     re-painting the masked gradient on every scrolled frame. */
+  will-change: transform;
+}
+
+.aura-glow {
+  background-color: var(--aura);
+  transition: background-color 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.001) 0px, rgba(0,0,0,0.006) 32px, rgba(0,0,0,0.023) 64px, rgba(0,0,0,0.067) 96px, rgba(0,0,0,0.159) 128px, rgba(0,0,0,0.309) 160px, rgba(0,0,0,0.401) 176px, rgba(0,0,0,0.500) 192px, rgba(0,0,0,0.599) 208px, rgba(0,0,0,0.691) 224px, rgba(0,0,0,0.841) 256px, rgba(0,0,0,0.933) 288px, rgba(0,0,0,0.977) 320px, rgba(0,0,0,0.977) calc(100% - 320px), rgba(0,0,0,0.933) calc(100% - 288px), rgba(0,0,0,0.841) calc(100% - 256px), rgba(0,0,0,0.691) calc(100% - 224px), rgba(0,0,0,0.599) calc(100% - 208px), rgba(0,0,0,0.500) calc(100% - 192px), rgba(0,0,0,0.401) calc(100% - 176px), rgba(0,0,0,0.309) calc(100% - 160px), rgba(0,0,0,0.159) calc(100% - 128px), rgba(0,0,0,0.067) calc(100% - 96px), rgba(0,0,0,0.023) calc(100% - 64px), rgba(0,0,0,0.006) calc(100% - 32px), rgba(0,0,0,0.001) calc(100% - 0px)),
+    linear-gradient(to bottom, rgba(0,0,0,0.001) 0px, rgba(0,0,0,0.004) 24px, rgba(0,0,0,0.012) 48px, rgba(0,0,0,0.030) 72px, rgba(0,0,0,0.067) 96px, rgba(0,0,0,0.130) 120px, rgba(0,0,0,0.226) 144px, rgba(0,0,0,0.353) 168px, rgba(0,0,0,0.497) 192px, rgba(0,0,0,0.637) 216px, rgba(0,0,0,0.751) 240px, rgba(0,0,0,0.818) 264px, rgba(0,0,0,0.828) 288px, rgba(0,0,0,0.779) 312px, rgba(0,0,0,0.679) 336px, rgba(0,0,0,0.545) 360px, rgba(0,0,0,0.266) 408px, rgba(0,0,0,0.159) 432px, rgba(0,0,0,0.085) 456px, rgba(0,0,0,0.040) 480px, rgba(0,0,0,0.017) 504px, rgba(0,0,0,0.006) 528px, rgba(0,0,0,0.002) 552px);
+  mask-image: linear-gradient(to right, rgba(0,0,0,0.001) 0px, rgba(0,0,0,0.006) 32px, rgba(0,0,0,0.023) 64px, rgba(0,0,0,0.067) 96px, rgba(0,0,0,0.159) 128px, rgba(0,0,0,0.309) 160px, rgba(0,0,0,0.401) 176px, rgba(0,0,0,0.500) 192px, rgba(0,0,0,0.599) 208px, rgba(0,0,0,0.691) 224px, rgba(0,0,0,0.841) 256px, rgba(0,0,0,0.933) 288px, rgba(0,0,0,0.977) 320px, rgba(0,0,0,0.977) calc(100% - 320px), rgba(0,0,0,0.933) calc(100% - 288px), rgba(0,0,0,0.841) calc(100% - 256px), rgba(0,0,0,0.691) calc(100% - 224px), rgba(0,0,0,0.599) calc(100% - 208px), rgba(0,0,0,0.500) calc(100% - 192px), rgba(0,0,0,0.401) calc(100% - 176px), rgba(0,0,0,0.309) calc(100% - 160px), rgba(0,0,0,0.159) calc(100% - 128px), rgba(0,0,0,0.067) calc(100% - 96px), rgba(0,0,0,0.023) calc(100% - 64px), rgba(0,0,0,0.006) calc(100% - 32px), rgba(0,0,0,0.001) calc(100% - 0px)),
+    linear-gradient(to bottom, rgba(0,0,0,0.001) 0px, rgba(0,0,0,0.004) 24px, rgba(0,0,0,0.012) 48px, rgba(0,0,0,0.030) 72px, rgba(0,0,0,0.067) 96px, rgba(0,0,0,0.130) 120px, rgba(0,0,0,0.226) 144px, rgba(0,0,0,0.353) 168px, rgba(0,0,0,0.497) 192px, rgba(0,0,0,0.637) 216px, rgba(0,0,0,0.751) 240px, rgba(0,0,0,0.818) 264px, rgba(0,0,0,0.828) 288px, rgba(0,0,0,0.779) 312px, rgba(0,0,0,0.679) 336px, rgba(0,0,0,0.545) 360px, rgba(0,0,0,0.266) 408px, rgba(0,0,0,0.159) 432px, rgba(0,0,0,0.085) 456px, rgba(0,0,0,0.040) 480px, rgba(0,0,0,0.017) 504px, rgba(0,0,0,0.006) 528px, rgba(0,0,0,0.002) 552px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* Larger, fainter wash behind the whole card stack (desktop). Same idea: the
+   old version blurred a radial gradient by 64px; widening the gradient gives the
+   same soft wash without the filter. */
+.aura-backdrop {
+  background: radial-gradient(
+    ellipse 258px 283px at 50% 389px,
+    var(--aura) 0%,
+    color-mix(in srgb, var(--aura) 72%, transparent) 30%,
+    color-mix(in srgb, var(--aura) 38%, transparent) 55%,
+    color-mix(in srgb, var(--aura) 12%, transparent) 78%,
+    transparent 100%
+  );
+}
+
+@property --aura {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+.aura-backdrop {
+  transition: --aura 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-glow,
+  .aura-backdrop {
+    transition: none;
+  }
 }
 
 /* ==========================================================================

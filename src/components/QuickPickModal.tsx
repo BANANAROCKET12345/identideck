@@ -1,5 +1,28 @@
-import { useEffect, useMemo, useState, type FormEvent, useRef } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  useRef,
+} from 'react';
 import { useDialogLayer } from '../hooks/useDialogLayer';
+
+/** Tiles that fill the first screen; the rest of the catalog follows in a background render. */
+const FIRST_SCREEN_TILES = 18;
+
+/**
+ * Mounting all ~170 catalog tiles at once cost one long frame right as the sheet
+ * slid in. The first screen commits with the dialog; React fills in the remainder
+ * as an interruptible deferred render, so the entrance animation keeps its frames.
+ * Remounts with the dialog, so every open gets the light first frame.
+ */
+function DeferredTiles<T>({ items, render }: { items: T[]; render: (item: T) => ReactNode }) {
+  const head = useMemo(() => items.slice(0, FIRST_SCREEN_TILES), [items]);
+  const shown = useDeferredValue(items, head);
+  return <>{shown.map(render)}</>;
+}
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -763,7 +786,9 @@ export function QuickPickModal({
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {filteredCatalog.map((item) => {
+                  <DeferredTiles
+                    items={filteredCatalog}
+                    render={(item) => {
                     const selected = selectedIds.has(item.id);
                     const existing = existingServiceMap.get(item.id.toLowerCase());
                     return (
@@ -814,7 +839,8 @@ export function QuickPickModal({
                         </span>
                       </button>
                     );
-                  })}
+                    }}
+                  />
                 </div>
               )}
             </div>

@@ -1,5 +1,6 @@
 import {
   Suspense,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -28,11 +29,11 @@ import {
 import type { CommandAction } from './components/CommandSearchModal';
 import { SelectionFloatCapsule } from './components/MicroMechanical';
 import type { GraphFocusTarget } from './components/RelationshipGraph';
-import { Sidebar, type SidebarSelection } from './components/Sidebar';
-import { TopBar } from './components/TopBar';
+import { Sidebar as SidebarView, type SidebarSelection } from './components/Sidebar';
+import { TopBar as TopBarView } from './components/TopBar';
 import { UndoToast } from './components/UndoToast';
 import { VibeCodingIntro } from './components/VibeCodingIntro';
-import { WalletDeck } from './components/WalletDeck';
+import { WalletDeck as WalletDeckView } from './components/WalletDeck';
 import { useT } from './i18n/translations';
 import { useVaultStore } from './store/useVaultStore';
 import { getBindingDisplayName } from './data/serviceCatalog';
@@ -59,9 +60,16 @@ const EcosystemAtlasModal = preloadable(() => loadAtlas().then((m) => m.Ecosyste
 const IdentityEditorModal = preloadable(() => loadIdentityEditor().then((m) => m.IdentityEditorModal));
 const MigrationDrawer = preloadable(() => loadMigration().then((m) => m.MigrationDrawer));
 const QuickPickModal = preloadable(() => loadQuickPick().then((m) => m.QuickPickModal));
-const RelationshipGraph = preloadable(() => loadGraph().then((m) => m.RelationshipGraph));
+const RelationshipGraph = preloadable(() => loadGraph().then((m) => memo(m.RelationshipGraph)));
 const SubscriptionOverviewModal = preloadable(() => loadSubOverview().then((m) => m.SubscriptionOverviewModal));
 const SyncBackupModal = preloadable(() => loadSync().then((m) => m.SyncBackupModal));
+
+// The page shell only re-renders when its own props change. Without this, opening or
+// closing any dialog (state held here) re-rendered the whole wallet, and its Framer
+// Motion layout rows re-measured the page mid-animation, which made dialogs stutter.
+const TopBar = memo(TopBarView);
+const Sidebar = memo(SidebarView);
+const WalletDeck = memo(WalletDeckView);
 
 const PREFETCHERS = [
   QuickPickModal,
@@ -346,6 +354,17 @@ export function App() {
     });
   }, []);
 
+  const handleAddBank = useCallback(
+    () => handleAddIdentityWithType('bank'),
+    [handleAddIdentityWithType],
+  );
+
+  const handleSidebarAddIdentity = useCallback(
+    (defaultType?: IdentityType) =>
+      defaultType ? handleAddIdentityWithType(defaultType) : handleAddIdentity(),
+    [handleAddIdentity, handleAddIdentityWithType],
+  );
+
   const handleEditIdentity = useCallback((identity: IdentityCard) => {
     setIdentityEditorState({ isOpen: true, editingIdentity: identity });
   }, []);
@@ -546,6 +565,14 @@ export function App() {
     [identities, selectedIdentityId],
   );
 
+  const openSearch = useCallback(() => setIsSearchOpen(true), []);
+  const openSync = useCallback(() => setIsSyncOpen(true), []);
+  const openMobileSidebar = useCallback(() => setIsMobileSidebarOpen(true), []);
+  const closeMobileSidebar = useCallback(() => setIsMobileSidebarOpen(false), []);
+  const openEcosystem = useCallback(() => setIsEcosystemOpen(true), []);
+  const openMigration = useCallback((id: string) => setMigrationIdentityId(id), []);
+  const clearGraphFocus = useCallback(() => setGraphFocus(null), []);
+
   const handleOpenSubOverview = useCallback(() => {
     if (!isSubOverviewOpen) {
       preSubSelectionRef.current = sidebarSelection;
@@ -716,14 +743,14 @@ export function App() {
       <VibeCodingIntro isOpen={isIntroOpen} onComplete={handleIntroComplete} />
 
       <TopBar
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenSync={() => setIsSyncOpen(true)}
-        onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+        onOpenSearch={openSearch}
+        onOpenSync={openSync}
+        onOpenMobileSidebar={openMobileSidebar}
         onReplayIntro={handleReplayIntro}
         onSelectCard={handleSidebarSelectCard}
         onSelectView={handleSidebarSelectView}
-        onAddBank={() => handleAddIdentityWithType('bank')}
-        onOpenEcosystem={() => setIsEcosystemOpen(true)}
+        onAddBank={handleAddBank}
+        onOpenEcosystem={openEcosystem}
         isOffline={isOffline}
         offlineReady={offlineReady}
       />
@@ -734,11 +761,9 @@ export function App() {
           selection={sidebarSelection}
           onSelectView={handleSidebarSelectView}
           onSelectCard={handleSidebarSelectCard}
-          onAddIdentity={(defaultType) =>
-            defaultType ? handleAddIdentityWithType(defaultType) : handleAddIdentity()
-          }
+          onAddIdentity={handleSidebarAddIdentity}
           isMobileOpen={isMobileSidebarOpen}
-          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          onCloseMobile={closeMobileSidebar}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -760,7 +785,7 @@ export function App() {
                 onEditIdentity={handleEditIdentity}
                 onOpenQuickPick={handleOpenQuickPick}
                 onEditBinding={handleEditBinding}
-                onOpenMigration={(id) => setMigrationIdentityId(id)}
+                onOpenMigration={openMigration}
                 onOpenSubOverview={handleOpenSubOverview}
                 onSelectCard={handleSelectCardFromDeck}
                 highlightedBindingId={highlightedBindingId}
@@ -775,11 +800,11 @@ export function App() {
               >
               <RelationshipGraph
                 externalFocus={graphFocus}
-                onClearExternalFocus={() => setGraphFocus(null)}
+                onClearExternalFocus={clearGraphFocus}
                 onJumpToWallet={handleJumpToWallet}
-                onOpenMigration={(id) => setMigrationIdentityId(id)}
+                onOpenMigration={openMigration}
                 onEditBinding={handleEditBinding}
-                onOpenQuickPick={(id) => handleOpenQuickPick(id)}
+                onOpenQuickPick={handleOpenQuickPick}
               />
               </Suspense>
             )}

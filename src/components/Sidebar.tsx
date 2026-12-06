@@ -110,7 +110,11 @@ function SidebarNavContent({
   const activeKey = `${selection.group}:${selection.id}`;
 
   useLayoutEffect(() => {
-    const currentEl = itemRefs.current.get(activeKey);
+    // Only the no-View-Transitions fallback needs the pill position. Reading it
+    // otherwise forced a full synchronous layout on every selection change
+    // (opening Subscriptions or switching tabs), right as their animations began.
+    const needsFlip = !supportsViewTransition && !prefersReducedMotion;
+    const currentEl = needsFlip ? itemRefs.current.get(activeKey) : undefined;
     const currentTop = currentEl?.getBoundingClientRect().top ?? 0;
     const prev = prevSelectionRef.current;
 

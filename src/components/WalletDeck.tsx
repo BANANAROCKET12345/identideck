@@ -722,9 +722,9 @@ export function WalletDeck({
               {/* Secondary Differential Parallax Depth Backdrop (Desktop 60fps optical depth) */}
               <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 -top-6 bottom-0 -z-20 rounded-[48px] opacity-[0.18] blur-3xl transition-[background] duration-700 dark:opacity-[0.2]"
+                className="aura-backdrop pointer-events-none absolute -inset-x-[192px] -top-[216px] -bottom-[192px] -z-20 opacity-[0.18] dark:opacity-[0.2]"
                 style={{
-                  background: `radial-gradient(ellipse 55% 50% at 50% 45%, ${auraHex}, transparent 72%)`,
+                  ['--aura' as string]: auraHex,
                   y: prefersReducedMotion ? 0 : rawBackdropParallaxY,
                 }}
               />
@@ -732,9 +732,9 @@ export function WalletDeck({
               {/* Primary Brand Ambient Aura Glow w/ GPU Scroll Parallax */}
               <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-4 bottom-2 -z-10 h-44 rounded-full blur-3xl transition-colors duration-700 opacity-[0.26] dark:opacity-[0.28]"
+                className="aura-glow pointer-events-none absolute -inset-x-[176px] -bottom-[184px] -z-10 h-[560px] opacity-[0.26] dark:opacity-[0.28]"
                 style={{
-                  backgroundColor: auraHex,
+                  ['--aura' as string]: auraHex,
                   y: prefersReducedMotion ? 0 : rawAuraParallaxY,
                 }}
               />
@@ -830,9 +830,9 @@ export function WalletDeck({
               {/* Soft Brand Ambient Aura Glow w/ GPU Scroll Parallax */}
               <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-6 bottom-1 -z-10 h-44 rounded-full blur-3xl transition-colors duration-700 opacity-[0.28] dark:opacity-[0.3]"
+                className="aura-glow pointer-events-none absolute -inset-x-[168px] -bottom-[188px] -z-10 h-[560px] opacity-[0.28] dark:opacity-[0.3]"
                 style={{
-                  backgroundColor: auraHex,
+                  ['--aura' as string]: auraHex,
                   y: prefersReducedMotion ? 0 : rawAuraParallaxY,
                 }}
               />
