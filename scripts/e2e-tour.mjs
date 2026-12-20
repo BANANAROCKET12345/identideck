@@ -405,8 +405,13 @@ async function tour(browser, kind, theme) {
   await snap(page, tag, '07-search');
   await pressEscapeAndExpect(page, tag, 'search', 0);
 
-  // Sync / backup, both tabs
-  await page.getByTestId('sync-trigger').first().click();
+  // Sync / backup, both tabs (opened via Settings popover since TopBar status pill hides when online idle)
+  await page.getByTestId('settings-trigger').first().click();
+  const settingsPopover = page.getByTestId('settings-popover');
+  await settingsPopover.waitFor({ state: 'visible', timeout: 3000 });
+  await settingsPopover
+    .getByRole('button', { name: /加密同步与 JSON 备份|Encrypted Sync & Backup/ })
+    .click();
   await page.waitForTimeout(400);
   await snap(page, tag, '08-sync-cloud');
   await page.getByRole('button', { name: /本地 JSON 备份|Local JSON Backup/ }).click();
