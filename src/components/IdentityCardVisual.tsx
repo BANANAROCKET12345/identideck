@@ -734,8 +734,8 @@ export function IdentityCardVisual({
   // ======================== CNC ANODIZED BRUSHED METAL EMAIL CARD ========================
   const emailDomainLabel =
     identity.identifier.includes('@')
-      ? identity.identifier.split('@')[1]?.toUpperCase()
-      : identity.provider?.toUpperCase() || 'EMAIL';
+      ? identity.identifier.split('@')[1]?.toLowerCase()
+      : identity.provider?.toLowerCase() || '';
 
   return (
     <div
@@ -903,21 +903,14 @@ export function IdentityCardVisual({
         </p>
       </div>
 
-      {/* Pure Laser-Etched Metallic Footer — Matches Bank & SIM Industrial Purity */}
+      {/* Quiet Email Footer — Apple Card Restraint (no tracked-out AI uppercase stamps) */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span
-          className={`truncate font-mono text-xs font-medium tracking-[0.09em] uppercase ${
-            isLight ? 'text-zinc-400' : 'text-white/42'
+          className={`truncate text-xs font-medium ${
+            isLight ? 'text-zinc-500' : 'text-white/50'
           }`}
         >
           {emailDomainLabel}
-        </span>
-        <span
-          className={`shrink-0 font-mono text-xs font-medium tracking-[0.14em] uppercase ${
-            isLight ? 'text-zinc-400' : 'text-white/42'
-          }`}
-        >
-          IDENTITY PASS
         </span>
       </div>
     </div>

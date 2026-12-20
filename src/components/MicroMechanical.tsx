@@ -415,31 +415,33 @@ function SplitFlapChar({
   return (
     <span
       aria-hidden="true"
-      className="relative mx-[0.5px] inline-flex h-[1.18em] w-[0.66em] items-center justify-center rounded-[5px] bg-black/[0.035] align-baseline ring-1 ring-inset ring-black/[0.06] dark:bg-white/[0.045] dark:ring-white/[0.08]"
+      className="relative inline-flex h-[1.12em] w-[0.61em] items-center justify-center align-baseline"
       style={{ perspective: '420px' }}
     >
       {/* Invisible baseline anchor so MYR / digits / /月 lock to the exact same typographic baseline */}
-      <span className="invisible leading-[1.18em]">{char}</span>
+      <span className="invisible leading-[1.12em]">{char}</span>
 
       {/* Static upper half: target digit */}
       <span
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 overflow-hidden leading-[1.18em] text-center"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 overflow-hidden leading-[1.12em] text-center"
       >
         <span className="block">{char}</span>
       </span>
 
       {/* Static lower half: old digit during first half, target digit once settled */}
       <span
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 overflow-hidden leading-[1.18em] text-center"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 overflow-hidden leading-[1.12em] text-center"
       >
         <span className="block -translate-y-1/2">{flipping ? prevChar : char}</span>
       </span>
 
-      {/* Center ultra-fine mechanical hinge seam */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-px -translate-y-1/2 bg-black/[0.1] dark:bg-black/45"
-      />
+      {/* Ultra-fine center hinge seam shown only while flipping */}
+      {flipping && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-px -translate-y-1/2 bg-black/[0.12] dark:bg-black/45"
+        />
+      )}
 
       {/* Animated Top Flap Folding Down (0 -> -90deg with cast shadow) */}
       {flipping && (
@@ -453,7 +455,7 @@ function SplitFlapChar({
             ease: [0.55, 0.06, 0.68, 0.19],
           }}
           style={{ transformOrigin: '50% 100%', backfaceVisibility: 'hidden' }}
-          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1/2 overflow-hidden rounded-t-[5px] bg-[#ECECEF] leading-[1.18em] text-center shadow-inner dark:bg-[#17171C]"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1/2 overflow-hidden rounded-t-[4px] bg-[#ECECEF] leading-[1.12em] text-center shadow-inner dark:bg-[#17171C]"
         >
           <span className="block">{prevChar}</span>
         </motion.span>
@@ -471,7 +473,7 @@ function SplitFlapChar({
             ease: [0.22, 1, 0.36, 1],
           }}
           style={{ transformOrigin: '50% 0%', backfaceVisibility: 'hidden' }}
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 overflow-hidden rounded-b-[5px] bg-[#F4F4F6] leading-[1.18em] text-center dark:bg-[#1C1C22]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 overflow-hidden rounded-b-[4px] bg-[#F4F4F6] leading-[1.12em] text-center dark:bg-[#1C1C22]"
         >
           <span className="block -translate-y-1/2">{char}</span>
         </motion.span>

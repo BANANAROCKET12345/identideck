@@ -59,7 +59,7 @@ export function SortableStackedCard({
         className={`${isShuffling && !prefersReducedMotion ? 'identideck-card-shuffle-arc ' : ''}${
           isActive
             ? 'shadow-[0_18px_42px_-16px_rgba(0,0,0,0.34)] dark:shadow-[0_24px_54px_-16px_rgba(0,0,0,0.88)] rounded-[20px] sm:rounded-[22px]'
-            : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.9] saturate-[0.55] dark:brightness-[0.7] hover:brightness-100 hover:saturate-100 dark:hover:brightness-100 ${
+            : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.86] saturate-[0.42] dark:brightness-[0.58] dark:saturate-[0.4] hover:brightness-100 hover:saturate-100 dark:hover:brightness-100 dark:hover:saturate-100 ${
                 prefersReducedMotion
                   ? ''
                   : 'transition-[transform,filter] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-2.5'

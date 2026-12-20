@@ -19,7 +19,6 @@ import {
   Menu,
   Moon,
   Network,
-  Plus,
   RotateCcw,
   Search,
   Settings,
@@ -55,18 +54,7 @@ export interface TopBarProps {
   offlineReady?: boolean;
 }
 
-type HoverMenuId = 'wallet' | 'banks';
-
-const SHOWCASE_BANKS = [
-  { id: 'maybank', name: 'Maybank', logo: '/bank-logos/maybank.webp' },
-  { id: 'gxbank', name: 'GXBank', logo: '/bank-logos/gxbank.webp' },
-  { id: 'rytbank', name: 'Ryt Bank', logo: '/bank-logos/rytbank.webp' },
-  { id: 'kafbank', name: 'KAF Digital', logo: '/bank-logos/kafbank.webp' },
-  { id: 'cimb', name: 'CIMB', logo: '/bank-logos/cimb.webp' },
-  { id: 'wise', name: 'Wise', logo: '/bank-logos/wise.webp' },
-  { id: 'boostbank', name: 'Boost Bank', logo: '/bank-logos/boostbank.webp' },
-  { id: 'aeonbank', name: 'AEON Bank', logo: '/bank-logos/aeonbank.webp' },
-] as const;
+type HoverMenuId = 'wallet';
 
 interface ViewTransitionLike {
   ready: Promise<void>;
@@ -90,7 +78,6 @@ export function TopBar({
   onReplayIntro,
   onSelectCard,
   onSelectView,
-  onAddBank,
   onOpenEcosystem,
   isOffline = false,
   offlineReady = false,
@@ -288,16 +275,6 @@ export function TopBar({
     }
   };
 
-  const handleAddBankFromMenu = (bankId?: string) => {
-    dismissHoverMenu();
-    onAddBank?.(bankId);
-  };
-
-  const handleOpenEcosystemFromMenu = () => {
-    dismissHoverMenu();
-    onOpenEcosystem?.();
-  };
-
   const showMobileStickyPill = Boolean(
     showStickyCard && activeView === 'wallet' && activeIdentity,
   );
@@ -391,36 +368,41 @@ export function TopBar({
     applyThemeWithTransition(nextTheme, e);
   };
 
+  // Used inside Settings menu row (labeled) so users see exact sync health there.
   const hasCloudConfig = Boolean(syncConfig.token.trim());
-  const statusDot = (() => {
+  const settingsSyncDotClass = isOffline || syncStatus === 'conflict' || syncStatus === 'error'
+    ? 'bg-amber-500'
+    : syncStatus === 'syncing'
+      ? 'bg-fg animate-pulse'
+      : syncStatus === 'synced' || (hasCloudConfig && syncConfig.lastSyncedAt) || offlineReady
+        ? 'bg-emerald-500'
+        : 'bg-zinc-400';
+
+  // Only surface the sync/offline pill in the main TopBar when the user actually needs
+  // to know (offline, syncing, conflict, or error) — no unexplained lone green dot when idle.
+  const activeStatusPill = (() => {
     if (isOffline) {
       return {
         dotClass: 'bg-amber-500',
+        label: language === 'zh' ? '离线' : 'Offline',
         title: language === 'zh' ? '离线运行中 · 本地存储可用' : 'Offline · Local Vault Active',
       };
     }
     if (syncStatus === 'conflict' || syncStatus === 'error') {
       return {
         dotClass: 'bg-amber-500',
+        label: syncStatus === 'conflict' ? t('syncConflict') : t('syncError'),
         title: syncStatus === 'conflict' ? t('syncConflict') : t('syncError'),
       };
     }
     if (syncStatus === 'syncing') {
       return {
         dotClass: 'bg-fg animate-pulse',
+        label: t('syncSyncing'),
         title: t('syncSyncing'),
       };
     }
-    if (syncStatus === 'synced' || (hasCloudConfig && syncConfig.lastSyncedAt)) {
-      return {
-        dotClass: 'bg-emerald-500',
-        title: t('syncSynced'),
-      };
-    }
-    return {
-      dotClass: offlineReady ? 'bg-emerald-500' : 'bg-emerald-500/75',
-      title: language === 'zh' ? '本地离线可用 · 点击配置加密同步' : 'Offline Ready · Click for E2EE Sync',
-    };
+    return null;
   })();
 
   return (
@@ -565,7 +547,7 @@ export function TopBar({
             </AnimatePresence>
           </div>
 
-          {/* Center (Desktop lg+): Whisper-Quiet Non-Redundant Spring Hover Capsule (Quick Cards + 52 Banks Atlas) */}
+          {/* Center (Desktop lg+): Calm Single Quick-Switch Card Capsule (52 Banks Atlas lives in Footer / ⌘K / Editor) */}
           <nav
             ref={hoverMenuRef}
             aria-label={language === 'zh' ? '快捷跳转菜单' : 'Quick-jump navigation'}
@@ -706,136 +688,6 @@ export function TopBar({
                 )}
               </AnimatePresence>
             </div>
-
-            {/* 2. 52 Banks Ecosystem Trigger + Iconic Real Logo Showcase Dropdown + Full Atlas Sheet */}
-            <div
-              className="relative"
-              onMouseEnter={() => handleHoverEnter('banks')}
-            >
-              <button
-                type="button"
-                data-testid="hover-menu-trigger-banks"
-                aria-haspopup="menu"
-                aria-expanded={openHoverMenu === 'banks'}
-                onFocus={(ev) => {
-                  if (ev.currentTarget.matches(':focus-visible')) {
-                    handleHoverEnter('banks');
-                  }
-                }}
-                onClick={handleOpenEcosystemFromMenu}
-                className={`relative inline-flex h-7.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors ${
-                  openHoverMenu === 'banks'
-                    ? 'font-semibold text-fg'
-                    : 'text-fg-2 hover:text-fg'
-                }`}
-              >
-                {openHoverMenu === 'banks' && (
-                  <motion.span
-                    layoutId={prefersReducedMotion ? undefined : 'topbar-hover-highlight'}
-                    transition={prefersReducedMotion ? { duration: 0 } : SPRING_TAB}
-                    className="pointer-events-none absolute inset-0 rounded-full bg-black/[0.055] dark:bg-white/[0.09]"
-                  />
-                )}
-                <Landmark className="relative z-10 h-3.5 w-3.5 opacity-75" />
-                <span className="relative z-10">
-                  {language === 'zh' ? '52 银行生态' : '52 Banks'}
-                </span>
-                <ChevronDown
-                  className={`relative z-10 h-3 w-3 opacity-55 transition-transform duration-200 ${
-                    openHoverMenu === 'banks' ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              <AnimatePresence>
-                {openHoverMenu === 'banks' && (
-                  <motion.div
-                    role="menu"
-                    aria-label={language === 'zh' ? '52 家真实银行生态' : '52 Real Bank Ecosystem'}
-                    data-testid="hover-menu-panel-banks"
-                    onMouseEnter={cancelHoverClose}
-                    onMouseLeave={handleHoverLeave}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0 }
-                        : { type: 'spring', stiffness: 460, damping: 34 }
-                    }
-                    className="glass-pop absolute right-0 top-10 z-50 w-[348px] origin-top-right rounded-2xl p-3"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-3 inset-x-0 h-3"
-                    />
-                    <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
-                      <div>
-                        <div className="text-xs font-semibold text-fg">
-                          {language === 'zh'
-                            ? '52 家真实银行卡面 · 18 家数字银行'
-                            : '52 Real Bank Cards · 18 Digital Banks'}
-                        </div>
-                        <div className="mt-0.5 text-xs text-fg-3">
-                          {language === 'zh'
-                            ? '马来西亚、新加坡、中国与全球主流发卡行原生支持'
-                            : 'Malaysia, SG, CN & global issuers with 1:1 card art'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {SHOWCASE_BANKS.map((bank) => (
-                        <button
-                          key={bank.id}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => handleAddBankFromMenu(bank.id)}
-                          className="flex cursor-pointer items-center gap-2 rounded-xl border border-black/[0.06] bg-black/[0.02] px-2 py-1.5 text-left transition-colors hover:border-black/15 hover:bg-black/[0.05] dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-white/18 dark:hover:bg-white/[0.07]"
-                        >
-                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[26%] bg-white ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.14]">
-                            <img
-                              src={bank.logo}
-                              alt={bank.name}
-                              loading="eager"
-                              decoding="async"
-                              className="h-full w-full object-cover"
-                            />
-                          </span>
-                          <span className="truncate text-xs font-medium text-fg">
-                            {bank.name}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        data-testid="hover-menu-open-atlas-btn"
-                        onClick={handleOpenEcosystemFromMenu}
-                        className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-1 rounded-xl border border-black/[0.08] bg-white px-2.5 text-xs font-medium text-[#111113] transition-colors hover:border-black/18 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#E4E4E7] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
-                      >
-                        <span>{language === 'zh' ? '浏览实体卡墙' : 'Card Atlas'}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 opacity-70" />
-                      </button>
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        data-testid="hover-menu-add-bank-btn"
-                        onClick={() => handleAddBankFromMenu()}
-                        className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#111113] px-2.5 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-zinc-800 dark:border dark:border-white/[0.15] dark:bg-white/[0.12] dark:text-[#FAFAFA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/[0.18]"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>{language === 'zh' ? '添加银行卡' : 'Add Bank'}</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
           </nav>
 
           {/* Right: Quiet Cmd+K Search + Privacy Mask + Offline/Sync Status Dot + Theme & Settings */}
@@ -900,21 +752,20 @@ export function TopBar({
               )}
             </button>
 
-            {/* Offline / E2EE Sync Status Dot */}
-            <button
-              type="button"
-              onClick={onOpenSync}
-              aria-label={statusDot.title}
-              title={statusDot.title}
-              data-testid="sync-trigger"
-              className="hit-area inline-flex h-8 w-7 sm:h-8.5 sm:w-8.5 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
-            >
-              <span className="relative flex h-2 w-2 items-center justify-center">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${statusDot.dotClass} opacity-80`}
-                />
-              </span>
-            </button>
+            {/* Labeled Offline / Sync Status Pill — hidden when online & healthy idle */}
+            {activeStatusPill && (
+              <button
+                type="button"
+                onClick={onOpenSync}
+                aria-label={activeStatusPill.title}
+                title={activeStatusPill.title}
+                data-testid="sync-trigger"
+                className="hit-area inline-flex h-8 sm:h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/80 px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-black/15 hover:text-fg dark:border-white/[0.1] dark:bg-white/[0.06]"
+              >
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${activeStatusPill.dotClass}`} />
+                <span className="whitespace-nowrap">{activeStatusPill.label}</span>
+              </button>
+            )}
 
             {/* Quiet Theme Toggle (hidden on narrow mobile, always inside Settings) */}
             <button
@@ -1074,7 +925,7 @@ export function TopBar({
                             {language === 'zh' ? '加密同步与 JSON 备份' : 'Encrypted Sync & Backup'}
                           </span>
                         </span>
-                        <span className={`h-2 w-2 rounded-full ${statusDot.dotClass}`} />
+                        <span className={`h-2 w-2 rounded-full ${settingsSyncDotClass}`} />
                       </button>
 
                       {/* 52 Banks & Identity Assets Atlas */}

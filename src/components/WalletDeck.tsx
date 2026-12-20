@@ -969,20 +969,12 @@ export function WalletDeck({
                 </SortableContext>
               </DndContext>
 
-              {/* Leica / Apple Camera Optical Focus Ruler + 3D Infinite Shuffle Trigger (Desktop) */}
+              {/* Quiet Card Index & Next Shuffle Trigger (Desktop — cards in stack are directly clickable) */}
               {identities.length > 1 && (
                 <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
-                  <OpticalFocusRuler
-                    count={identities.length}
-                    activeIndex={activeIndex}
-                    onSelectIndex={(idx) => {
-                      const target = identities[idx];
-                      if (target) selectCard(target.id);
-                    }}
-                    ariaLabel={
-                      language === 'zh' ? '光学焦距切卡刻度尺' : 'Optical card focus ruler'
-                    }
-                  />
+                  <span className="text-xs font-medium tabular-nums text-fg-3">
+                    {String(activeIndex + 1).padStart(2, '0')} / {String(identities.length).padStart(2, '0')}
+                  </span>
                   <button
                     type="button"
                     data-testid="deck-shuffle-next-btn"
@@ -1734,7 +1726,7 @@ export function WalletDeck({
 
       {/* Desktop only: the space under the wallet shows what's about to be charged, across all cards. */}
       {isDesktop && onJumpToBinding && (
-        <div className="mt-8">
+        <div className="mt-6">
           <RenewalTimeline
             bindings={bindings}
             identities={identities}

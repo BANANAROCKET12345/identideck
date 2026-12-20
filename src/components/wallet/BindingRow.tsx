@@ -188,7 +188,7 @@ export function BindingRow({
                   onRequestMenu(binding, r.left + 56, r.top + r.height - 4);
                 }
               }}
-              className="flex w-full items-center gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 text-left transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
+              className="flex w-full items-center gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3.5 text-left transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
             >
               <ServiceBadge
                 service={catalog}
@@ -204,7 +204,7 @@ export function BindingRow({
                     {displayName}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-xs text-fg-3">
+                <p className="mt-0.5 truncate text-[12.5px] text-fg-2/85">
                   {metaSegments.join(' · ')}
                 </p>
               </div>
