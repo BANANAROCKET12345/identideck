@@ -295,21 +295,6 @@ export function WalletDeck({
     return Math.min(100, Math.round((cardWeight / globalWeight) * 100));
   }, [activeGlobalTotals, activeTotals]);
 
-  const cardSpendScopeLabel = useMemo(() => {
-    const isBank = activeIdentity?.type === 'bank';
-    const base = isBank
-      ? language === 'zh'
-        ? '本卡扣款'
-        : 'Billed to card'
-      : language === 'zh'
-        ? '本卡月费'
-        : 'This card';
-    if (activeSharePct === null) return base;
-    return language === 'zh'
-      ? `${base} · 占总支出 ${activeSharePct}%`
-      : `${base} · ${activeSharePct}% of total`;
-  }, [activeIdentity?.type, language, activeSharePct]);
-
   const activeMigrationStats = useMemo(
     () =>
       activeIdentity
@@ -779,43 +764,89 @@ export function WalletDeck({
   const auraHex = resolveIdentityAuraHex(activeIdentity);
   const isBankActive = activeIdentity.type === 'bank';
 
-  const globalSpendSummaryButton =
-    activeGlobalTotals.length > 0 ? (
+  // Calm inline subtotal string for the currently selected card (secondary to the hero total)
+  const renderCardSubtotalValue = () => {
+    if (activeTotals.length === 0) {
+      return <span>{t('noSpendMonthly')}</span>;
+    }
+    return (
+      <span className="font-semibold tabular-nums text-fg">
+        {activeTotals.map((sub, idx) => {
+          const val = sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
+          return (
+            <span key={sub.currency} className="whitespace-nowrap">
+              {idx > 0 && <span className="mx-1 font-normal text-fg-3">+</span>}
+              <span>{sub.currency} </span>
+              <SplitFlapValue
+                text={formatAmount(val)}
+                memoryKey={`card-total:${sub.currency}`}
+              />
+              {sub.monthlyTotal > 0 && idx === activeTotals.length - 1 && (
+                <span className="font-normal text-fg-3">
+                  {language === 'zh' ? '/月' : '/mo'}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </span>
+    );
+  };
+
+  // True Hero Metric: global monthly recurring spend across all cards (clickable -> Overview)
+  const renderHeroGlobalTotal = (sizeClass: string) => {
+    if (activeGlobalTotals.length === 0) {
+      return (
+        <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-fg">
+          {t('noSpendMonthly')}
+        </h2>
+      );
+    }
+    return (
       <button
         type="button"
         onClick={() => onOpenSubOverview?.()}
         data-testid="global-spend-pill"
         title={t('subOverviewTitle')}
-        className="tactile-press group inline-flex max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/85 px-2.5 py-1 text-xs transition-colors hover:border-black/18 hover:bg-white dark:border-white/[0.1] dark:bg-white/[0.06] dark:hover:border-white/20 dark:hover:bg-white/[0.1]"
+        className="group -mx-1 inline-flex cursor-pointer flex-wrap items-baseline gap-x-1.5 rounded-xl px-1 text-left transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-fg/35"
       >
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg/55" />
-        <span className="truncate font-medium text-fg-2">
-          {isDesktop ? t('totalSpendSummary') : language === 'zh' ? '全部' : 'Total'}
-        </span>
-        <span className="shrink-0 font-semibold tabular-nums text-fg">
+        <h2 className={`${sizeClass} font-bold leading-tight tracking-tight tabular-nums text-fg`}>
           {activeGlobalTotals.map((item, idx) => {
-            const val =
-              item.monthlyTotal > 0 ? item.monthlyTotal : item.lifetimeTotal;
+            const val = item.monthlyTotal > 0 ? item.monthlyTotal : item.lifetimeTotal;
             return (
-              <span key={item.currency}>
-                {idx > 0 && ' + '}
-                {item.currency}{' '}
+              <span key={item.currency} className="whitespace-nowrap">
+                {idx > 0 && (
+                  <span className="mx-1.5 font-sans text-lg font-normal text-fg-3">+</span>
+                )}
+                <span>{item.currency} </span>
                 <AnimatedNumber
                   value={val}
                   decimals={Number.isInteger(val) ? 0 : 2}
                 />
+                {item.monthlyTotal > 0 && idx === activeGlobalTotals.length - 1 && (
+                  <span className="ml-0.5 font-sans text-sm font-normal text-fg-3">
+                    {language === 'zh' ? '/月' : '/mo'}
+                  </span>
+                )}
               </span>
             );
           })}
-          {activeGlobalTotals.some((item) => item.monthlyTotal > 0)
-            ? language === 'zh'
-              ? '/月'
-              : '/mo'
-            : ''}
-        </span>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5" />
+        </h2>
+        <ChevronRight className="h-4 w-4 shrink-0 self-center text-fg-3 transition-transform group-hover:translate-x-0.5" />
       </button>
-    ) : null;
+    );
+  };
+
+  const heroEyebrowLabel =
+    language === 'zh' ? '每月总订阅支出' : 'Monthly total spend';
+
+  const activeCardBaseLabel = isBankActive
+    ? language === 'zh'
+      ? '本卡扣款'
+      : 'Billed to card'
+    : language === 'zh'
+      ? '本卡月费'
+      : 'This card';
 
   return (
     <div className="mx-auto w-full max-w-[1120px] overflow-x-clip px-4 pb-32 pt-2 sm:px-6 sm:pb-12 sm:pt-6">
@@ -1154,84 +1185,61 @@ export function WalletDeck({
           >
               {/* Detail Header: Desktop Split Header vs Native Mobile Revolut / Apple Pay Action Hub */}
               {isDesktop ? (
-                <div className="space-y-3 border-b border-black/[0.07] pb-4 dark:border-white/[0.08]">
-                  {/* Clear Scope Eyebrow: This Card % vs Clickable Global Total */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-fg-3">
-                      {cardSpendScopeLabel}
-                    </span>
-                    {globalSpendSummaryButton}
-                  </div>
-
+                <div className="space-y-2.5 border-b border-black/[0.07] pb-4 dark:border-white/[0.08]">
+                  {/* True Hierarchy: Global Monthly Total = Biggest Number, Active Card = Quiet Subtotal */}
                   <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      {activeTotals.length > 0 ? (
-                        <h2 className="text-2xl sm:text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-fg">
-                          {activeTotals.map((sub, idx) => {
-                            const val =
-                              sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
-                            return (
-                              <span key={sub.currency} className="whitespace-nowrap">
-                                {idx > 0 && (
-                                  <span className="mx-1.5 font-sans text-lg font-normal text-[#A1A1AA]">
-                                    +
-                                  </span>
-                                )}
-                                <span>{sub.currency} </span>
-                                <SplitFlapValue
-                                  text={formatAmount(val)}
-                                  memoryKey={`card-total:${sub.currency}`}
-                                />
-                                {sub.monthlyTotal > 0 && idx === activeTotals.length - 1 && (
-                                  <span className="ml-0.5 font-sans text-sm font-normal text-fg-3">
-                                    {language === 'zh' ? '/月' : '/mo'}
-                                  </span>
-                                )}
-                              </span>
-                            );
-                          })}
-                        </h2>
-                      ) : (
-                        <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-fg">
-                          {t('noSpendMonthly')}
-                        </h2>
-                      )}
-                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-medium text-fg-3">
+                        {heroEyebrowLabel}
+                      </span>
+                      <div className="mt-0.5">
+                        {renderHeroGlobalTotal('text-2xl sm:text-[30px]')}
+                      </div>
 
-                    {/* Single-Line Nearest Renewal Hint */}
-                    <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-fg-3">
-                      {nearestRenewal ? (
-                        <>
-                          <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                              getRenewalTone(nearestRenewal.info.urgency).dot
-                            } ${nearestRenewal.info.urgency === 'safe' ? '' : 'live-dot'}`}
-                          />
-                          <span className="truncate">
-                            {t('nearestRenewalPrefix')}：{nearestRenewal.serviceName} ·{' '}
-                            <span
-                              className={`font-medium ${
-                                getRenewalTone(nearestRenewal.info.urgency).text
-                              }`}
-                            >
-                              {formatRenewalRelative(nearestRenewal.info, language)}
-                            </span>
-                            {' '}
-                            ({formatRenewalSchedule(nearestRenewal.info, language)})
+                      {/* Secondary active-card subtotal (clearly scoped below hero total) */}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-fg-2">
+                        <span>{activeCardBaseLabel}</span>
+                        {renderCardSubtotalValue()}
+                        {activeSharePct !== null && (
+                          <span className="text-xs text-fg-3 tabular-nums">
+                            {language === 'zh' ? `· 占 ${activeSharePct}%` : `· ${activeSharePct}%`}
                           </span>
-                        </>
-                      ) : (
-                        <span>
-                          {isBankActive
-                            ? t('bankBoundSubsCount', { count: activeBindingLinks.length })
-                            : t('appsBoundCount', { count: activeBindingLinks.length })}
-                          {' · '}
-                          {t('noUpcomingRenewals')}
-                        </span>
-                      )}
-                    </p>
-                  </div>
+                        )}
+                      </div>
+
+                      {/* Single-Line Nearest Renewal Hint */}
+                      <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-fg-3">
+                        {nearestRenewal ? (
+                          <>
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                getRenewalTone(nearestRenewal.info.urgency).dot
+                              } ${nearestRenewal.info.urgency === 'safe' ? '' : 'live-dot'}`}
+                            />
+                            <span className="truncate">
+                              {t('nearestRenewalPrefix')}：{nearestRenewal.serviceName} ·{' '}
+                              <span
+                                className={`font-medium ${
+                                  getRenewalTone(nearestRenewal.info.urgency).text
+                                }`}
+                              >
+                                {formatRenewalRelative(nearestRenewal.info, language)}
+                              </span>
+                              {' '}
+                              ({formatRenewalSchedule(nearestRenewal.info, language)})
+                            </span>
+                          </>
+                        ) : (
+                          <span>
+                            {isBankActive
+                              ? t('bankBoundSubsCount', { count: activeBindingLinks.length })
+                              : t('appsBoundCount', { count: activeBindingLinks.length })}
+                            {' · '}
+                            {t('noUpcomingRenewals')}
+                          </span>
+                        )}
+                      </p>
+                    </div>
 
                   {/* Primary + Secondary CTAs (Desktop) */}
                   <div className="flex shrink-0 items-center gap-2">
@@ -1271,54 +1279,17 @@ export function WalletDeck({
               ) : (
                 /* ======================== MOBILE (< lg): REVOLUT / APPLE PAY ACTION HUB ======================== */
                 <div className="space-y-2.5">
-                  {/* Clear Scope Eyebrow: This Card % vs Elevated Global Total Pill */}
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="min-w-0 truncate text-xs font-medium text-fg-3">
-                      {cardSpendScopeLabel}
-                    </span>
-                    {globalSpendSummaryButton}
-                  </div>
-
-                  {/* Verdict Spend Strip: Large Tabular Spend + Nearest Renewal + Bank-Only Last-4 + Compact Stat */}
+                  {/* True Hierarchy: Global Monthly Total = Biggest Number, Active Card = Quiet Subtotal */}
                   <div
                     data-testid="mobile-verdict-strip"
-                    className="flex items-end justify-between gap-3"
+                    className="flex items-end justify-between gap-3 pt-0.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        {activeTotals.length > 0 ? (
-                          <h2 className="text-[22px] font-semibold leading-tight tracking-tight tabular-nums text-fg">
-                            {activeTotals.map((sub, idx) => {
-                              const val =
-                                sub.monthlyTotal > 0 ? sub.monthlyTotal : sub.lifetimeTotal;
-                              return (
-                                <span key={sub.currency}>
-                                  {idx > 0 && (
-                                    <span className="mx-1 font-sans text-base font-normal text-[#A1A1AA]">
-                                      +
-                                    </span>
-                                  )}
-                                  <span>{sub.currency} </span>
-                                  <SplitFlapValue
-                                    text={formatAmount(val)}
-                                    memoryKey={`card-total:${sub.currency}`}
-                                  />
-                                  {sub.monthlyTotal > 0 &&
-                                    idx === activeTotals.length - 1 && (
-                                      <span className="ml-0.5 font-sans text-xs font-normal text-fg-3">
-                                        {language === 'zh' ? '/月' : '/mo'}
-                                      </span>
-                                    )}
-                                </span>
-                              );
-                            })}
-                          </h2>
-                        ) : (
-                          <h2 className="text-lg font-semibold leading-tight tracking-tight text-fg">
-                            {t('noSpendMonthly')}
-                          </h2>
-                        )}
-
+                      <span className="block text-xs font-medium text-fg-3">
+                        {heroEyebrowLabel}
+                      </span>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                        {renderHeroGlobalTotal('text-[24px]')}
                         {isBankActive ? (
                           <span
                             data-testid="active-identity-identifier"
@@ -1350,6 +1321,17 @@ export function WalletDeck({
                               )}
                               triggerKey={privacyMode}
                             />
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Secondary active-card subtotal */}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-fg-2">
+                        <span>{activeCardBaseLabel}</span>
+                        {renderCardSubtotalValue()}
+                        {activeSharePct !== null && (
+                          <span className="text-fg-3 tabular-nums">
+                            {language === 'zh' ? `· 占 ${activeSharePct}%` : `· ${activeSharePct}%`}
                           </span>
                         )}
                       </div>
