@@ -179,6 +179,7 @@ export function App() {
     isOpen: boolean;
     editingIdentity: IdentityCard | null;
     defaultType?: IdentityType;
+    defaultProviderId?: string;
   }>({ isOpen: false, editingIdentity: null });
   // An app picked in search before any card exists: offered again once a card is saved.
   const pendingBindServiceRef = useRef<string | null>(null);
@@ -356,16 +357,20 @@ export function App() {
     setIdentityEditorState({ isOpen: true, editingIdentity: null });
   }, []);
 
-  const handleAddIdentityWithType = useCallback((type: IdentityType) => {
-    setIdentityEditorState({
-      isOpen: true,
-      editingIdentity: null,
-      defaultType: type,
-    });
-  }, []);
+  const handleAddIdentityWithType = useCallback(
+    (type: IdentityType, defaultProviderId?: string) => {
+      setIdentityEditorState({
+        isOpen: true,
+        editingIdentity: null,
+        defaultType: type,
+        defaultProviderId,
+      });
+    },
+    [],
+  );
 
   const handleAddBank = useCallback(
-    () => handleAddIdentityWithType('bank'),
+    (bankId?: string) => handleAddIdentityWithType('bank', bankId),
     [handleAddIdentityWithType],
   );
 
@@ -874,6 +879,7 @@ export function App() {
         isOpen={identityEditorState.isOpen}
         editingIdentity={identityEditorState.editingIdentity}
         defaultType={identityEditorState.defaultType}
+        defaultProviderId={identityEditorState.defaultProviderId}
         onClose={() => {
           setIdentityEditorState({ isOpen: false, editingIdentity: null });
           const pendingServiceId = pendingBindServiceRef.current;

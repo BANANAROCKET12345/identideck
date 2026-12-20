@@ -49,7 +49,7 @@ export interface TopBarProps {
   onReplayIntro?: () => void;
   onSelectCard?: (card: IdentityCard) => void;
   onSelectView?: (viewId: 'wallet' | 'graph' | 'subscriptions') => void;
-  onAddBank?: () => void;
+  onAddBank?: (bankId?: string) => void;
   onOpenEcosystem?: () => void;
   isOffline?: boolean;
   offlineReady?: boolean;
@@ -288,9 +288,9 @@ export function TopBar({
     }
   };
 
-  const handleAddBankFromMenu = () => {
+  const handleAddBankFromMenu = (bankId?: string) => {
     dismissHoverMenu();
-    onAddBank?.();
+    onAddBank?.(bankId);
   };
 
   const handleOpenEcosystemFromMenu = () => {
@@ -790,7 +790,7 @@ export function TopBar({
                           key={bank.id}
                           type="button"
                           role="menuitem"
-                          onClick={handleAddBankFromMenu}
+                          onClick={() => handleAddBankFromMenu(bank.id)}
                           className="flex cursor-pointer items-center gap-2 rounded-xl border border-black/[0.06] bg-black/[0.02] px-2 py-1.5 text-left transition-colors hover:border-black/15 hover:bg-black/[0.05] dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-white/18 dark:hover:bg-white/[0.07]"
                         >
                           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[26%] bg-white ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.14]">
@@ -825,7 +825,7 @@ export function TopBar({
                         type="button"
                         role="menuitem"
                         data-testid="hover-menu-add-bank-btn"
-                        onClick={handleAddBankFromMenu}
+                        onClick={() => handleAddBankFromMenu()}
                         className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#111113] px-2.5 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors hover:bg-zinc-800 dark:border dark:border-white/[0.15] dark:bg-white/[0.12] dark:text-[#FAFAFA] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] dark:hover:bg-white/[0.18]"
                       >
                         <Plus className="h-3.5 w-3.5" />

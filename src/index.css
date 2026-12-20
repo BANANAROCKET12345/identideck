@@ -1070,7 +1070,9 @@ html.theme-fallback-transition section {
 }
 
 .identideck-marquee-wrap:hover .identideck-marquee-track-left,
-.identideck-marquee-wrap:hover .identideck-marquee-track-right {
+.identideck-marquee-wrap:hover .identideck-marquee-track-right,
+.identideck-marquee-wrap:focus-within .identideck-marquee-track-left,
+.identideck-marquee-wrap:focus-within .identideck-marquee-track-right {
   animation-play-state: paused;
 }
 

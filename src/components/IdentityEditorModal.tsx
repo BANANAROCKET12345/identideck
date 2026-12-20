@@ -38,6 +38,7 @@ export interface IdentityEditorModalProps {
   identity?: IdentityCard | null;
   editingIdentity?: IdentityCard | null;
   defaultType?: IdentityType;
+  defaultProviderId?: string;
   onClose: () => void;
 }
 
@@ -87,6 +88,7 @@ export function IdentityEditorModal({
   identity,
   editingIdentity,
   defaultType,
+  defaultProviderId,
   onClose,
 }: IdentityEditorModalProps) {
   const { t, language } = useT();
@@ -155,45 +157,68 @@ export function IdentityEditorModal({
       );
     } else {
       const initType: IdentityType = defaultType ?? 'email';
-      const defaultBank = BANK_CATALOG[0];
+      const pickedBank =
+        initType === 'bank'
+          ? (getBankPresetById(defaultProviderId) ?? BANK_CATALOG[0])
+          : BANK_CATALOG[0];
+      const pickedCarrier =
+        initType === 'phone'
+          ? (CARRIER_PRESETS.find((c) => c.id === defaultProviderId) ?? CARRIER_PRESETS[0])
+          : CARRIER_PRESETS[0];
+      const pickedEmail =
+        initType === 'email'
+          ? (EMAIL_PROVIDERS.find((e) => e.id === defaultProviderId) ?? EMAIL_PROVIDERS[0])
+          : EMAIL_PROVIDERS[0];
+
       setType(initType);
       setLabel('');
       setIdentifier('');
       setProvider(
         initType === 'phone'
-          ? 'maxis'
+          ? pickedCarrier.id
           : initType === 'bank'
-            ? defaultBank.id
-            : 'gmail',
+            ? pickedBank.id
+            : pickedEmail.id,
       );
       setCardTheme(
         initType === 'phone'
           ? 'emerald'
           : initType === 'bank'
-            ? defaultBank.defaultTheme
+            ? pickedBank.defaultTheme
             : 'titanium',
       );
       setUseAuthenticSkin(true);
-      setSimCarrier('MAXIS 5G');
-      setSimCountryCode('+60');
-      setBankId(defaultBank.id);
-      setBankName(language === 'zh' ? defaultBank.nameZh : defaultBank.nameEn);
+      setSimCarrier(pickedCarrier.silkscreen);
+      setSimCountryCode(pickedCarrier.countryCode);
+      setBankId(pickedBank.id);
+      setBankName(language === 'zh' ? pickedBank.nameZh : pickedBank.nameEn);
       setCardLast4('');
-      setCardNetwork(defaultBank.defaultNetwork);
+      setCardNetwork(pickedBank.defaultNetwork);
       setCardKind('debit');
       setCardExpiry('');
-      setBankRegion('malaysia');
+      setBankRegion(
+        initType === 'bank'
+          ? pickedBank.isDigitalBank
+            ? 'digital'
+            : pickedBank.region
+          : 'malaysia',
+      );
     }
     setBankSearch('');
     setErrorMsg(null);
-  }, [isOpen, target, defaultType, language]);
+  }, [isOpen, target, defaultType, defaultProviderId, language]);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useDialogLayer({ isOpen: isOpen, onClose: onClose, containerRef: dialogRef });
 
   const filteredBanks = useMemo(() => {
     if (bankRegion === 'custom') return [];
-    return searchBanks(bankSearch, bankRegion);
+    const scoped = searchBanks(bankSearch, bankRegion);
+    // Searching a global/China bank (e.g. Wise, DBS, 招行) from Malaysia tab falls back to all 52 banks
+    if (scoped.length === 0 && bankSearch.trim().length > 0 && bankRegion !== 'all') {
+      return searchBanks(bankSearch, 'all');
+    }
+    return scoped;
   }, [bankSearch, bankRegion]);
 
   if (!isOpen) return null;
