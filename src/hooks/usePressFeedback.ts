@@ -25,8 +25,8 @@ export function usePressFeedback(disabled: boolean) {
       const { el, anim, depth } = pressed;
       pressed = null;
       anim.cancel();
-      el.animate([{ scale: String(depth) }, { scale: '1.012' }, { scale: '1' }], {
-        duration: 320,
+      el.animate([{ scale: String(depth) }, { scale: '1' }], {
+        duration: 180,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       });
     };
@@ -40,9 +40,9 @@ export function usePressFeedback(disabled: boolean) {
       release();
       // Width is already laid out at this point (no forced layout).
       const width = el.offsetWidth;
-      const depth = width > 320 ? 0.99 : width > 120 ? 0.975 : 0.94;
+      const depth = width > 320 ? 0.992 : width > 120 ? 0.98 : 0.955;
       const anim = el.animate([{ scale: '1' }, { scale: String(depth) }], {
-        duration: 110,
+        duration: 85,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         fill: 'forwards',
       });

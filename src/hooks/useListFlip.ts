@@ -87,7 +87,8 @@ export function useListFlip(
     };
   }, [containerRef]);
 
-  // After every commit: refresh the record and watch the (possibly new) list element.
+  // Only re-record when the list membership/order changes or ResizeObserver fires,
+  // avoiding pointless double-rAF layout reads on unrelated clicks/hovers.
   useEffect(() => {
     const container = containerRef.current;
     if (container !== observed.current) {
@@ -96,7 +97,7 @@ export function useListFlip(
       observed.current = container;
     }
     scheduleRef.current();
-  });
+  }, [containerRef, signature]);
 }
 
 export const flipKeyProps = (key: string) => ({ [FLIP_ATTR]: key });

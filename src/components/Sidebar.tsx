@@ -91,11 +91,9 @@ function SidebarNavContent({
     return map;
   }, [identities, bindings]);
 
-  // Fallback FLIP (same-group translateY) + Ghost fade (cross-group) when View Transitions API is unavailable
-  const supportsViewTransition =
-    typeof document !== 'undefined' &&
-    typeof (document as Document & { startViewTransition?: unknown })
-      .startViewTransition === 'function';
+  // Always use zero-snapshot GPU FLIP (same-group translate3d) + ghost opacity fade
+  // (cross-group) instead of full-page View Transition snapshots, keeping clicks instant.
+  const supportsViewTransition = false;
 
   const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const activePillRef = useRef<HTMLSpanElement | null>(null);

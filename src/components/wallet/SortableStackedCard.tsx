@@ -41,19 +41,19 @@ export function SortableStackedCard({
     <div
       ref={setNodeRef}
       style={{
-        top: `${topPx}px`,
+        top: 0,
         zIndex: isDragging ? 50 : isShuffling ? 42 : zIndex,
         transform: dndTransform
-          ? `${dndTransform} scale(${scale})`
-          : `scale(${scale})`,
+          ? `translate3d(0, ${topPx}px, 0) ${dndTransform} scale(${scale})`
+          : `translate3d(0, ${topPx}px, 0) scale(${scale})`,
         transformOrigin: 'top center',
         transition: isDragging
           ? transition
           : prefersReducedMotion
             ? 'none'
-            : 'top 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+            : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className="absolute inset-x-0 will-change-transform"
+      className="absolute inset-x-0"
     >
       <div
         className={`${isShuffling && !prefersReducedMotion ? 'identideck-card-shuffle-arc ' : ''}${
@@ -62,7 +62,7 @@ export function SortableStackedCard({
             : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.9] saturate-[0.55] dark:brightness-[0.7] hover:brightness-100 hover:saturate-100 dark:hover:brightness-100 ${
                 prefersReducedMotion
                   ? ''
-                  : 'transition-[transform,filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,filter] hover:-translate-y-2.5'
+                  : 'transition-[transform,filter] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2.5'
               }`
         }`}
       >

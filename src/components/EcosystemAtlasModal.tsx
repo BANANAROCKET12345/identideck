@@ -575,7 +575,6 @@ export function EcosystemAtlasModal({
                                 style={{ background: skin.accentBar }}
                               />
                             )}
-                            <div className="card-micro-noise absolute inset-0" />
 
                             <div className="relative z-10 flex items-center justify-between gap-1.5">
                               <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-white shadow-xs ring-1 ring-black/12">
@@ -675,7 +674,6 @@ export function EcosystemAtlasModal({
                             className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
                           />
                           <div className="email-anodized-brushed pointer-events-none absolute inset-0" />
-                          <div className="card-micro-noise absolute inset-0 opacity-90" />
 
                           <div className="relative z-10 flex items-center justify-between gap-2">
                             <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-white shadow-xs ring-1 ring-black/10">

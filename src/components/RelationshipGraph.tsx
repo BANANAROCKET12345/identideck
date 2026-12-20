@@ -563,14 +563,12 @@ export function RelationshipGraph({
 
     const onViewportChange = () => scheduleMeasure();
     window.addEventListener('resize', onViewportChange, { passive: true });
-    window.addEventListener('scroll', onViewportChange, { passive: true });
 
     return () => {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       observer?.disconnect();
       window.removeEventListener('resize', onViewportChange);
-      window.removeEventListener('scroll', onViewportChange);
     };
   }, [
     recomputeEdges,

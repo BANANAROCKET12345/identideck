@@ -1108,19 +1108,17 @@ export function WalletDeck({
 
         {/* ======================== RIGHT: DE-PILLIFIED DETAIL CANVAS & GROUPED LIST ======================== */}
         <div className="min-w-0">
-          <AnimatePresence mode="wait">
-            <motion.section
-              key={activeIdentity.id}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0 }
-                  : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
-              }
-              className="space-y-3 sm:space-y-4"
-            >
+          <motion.section
+            key={activeIdentity.id}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="space-y-3 sm:space-y-4"
+          >
               {/* Detail Header: Desktop Split Header vs Native Mobile Revolut / Apple Pay Action Hub */}
               {isDesktop ? (
                 <div className="flex flex-col gap-3 border-b border-black/[0.07] pb-4 dark:border-white/[0.08] xl:flex-row xl:items-end xl:justify-between">
@@ -1631,13 +1629,17 @@ export function WalletDeck({
                     <motion.div
                       key={`${activeIdentity.id}:${filterMode}:${binding.id}`}
                       {...flipKeyProps(`${activeIdentity.id}:${filterMode}:${binding.id}`)}
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: 0.42,
-                        ease: [0.22, 1, 0.36, 1],
-                        delay: 0.04 + Math.min(rowIndex, 8) * 0.045,
-                      }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : {
+                              duration: 0.2,
+                              ease: [0.22, 1, 0.36, 1],
+                              delay: Math.min(rowIndex, 5) * 0.018,
+                            }
+                      }
                     >
                     <BindingRow
                       binding={binding}
@@ -1674,8 +1676,7 @@ export function WalletDeck({
               {!isDesktop && globalSpendSummaryButton && (
                 <div className="pt-1">{globalSpendSummaryButton}</div>
               )}
-            </motion.section>
-          </AnimatePresence>
+          </motion.section>
         </div>
       </div>
 

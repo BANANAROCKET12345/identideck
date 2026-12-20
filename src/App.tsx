@@ -8,7 +8,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { preloadable } from './utils/preloadable';
 import {
   ArrowRightLeft,
@@ -109,14 +108,6 @@ const INITIAL_QUICK_PICK_STATE: QuickPickModalState = {
   initialServiceId: null,
 };
 
-type DocumentWithTransition = Document & {
-  startViewTransition?: (callback: () => void) => {
-    ready?: Promise<void>;
-    finished?: Promise<void>;
-    updateCallbackDone?: Promise<void>;
-  };
-};
-
 const INTRO_SESSION_KEY = 'identideck_vibe_intro_seen_v1';
 
 function shouldShowIntroInitially(): boolean {
@@ -195,27 +186,11 @@ export function App() {
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
 
-  // Smooth native View Transitions API wrapper for Sidebar grouped pill motion
-  // (Same-group slides 210ms; cross-group triggers :only-child 180ms pure fade-out/fade-in)
+  // Instant state switch for cards, sidebar rows, and views — avoids full-page
+  // document.startViewTransition() raster snapshots across backdrop-blur layers,
+  // SVG noise textures, and high-res card artwork (which caused palpable click hitch).
+  // Sidebar.tsx animates its active pill smoothly with GPU translate3d / fade.
   const runSidebarTransition = useCallback((update: () => void) => {
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const doc = typeof document !== 'undefined' ? (document as DocumentWithTransition) : null;
-
-    if (!reducedMotion && doc && typeof doc.startViewTransition === 'function') {
-      try {
-        const vt = doc.startViewTransition(() => {
-          flushSync(update);
-        });
-        vt?.ready?.catch(() => undefined);
-        vt?.finished?.catch(() => undefined);
-        vt?.updateCallbackDone?.catch(() => undefined);
-        return;
-      } catch {
-        // Fallback if another view transition is already running
-      }
-    }
     update();
   }, []);
 

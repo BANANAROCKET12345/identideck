@@ -134,8 +134,11 @@
   select:not(:disabled),
   input[type="checkbox"]:not(:disabled),
   input[type="radio"]:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]) {
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]) {
     cursor: pointer;
+    touch-action: manipulation;
   }
 
   :focus-visible {
@@ -434,8 +437,8 @@ html.theme-fallback-transition section {
     inset 0 -1.5px 2px rgba(0, 0, 0, 0.24),
     var(--card-shadow);
   transition:
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 220ms ease;
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
 }
 
 .wallet-card-surface[data-active="true"] {
@@ -606,9 +609,7 @@ html.theme-fallback-transition section {
 /* Outer drop-shadow wrapper for clipped SIM cards */
 .sim-card-drop {
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.22));
-  transition: filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  /* Own GPU layer: the shadow is composited instead of re-painted with the card. */
-  will-change: filter;
+  transition: filter 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark .sim-card-drop {

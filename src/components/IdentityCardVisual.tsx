@@ -242,6 +242,7 @@ export function IdentityCardVisual({
           <span
             key={shimmerSeed}
             aria-hidden="true"
+            onAnimationEnd={() => setShimmerSeed(0)}
             className="card-shimmer-sweep z-[5]"
           />
         )}
@@ -310,6 +311,7 @@ export function IdentityCardVisual({
           <span
             key={shimmerSeed}
             aria-hidden="true"
+            onAnimationEnd={() => setShimmerSeed(0)}
             className="card-shimmer-sweep z-[5]"
           />
         )}
@@ -623,6 +625,7 @@ export function IdentityCardVisual({
               <span
                 key={shimmerSeed}
                 aria-hidden="true"
+                onAnimationEnd={() => setShimmerSeed(0)}
                 className="card-shimmer-sweep z-[5]"
               />
             )}
@@ -810,6 +813,7 @@ export function IdentityCardVisual({
         <span
           key={shimmerSeed}
           aria-hidden="true"
+          onAnimationEnd={() => setShimmerSeed(0)}
           className="card-shimmer-sweep z-[5]"
         />
       )}
