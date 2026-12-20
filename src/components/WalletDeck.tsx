@@ -748,6 +748,35 @@ export function WalletDeck({
   const auraHex = resolveIdentityAuraHex(activeIdentity);
   const isBankActive = activeIdentity.type === 'bank';
 
+  // Active card's share of total monthly recurring spend (weighted across currencies for visual % only)
+  const activeSharePct = useMemo(() => {
+    const globalWeight = activeGlobalTotals.reduce(
+      (sum, item) => sum + item.monthlyTotal * (CURRENCY_WEIGHT_MYR[item.currency] ?? 1),
+      0,
+    );
+    if (globalWeight <= 0) return null;
+    const cardWeight = activeTotals.reduce(
+      (sum, item) => sum + item.monthlyTotal * (CURRENCY_WEIGHT_MYR[item.currency] ?? 1),
+      0,
+    );
+    if (cardWeight <= 0) return null;
+    return Math.min(100, Math.round((cardWeight / globalWeight) * 100));
+  }, [activeGlobalTotals, activeTotals]);
+
+  const cardSpendScopeLabel = useMemo(() => {
+    const base = isBankActive
+      ? language === 'zh'
+        ? '本卡扣款'
+        : 'Billed to card'
+      : language === 'zh'
+        ? '本卡月费'
+        : 'This card';
+    if (activeSharePct === null) return base;
+    return language === 'zh'
+      ? `${base} · 占总支出 ${activeSharePct}%`
+      : `${base} · ${activeSharePct}% of total`;
+  }, [isBankActive, language, activeSharePct]);
+
   const globalSpendSummaryButton =
     activeGlobalTotals.length > 0 ? (
       <button
@@ -755,38 +784,34 @@ export function WalletDeck({
         onClick={() => onOpenSubOverview?.()}
         data-testid="global-spend-pill"
         title={t('subOverviewTitle')}
-        className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border border-black/[0.07] bg-white/65 px-3.5 py-2.5 text-left transition-colors hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/16 dark:hover:bg-white/[0.06]"
+        className="tactile-press group inline-flex max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/85 px-2.5 py-1 text-xs transition-colors hover:border-black/18 hover:bg-white dark:border-white/[0.1] dark:bg-white/[0.06] dark:hover:border-white/20 dark:hover:bg-white/[0.1]"
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#18181B]/65 dark:bg-[#FAFAFA]/55" />
-          <span className="truncate text-xs font-medium text-fg-2">
-            {t('totalSpendSummary')}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums text-fg">
-          <span>
-            {activeGlobalTotals.map((item, idx) => {
-              const val =
-                item.monthlyTotal > 0 ? item.monthlyTotal : item.lifetimeTotal;
-              return (
-                <span key={item.currency}>
-                  {idx > 0 && ' + '}
-                  {item.currency}{' '}
-                  <AnimatedNumber
-                    value={val}
-                    decimals={Number.isInteger(val) ? 0 : 2}
-                  />
-                </span>
-              );
-            })}
-            {activeGlobalTotals.some((item) => item.monthlyTotal > 0)
-              ? language === 'zh'
-                ? '/月'
-                : '/mo'
-              : ''}
-          </span>
-          <ChevronRight className="h-3.5 w-3.5 text-fg-3 transition-transform group-hover:translate-x-0.5" />
-        </div>
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg/55" />
+        <span className="truncate font-medium text-fg-2">
+          {isDesktop ? t('totalSpendSummary') : language === 'zh' ? '全部' : 'Total'}
+        </span>
+        <span className="shrink-0 font-semibold tabular-nums text-fg">
+          {activeGlobalTotals.map((item, idx) => {
+            const val =
+              item.monthlyTotal > 0 ? item.monthlyTotal : item.lifetimeTotal;
+            return (
+              <span key={item.currency}>
+                {idx > 0 && ' + '}
+                {item.currency}{' '}
+                <AnimatedNumber
+                  value={val}
+                  decimals={Number.isInteger(val) ? 0 : 2}
+                />
+              </span>
+            );
+          })}
+          {activeGlobalTotals.some((item) => item.monthlyTotal > 0)
+            ? language === 'zh'
+              ? '/月'
+              : '/mo'
+            : ''}
+        </span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5" />
       </button>
     ) : null;
 
@@ -1110,11 +1135,6 @@ export function WalletDeck({
                   </button>
                 </div>
               </div>
-
-              {/* Bottom Quiet Total Subscriptions Summary (Desktop Left Column) */}
-              {globalSpendSummaryButton && (
-                <div className="mt-3">{globalSpendSummaryButton}</div>
-              )}
             </>
           )}
         </section>
@@ -1140,7 +1160,16 @@ export function WalletDeck({
           >
               {/* Detail Header: Desktop Split Header vs Native Mobile Revolut / Apple Pay Action Hub */}
               {isDesktop ? (
-                <div className="flex flex-col gap-3 border-b border-black/[0.07] pb-4 dark:border-white/[0.08] xl:flex-row xl:items-end xl:justify-between">
+                <div className="space-y-3 border-b border-black/[0.07] pb-4 dark:border-white/[0.08]">
+                  {/* Clear Scope Eyebrow: This Card % vs Clickable Global Total */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-fg-3">
+                      {cardSpendScopeLabel}
+                    </span>
+                    {globalSpendSummaryButton}
+                  </div>
+
+                  <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                       {activeTotals.length > 0 ? (
@@ -1243,14 +1272,23 @@ export function WalletDeck({
                       )}
                     </button>
                   </div>
+                  </div>
                 </div>
               ) : (
                 /* ======================== MOBILE (< lg): REVOLUT / APPLE PAY ACTION HUB ======================== */
                 <div className="space-y-2.5">
+                  {/* Clear Scope Eyebrow: This Card % vs Elevated Global Total Pill */}
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <span className="min-w-0 truncate text-xs font-medium text-fg-3">
+                      {cardSpendScopeLabel}
+                    </span>
+                    {globalSpendSummaryButton}
+                  </div>
+
                   {/* Verdict Spend Strip: Large Tabular Spend + Nearest Renewal + Bank-Only Last-4 + Compact Stat */}
                   <div
                     data-testid="mobile-verdict-strip"
-                    className="flex items-end justify-between gap-3 pt-0.5"
+                    className="flex items-end justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -1689,11 +1727,6 @@ export function WalletDeck({
                     </motion.div>
                   ))}
                 </div>
-              )}
-
-              {/* Bottom Quiet Total Subscriptions Summary (Mobile Only — keeps iPhone above-the-fold focused on App rows) */}
-              {!isDesktop && globalSpendSummaryButton && (
-                <div className="pt-1">{globalSpendSummaryButton}</div>
               )}
           </motion.section>
         </div>
