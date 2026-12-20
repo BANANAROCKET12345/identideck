@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Copy, Search } from 'lucide-react';
@@ -8,48 +17,207 @@ import { usePrefersReducedMotion } from './MotionPrimitives';
  * 1. OpticalFocusRuler — Apple Camera / Leica Gaussian Focal-Length Scale
  * Dense precision hairline ticks gliding smoothly under a center needle;
  * ticks elongate and illuminate along a Gaussian bell curve at center
- * and feather softly out at both ends. Clickable to jump/scrub cards.
+ * and feather softly out at both ends. Supports:
+ * - 1:1 continuous scroll sync via imperative `setProgress(float)` ref
+ * - Direct pointer/touch scrubbing anchored to pointerdown startX/startIndex
+ * - Click/tap jumps left or right of the center reticle
  * ========================================================================== */
+export interface OpticalFocusRulerHandle {
+  /** Drive the tick rail & Gaussian envelope smoothly from a continuous card index (0..count-1) with zero React re-renders. */
+  setProgress: (progress: number, instant?: boolean) => void;
+  /** Release live imperative overrides and hand styling back to `activeIndex`. */
+  clearProgress: () => void;
+}
+
 export interface OpticalFocusRulerProps {
   count: number;
   activeIndex: number;
   onSelectIndex: (index: number) => void;
+  onScrubStart?: () => void;
+  onScrubProgress?: (progress: number) => void;
+  onScrubEnd?: (targetIndex: number) => void;
   ariaLabel?: string;
   className?: string;
 }
 
 const SUB_TICKS_PER_STEP = 5;
 const TICK_PITCH_PX = 7;
+const STEP_PX = SUB_TICKS_PER_STEP * TICK_PITCH_PX;
 
-export function OpticalFocusRuler({
-  count,
-  activeIndex,
-  onSelectIndex,
-  ariaLabel = 'Optical card ruler',
-  className = '',
-}: OpticalFocusRulerProps) {
+export const OpticalFocusRuler = forwardRef<
+  OpticalFocusRulerHandle,
+  OpticalFocusRulerProps
+>(function OpticalFocusRuler(
+  {
+    count,
+    activeIndex,
+    onSelectIndex,
+    onScrubStart,
+    onScrubProgress,
+    onScrubEnd,
+    ariaLabel = 'Optical card ruler',
+    className = '',
+  },
+  ref,
+) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const draggingRef = useRef(false);
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const tickRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const indexDigitRef = useRef<HTMLSpanElement | null>(null);
 
-  if (count <= 1) return null;
+  const dragRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startX: number;
+    startProgress: number;
+    lastProgress: number;
+    moved: boolean;
+  }>({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    startProgress: activeIndex,
+    lastProgress: activeIndex,
+    moved: false,
+  });
 
   // Build fine ticks with extra padding ticks on both ends for optical continuity
   const padTicks = 12;
-  const coreTicks = (count - 1) * SUB_TICKS_PER_STEP + 1;
+  const coreTicks = Math.max(0, (count - 1) * SUB_TICKS_PER_STEP + 1);
   const totalTicks = coreTicks + padTicks * 2;
   const activeTickPos = padTicks + activeIndex * SUB_TICKS_PER_STEP;
 
-  const handlePointerPick = (clientX: number) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const dx = clientX - centerX;
-    const stepDelta = Math.round(dx / (SUB_TICKS_PER_STEP * TICK_PITCH_PX));
-    const next = Math.min(count - 1, Math.max(0, activeIndex + stepDelta));
-    if (next !== activeIndex) {
-      onSelectIndex(next);
+  const isCardNotchAt = useCallback(
+    (idx: number) =>
+      idx >= padTicks &&
+      idx <= padTicks + (count - 1) * SUB_TICKS_PER_STEP &&
+      (idx - padTicks) % SUB_TICKS_PER_STEP === 0,
+    [count],
+  );
+
+  const applyProgressDOM = useCallback(
+    (rawProgress: number, instant = true) => {
+      const clamped = Math.min(Math.max(0, count - 1), Math.max(0, rawProgress));
+      const pos = padTicks + clamped * SUB_TICKS_PER_STEP;
+      const rail = railRef.current;
+      if (rail) {
+        if (instant) {
+          rail.style.transition = 'none';
+        } else {
+          rail.style.transition = '';
+        }
+        rail.style.transform = `translate3d(${(totalTicks / 2 - pos - 0.5) * TICK_PITCH_PX}px, 0, 0)`;
+      }
+
+      for (let idx = 0; idx < totalTicks; idx += 1) {
+        const tickEl = tickRefs.current[idx];
+        if (!tickEl) continue;
+        const isNotch = isCardNotchAt(idx);
+        const dist = Math.abs(idx - pos);
+        const gaussian = Math.exp(-(dist * dist) / (2 * 3.1 * 3.1));
+        const baseHeight = isNotch ? 8 : 5;
+        const heightPx = Math.round((baseHeight + gaussian * 9.5) * 10) / 10;
+        const opacity = Math.min(1, 0.2 + gaussian * 0.8);
+
+        tickEl.style.transition = instant ? 'none' : '';
+        tickEl.style.height = `${heightPx}px`;
+        tickEl.style.opacity = String(opacity);
+        if (dist < 0.5) {
+          tickEl.style.width = '1.5px';
+        } else if (isNotch) {
+          tickEl.style.width = '1.25px';
+        } else {
+          tickEl.style.width = '1px';
+        }
+      }
+
+      if (indexDigitRef.current) {
+        indexDigitRef.current.textContent = String(Math.round(clamped) + 1).padStart(2, '0');
+      }
+    },
+    [count, totalTicks, isCardNotchAt],
+  );
+
+  const clearProgressDOM = useCallback(() => {
+    const rail = railRef.current;
+    if (rail) {
+      rail.style.transition = '';
+      rail.style.transform = `translate3d(${(totalTicks / 2 - activeTickPos - 0.5) * TICK_PITCH_PX}px, 0, 0)`;
+    }
+    for (let idx = 0; idx < totalTicks; idx += 1) {
+      const tickEl = tickRefs.current[idx];
+      if (!tickEl) continue;
+      const isNotch = isCardNotchAt(idx);
+      const dist = Math.abs(idx - activeTickPos);
+      const gaussian = Math.exp(-(dist * dist) / (2 * 3.1 * 3.1));
+      const baseHeight = isNotch ? 8 : 5;
+      const heightPx = Math.round((baseHeight + gaussian * 9.5) * 10) / 10;
+      const opacity = Math.min(1, 0.2 + gaussian * 0.8);
+
+      tickEl.style.transition = '';
+      tickEl.style.height = `${heightPx}px`;
+      tickEl.style.opacity = String(opacity);
+      tickEl.style.width = '';
+    }
+    if (indexDigitRef.current) {
+      indexDigitRef.current.textContent = String(activeIndex + 1).padStart(2, '0');
+    }
+  }, [activeIndex, activeTickPos, totalTicks, isCardNotchAt]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      setProgress: (progress: number, instant = true) => {
+        if (dragRef.current.active) return;
+        applyProgressDOM(progress, instant);
+      },
+      clearProgress: () => {
+        if (dragRef.current.active) return;
+        clearProgressDOM();
+      },
+    }),
+    [applyProgressDOM, clearProgressDOM],
+  );
+
+  useLayoutEffect(() => {
+    if (count <= 1 || dragRef.current.active) return;
+    clearProgressDOM();
+  }, [activeIndex, count, clearProgressDOM]);
+
+  if (count <= 1) return null;
+
+  const finishScrub = (el: HTMLDivElement | null, clientX: number, cancelled = false) => {
+    if (!dragRef.current.active) return;
+    const { pointerId, moved, lastProgress, startProgress } = dragRef.current;
+    dragRef.current.active = false;
+    dragRef.current.pointerId = null;
+
+    if (el && pointerId !== null) {
+      try {
+        if (el.hasPointerCapture?.(pointerId)) {
+          el.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore synthetic events without capture
+      }
+    }
+
+    let targetIndex = Math.min(count - 1, Math.max(0, Math.round(lastProgress)));
+    if (cancelled) {
+      targetIndex = Math.min(count - 1, Math.max(0, Math.round(startProgress)));
+    } else if (!moved && el) {
+      const rect = el.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const stepDelta = Math.round((clientX - centerX) / STEP_PX);
+      targetIndex = Math.min(count - 1, Math.max(0, activeIndex + stepDelta));
+    }
+
+    clearProgressDOM();
+    if (onScrubEnd) {
+      onScrubEnd(targetIndex);
+    } else if (targetIndex !== activeIndex) {
+      onSelectIndex(targetIndex);
     }
   };
 
@@ -77,20 +245,49 @@ export function OpticalFocusRuler({
           }
         }}
         onPointerDown={(e) => {
-          draggingRef.current = true;
-          handlePointerPick(e.clientX);
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          dragRef.current = {
+            active: true,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startProgress: activeIndex,
+            lastProgress: activeIndex,
+            moved: false,
+          };
+          try {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          } catch {
+            // Ignore synthetic events without capture
+          }
+          onScrubStart?.();
         }}
         onPointerMove={(e) => {
-          if (!draggingRef.current) return;
-          handlePointerPick(e.clientX);
+          if (!dragRef.current.active) return;
+          const dx = e.clientX - dragRef.current.startX;
+          if (Math.abs(dx) > 3) {
+            dragRef.current.moved = true;
+          }
+          // Natural Leica / Carousel direction: drag left -> advance right to next card
+          const nextProgress = Math.min(
+            count - 1,
+            Math.max(0, dragRef.current.startProgress - dx / STEP_PX),
+          );
+          dragRef.current.lastProgress = nextProgress;
+          applyProgressDOM(nextProgress, true);
+
+          if (onScrubProgress) {
+            onScrubProgress(nextProgress);
+          } else {
+            const snapped = Math.round(nextProgress);
+            if (snapped !== activeIndex) {
+              onSelectIndex(snapped);
+            }
+          }
         }}
-        onPointerUp={() => {
-          draggingRef.current = false;
-        }}
-        onPointerLeave={() => {
-          draggingRef.current = false;
-        }}
-        className="relative flex h-6 w-[184px] cursor-ew-resize items-center justify-center overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-black/25 dark:focus-visible:ring-white/25 rounded-full"
+        onPointerUp={(e) => finishScrub(e.currentTarget, e.clientX, false)}
+        onPointerCancel={(e) => finishScrub(e.currentTarget, e.clientX, true)}
+        onLostPointerCapture={(e) => finishScrub(e.currentTarget, e.clientX, false)}
+        className="hit-area touch-none relative flex h-6 w-[184px] cursor-ew-resize items-center justify-center overflow-hidden rounded-full focus:outline-none focus-visible:ring-1 focus-visible:ring-black/25 dark:focus-visible:ring-white/25"
         style={{
           WebkitMaskImage:
             'linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%)',
@@ -106,7 +303,8 @@ export function OpticalFocusRuler({
 
         {/* Sliding Gaussian-Illuminated Tick Rail */}
         <div
-          className={`flex items-end ${
+          ref={railRef}
+          className={`flex shrink-0 items-end ${
             prefersReducedMotion
               ? ''
               : 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
@@ -116,10 +314,7 @@ export function OpticalFocusRuler({
           }}
         >
           {Array.from({ length: totalTicks }).map((_, idx) => {
-            const isCardNotch =
-              idx >= padTicks &&
-              idx <= padTicks + (count - 1) * SUB_TICKS_PER_STEP &&
-              (idx - padTicks) % SUB_TICKS_PER_STEP === 0;
+            const isCardNotch = isCardNotchAt(idx);
             const dist = Math.abs(idx - activeTickPos);
             const gaussian = Math.exp(-(dist * dist) / (2 * 3.1 * 3.1));
             const baseHeight = isCardNotch ? 8 : 5;
@@ -134,6 +329,9 @@ export function OpticalFocusRuler({
                 style={{ width: `${TICK_PITCH_PX}px`, height: '18px' }}
               >
                 <span
+                  ref={(el) => {
+                    tickRefs.current[idx] = el;
+                  }}
                   className={`block rounded-full ${
                     dist < 0.5
                       ? 'w-[1.5px] bg-fg'
@@ -154,13 +352,13 @@ export function OpticalFocusRuler({
       </div>
 
       {/* Precision Monospace Card Index Readout */}
-      <span className="text-xs tabular-nums tracking-tight text-[#52525B] dark:text-[#9898A2]">
-        {String(activeIndex + 1).padStart(2, '0')}
-        <span className="opacity-50">/{String(count).padStart(2, '0')}</span>
+      <span className="text-xs tabular-nums tracking-tight text-fg-2">
+        <span ref={indexDigitRef}>{String(activeIndex + 1).padStart(2, '0')}</span>
+        <span className="text-fg-3">/{String(count).padStart(2, '0')}</span>
       </span>
     </div>
   );
-}
+});
 
 /* ============================================================================
  * 2. SplitFlapValue — Mechanical 3D Split-Flap Digit Counter

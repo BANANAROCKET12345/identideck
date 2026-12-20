@@ -53,7 +53,11 @@ import {
   type RenewalCountdownInfo,
 } from '../utils/renewal';
 import { IdentityCardVisual } from './IdentityCardVisual';
-import { OpticalFocusRuler, SplitFlapValue } from './MicroMechanical';
+import {
+  OpticalFocusRuler,
+  SplitFlapValue,
+  type OpticalFocusRulerHandle,
+} from './MicroMechanical';
 import {
   AnimatedNumber,
   ScrambleText,
@@ -147,6 +151,8 @@ export function WalletDeck({
   const didRibbonMountRef = useRef(false);
   const mobileCarouselRef = useRef<HTMLDivElement | null>(null);
   const mobileSlideRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const mobileRulerRef = useRef<OpticalFocusRulerHandle | null>(null);
+  const isScrubbingRulerRef = useRef(false);
   const didCarouselMountRef = useRef(false);
   const carouselScrollTimerRef = useRef<number | null>(null);
   const suppressCarouselSyncUntilRef = useRef<number>(0);
@@ -524,9 +530,88 @@ export function WalletDeck({
     };
   }, []);
 
-  // Debounced center-card detection for the mobile horizontal scroll-snap card carousel
+  // Helper to read exact slide step geometry for 1:1 continuous carousel <-> ruler sync
+  const getCarouselMetrics = useCallback(() => {
+    const container = mobileCarouselRef.current;
+    const firstCard = identities[0];
+    const secondCard = identities[1];
+    if (!container || !firstCard || !secondCard) return null;
+    const first = mobileSlideRefs.current.get(firstCard.id);
+    const second = mobileSlideRefs.current.get(secondCard.id);
+    if (!first || !second) return null;
+    const step = second.offsetLeft - first.offsetLeft;
+    if (step <= 0) return null;
+    const firstCenter = first.offsetLeft + first.offsetWidth / 2;
+    return { container, step, firstCenter };
+  }, [identities]);
+
+  const handleRulerScrubStart = useCallback(() => {
+    const container = mobileCarouselRef.current;
+    if (!container) return;
+    isScrubbingRulerRef.current = true;
+    suppressCarouselSyncUntilRef.current = Date.now() + 60_000;
+    container.style.scrollSnapType = 'none';
+  }, []);
+
+  const handleRulerScrubProgress = useCallback(
+    (progress: number) => {
+      const metrics = getCarouselMetrics();
+      if (!metrics) return;
+      const targetLeft = Math.max(
+        0,
+        metrics.firstCenter + progress * metrics.step - metrics.container.clientWidth / 2,
+      );
+      metrics.container.scrollLeft = targetLeft;
+    },
+    [getCarouselMetrics],
+  );
+
+  const handleRulerScrubEnd = useCallback(
+    (targetIdx: number) => {
+      const container = mobileCarouselRef.current;
+      if (container) {
+        container.style.scrollSnapType = '';
+      }
+      isScrubbingRulerRef.current = false;
+      const targetCard = identities[targetIdx];
+      if (!targetCard) return;
+
+      suppressCarouselSyncUntilRef.current = Date.now() + 420;
+      const slide = mobileSlideRefs.current.get(targetCard.id);
+      if (container && slide) {
+        const targetLeft = Math.max(
+          0,
+          slide.offsetLeft - (container.clientWidth - slide.offsetWidth) / 2,
+        );
+        container.scrollTo({
+          left: targetLeft,
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+      }
+      if (targetCard.id !== activeIdentity?.id) {
+        selectCard(targetCard.id);
+      }
+    },
+    [identities, activeIdentity?.id, prefersReducedMotion, selectCard],
+  );
+
+  // Continuous 1:1 scroll sync for the Leica ruler + debounced center-card selection
   const handleMobileCarouselScroll = useCallback(() => {
     if (isDesktop) return;
+
+    // Immediately glide the Leica optical ruler pixel-for-pixel with the card carousel
+    if (!isScrubbingRulerRef.current) {
+      const metrics = getCarouselMetrics();
+      if (metrics) {
+        const centerX = metrics.container.scrollLeft + metrics.container.clientWidth / 2;
+        const progress = Math.min(
+          identities.length - 1,
+          Math.max(0, (centerX - metrics.firstCenter) / metrics.step),
+        );
+        mobileRulerRef.current?.setProgress(progress, true);
+      }
+    }
+
     if (Date.now() < suppressCarouselSyncUntilRef.current) return;
     if (carouselScrollTimerRef.current !== null) {
       window.clearTimeout(carouselScrollTimerRef.current);
@@ -554,9 +639,11 @@ export function WalletDeck({
 
       if (closestId && closestId !== activeIdentity?.id) {
         selectCard(closestId);
+      } else {
+        mobileRulerRef.current?.clearProgress();
       }
     }, 95);
-  }, [isDesktop, identities, activeIdentity?.id, selectCard]);
+  }, [isDesktop, identities, activeIdentity?.id, selectCard, getCarouselMetrics]);
 
   // Interactive spend bar click -> expand matching App row & scroll into view
   const handleFocusSpendBinding = useCallback((bindingId: string) => {
@@ -921,15 +1008,19 @@ export function WalletDeck({
                 })}
               </div>
 
-              {/* Leica / Apple Camera Optical Focus Ruler Indicator */}
+              {/* Leica / Apple Camera Optical Focus Ruler Indicator (1:1 Bidirectional Sync) */}
               {identities.length > 1 && (
                 <OpticalFocusRuler
+                  ref={mobileRulerRef}
                   count={identities.length}
                   activeIndex={activeIndex}
                   onSelectIndex={(idx) => {
                     const target = identities[idx];
                     if (target) selectCard(target.id);
                   }}
+                  onScrubStart={handleRulerScrubStart}
+                  onScrubProgress={handleRulerScrubProgress}
+                  onScrubEnd={handleRulerScrubEnd}
                   ariaLabel={
                     language === 'zh' ? '光学焦距切卡刻度尺' : 'Optical card focus ruler'
                   }
