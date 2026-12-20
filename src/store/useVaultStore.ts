@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { formatAmount } from '../utils/money';
 import {
   decryptVault,
   encryptVault,
@@ -391,8 +392,8 @@ export function buildMigrationMarkdown(
     if (b.subscription?.isPaid) {
       const subText = [
         b.subscription.planName || (isZh ? '付费会员' : 'Paid'),
-        b.subscription.price
-          ? `${b.subscription.currency ?? 'MYR'} ${b.subscription.price}`
+        b.subscription.price !== undefined && b.subscription.price > 0
+          ? `${b.subscription.currency ?? 'MYR'} ${formatAmount(b.subscription.price)}`
           : '',
       ]
         .filter(Boolean)

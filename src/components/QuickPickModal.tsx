@@ -66,6 +66,7 @@ import type {
   ServiceCategory,
 } from '../types/vault';
 import { formatIdentityIdentifier } from '../utils/mask';
+import { formatAmount } from '../utils/money';
 import { getTrialCountdown, parseLocalIsoDate, toLocalIsoDate } from '../utils/renewal';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
 import { BatchPaidRows, type PerServicePaidRow } from './quickpick/BatchPaidRows';
@@ -516,8 +517,9 @@ export function QuickPickModal({
                 const planDetail = top.isPaid
                   ? [
                       top.binding.subscription?.planName || t('paidBadge'),
-                      top.binding.subscription?.price
-                        ? `${top.binding.subscription.currency ?? 'MYR'} ${top.binding.subscription.price}`
+                      top.binding.subscription?.price !== undefined &&
+                      top.binding.subscription.price > 0
+                        ? `${top.binding.subscription.currency ?? 'MYR'} ${formatAmount(top.binding.subscription.price)}`
                         : '',
                     ]
                       .filter(Boolean)
@@ -544,7 +546,7 @@ export function QuickPickModal({
                       service: svcLabel,
                       identity: top.identity.label,
                       identifier: maskedId,
-                      plan: planDetail,
+                      plan: `${planDetail}${bankSuffix}`,
                     })
                   : t('duplicateGuardNormalWarn', {
                       service: svcLabel,
@@ -557,10 +559,7 @@ export function QuickPickModal({
                     key={`${service.id}-${top.binding.id}`}
                     className="flex flex-wrap items-center gap-1"
                   >
-                    <span>
-                      {baseMsg}
-                      {bankSuffix}
-                    </span>
+                    <span>{baseMsg}</span>
                   </li>
                 );
               })}

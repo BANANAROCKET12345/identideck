@@ -453,6 +453,7 @@ export function IdentityEditorModal({
 
         {/* Body */}
         <form
+          id="identity-editor-form"
           onSubmit={handleSubmit}
           className="thin-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-4"
         >
@@ -1054,6 +1055,10 @@ export function IdentityEditorModal({
             );
           })()}
 
+        </form>
+
+        {/* Pinned Footer Actions (never clipped inside scrollable sheet on iPhone) */}
+        <div className="shrink-0 space-y-2.5 border-t border-black/[0.07] px-5 pt-3 safe-pb dark:border-white/[0.08]">
           {errorMsg && (
             <p
               role="alert"
@@ -1063,8 +1068,7 @@ export function IdentityEditorModal({
             </p>
           )}
 
-          {/* Footer Actions */}
-          <div className="flex items-center justify-between gap-3 border-t border-black/[0.07] pt-4 safe-pb dark:border-white/[0.08]">
+          <div className="flex items-center justify-between gap-3">
             <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-fg-2">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>{t('zeroPasswordBadge')}</span>
@@ -1080,6 +1084,7 @@ export function IdentityEditorModal({
               </button>
               <button
                 type="submit"
+                form="identity-editor-form"
                 data-testid="save-identity-btn"
                 className="h-10 rounded-full bg-fg px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:text-[#09090B] dark:hover:bg-[#E4E4E7]"
               >
@@ -1087,7 +1092,7 @@ export function IdentityEditorModal({
               </button>
             </div>
           </div>
-        </form>
+        </div>
       </motion.div>
     </div>
   );

@@ -10,6 +10,10 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     onOfflineReady() {
       window.dispatchEvent(new CustomEvent('identideck:offline-ready'));
     },
+    onRegisterError() {
+      // Transient SW registration failures (e.g. during rapid deploys or restricted webviews)
+      // must never surface as unhandled console errors; the app remains fully usable.
+    },
   });
 }
 
