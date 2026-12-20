@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { getBankPresetById } from '../data/bankCatalog';
+import { resolveIdentityAuraHex } from '../data/bankCardSkins';
 import { getBankLogoDomain } from '../data/brandIcons';
 import { getBindingDisplayName, getServiceById } from '../data/serviceCatalog';
 import { exportRenewalCalendar } from '../utils/calendarExport';
@@ -28,8 +29,8 @@ import {
   type RenewalUrgency,
 } from '../utils/renewal';
 import { AnimatedNumber } from './MotionPrimitives';
-import { SwissPrecisionDial } from './MicroMechanical';
 import { IdentityLogoBadge, ServiceBadge } from './ServiceBadge';
+import { percentLabel, spendSegmentColor } from './wallet/walletUtils';
 
 export interface SubscriptionOverviewModalProps {
   isOpen: boolean;
@@ -85,6 +86,7 @@ export function SubscriptionOverviewModal({
   const identities = useVaultStore((s) => s.identities);
   const bindings = useVaultStore((s) => s.bindings);
   const privacyMode = useVaultStore((s) => s.privacyMode);
+  const theme = useVaultStore((s) => s.theme);
 
   const [period, setPeriod] = useState<'monthly' | 'annual'>('monthly');
   const [hoveredBankId, setHoveredBankId] = useState<string | null>(null);
@@ -142,69 +144,55 @@ export function SubscriptionOverviewModal({
     [globalTotals, isAnnual],
   );
 
-  const dialReadout = useMemo(() => {
-    const hoveredRow = hoveredBankId
-      ? bankBreakdown.find((r) => r.bankCard?.id === hoveredBankId)
-      : undefined;
-    if (hoveredRow && hoveredRow.bankCard) {
-      const rowWeight = estimateNormalizedSpend(hoveredRow.totals, isAnnual);
-      const ratio = Math.min(1, rowWeight / totalNormalizedSpend);
-      const primary = hoveredRow.totals[0];
-      const val = primary
-        ? isAnnual
-          ? primary.yearlyTotal
-          : primary.monthlyTotal > 0
-            ? primary.monthlyTotal
-            : primary.lifetimeTotal
-        : 0;
-      return {
-        ratio,
-        primaryLabel: primary ? `${primary.currency} ${formatAmount(val)}` : '0',
-        secondaryLabel: `${Math.round(ratio * 100)}%`,
-        caption: hoveredRow.bankCard.bankName || hoveredRow.bankCard.label,
-      };
-    }
+  // Apple Card / Mercury style bank spend segments for the overview bar & legend
+  const bankSpendSegments = useMemo(() => {
+    const items = bankBreakdown
+      .map((row) => {
+        const weight = estimateNormalizedSpend(row.totals, isAnnual);
+        if (weight <= 0) return null;
+        const bank = row.bankCard;
+        const id = bank ? bank.id : 'unassigned';
+        const name = bank
+          ? bank.bankName || bank.label
+          : t('subOverviewUnassigned');
+        const primary = row.totals[0];
+        const val = primary
+          ? isAnnual
+            ? primary.yearlyTotal
+            : primary.monthlyTotal > 0
+              ? primary.monthlyTotal
+              : primary.lifetimeTotal
+          : 0;
+        const more = row.totals.length > 1 ? ` +${row.totals.length - 1}` : '';
+        const displayAmount = primary
+          ? `${primary.currency} ${formatAmount(val)}${more}`
+          : '—';
+        const rawColor = bank ? resolveIdentityAuraHex(bank) : undefined;
+        const color = spendSegmentColor(rawColor, theme);
+        const rawPercent = (weight / totalNormalizedSpend) * 100;
+        return {
+          id,
+          bankId: bank?.id ?? null,
+          name,
+          displayAmount,
+          color,
+          rawPercent,
+          percent: Math.round(rawPercent),
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+    return items;
+  }, [bankBreakdown, isAnnual, totalNormalizedSpend, theme, t]);
 
-    // Default readout: the largest auto-debit card (the arc already encodes its share),
-    // so the dial adds information instead of repeating the headline total.
-    const topRow = bankBreakdown[0];
-    const topWeight = topRow ? estimateNormalizedSpend(topRow.totals, isAnnual) : 0;
-    const topRatio = topRow ? Math.min(1, topWeight / totalNormalizedSpend) : 0;
-    const topPrimary = topRow?.totals[0];
-    if (topRow && topRow.bankCard && topPrimary) {
-      const topVal = isAnnual
-        ? topPrimary.yearlyTotal
-        : topPrimary.monthlyTotal > 0
-          ? topPrimary.monthlyTotal
-          : topPrimary.lifetimeTotal;
-      return {
-        ratio: topRatio,
-        primaryLabel: `${topPrimary.currency} ${formatAmount(topVal)}`,
-        secondaryLabel:
-          language === 'zh'
-            ? `占比 ${Math.round(topRatio * 100)}%`
-            : `Share ${Math.round(topRatio * 100)}%`,
-        caption: topRow.bankCard.bankName || topRow.bankCard.label,
-      };
+  const bankColorById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const seg of bankSpendSegments) {
+      map.set(seg.id, seg.color);
     }
+    return map;
+  }, [bankSpendSegments]);
 
-    return {
-      ratio: topRatio,
-      primaryLabel: '—',
-      secondaryLabel: zh ? (isAnnual ? '年度' : '月度') : isAnnual ? 'ANNUAL' : 'MONTHLY',
-      caption:
-        language === 'zh'
-          ? `${totalPaidCount} 项活跃`
-          : `${totalPaidCount} active`,
-    };
-  }, [
-    hoveredBankId,
-    bankBreakdown,
-    isAnnual,
-    totalNormalizedSpend,
-    totalPaidCount,
-    language,
-  ]);
+  const nextRenewalItem = upcomingRenewals[0] ?? null;
 
   return (
     <AnimatePresence>
@@ -311,65 +299,165 @@ export function SubscriptionOverviewModal({
                   </span>
                 </div>
 
-                {/* Large Tabular-Nums Multi-Currency Burn Rate + Swiss 270° 60-Tick Precision Dial */}
+                {/* Headline Burn Rate + Next Renewal Chip + Apple Card Segmented Bank Bar */}
                 {globalTotals.length === 0 ? (
                   <p className="mt-4 text-sm font-medium text-fg-2">
                     {t('noPaidSubs')}
                   </p>
                 ) : (
-                  <div className="mt-4 flex items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                      {globalTotals.map((item) => {
-                        const value = isAnnual
-                          ? item.yearlyTotal
-                          : item.monthlyTotal > 0
-                            ? item.monthlyTotal
-                            : item.lifetimeTotal;
-                        const unit = isAnnual
-                          ? t('subOverviewPerYear')
-                          : item.monthlyTotal > 0
-                            ? language === 'zh'
-                              ? '/月'
-                              : '/mo'
-                            : '';
-                        return (
-                          <div key={item.currency} className="flex items-baseline gap-1.5">
-                            <span className="text-xs font-semibold tracking-wider text-fg-2">
-                              {item.currency}
-                            </span>
-                            <span className="text-2xl sm:text-[30px] font-bold tracking-tight tabular-nums text-fg">
-                              <AnimatedNumber
-                                value={value}
-                                decimals={Number.isInteger(value) ? 0 : 2}
-                                durationMs={320}
-                              />
-                            </span>
-                            <span className="text-xs font-medium text-fg-3">
-                              {unit}
-                            </span>
-                            {/* One-time purchases in a currency that also has monthly
-                                ones would otherwise not show anywhere. */}
-                            {!isAnnual && item.monthlyTotal > 0 && item.lifetimeTotal > 0 && (
-                              <span className="text-xs font-medium tabular-nums text-fg-3">
-                                {zh ? ' + 一次性 ' : ' + one-time '}
-                                {item.lifetimeTotal.toLocaleString('en-US', {
-                                  minimumFractionDigits: Number.isInteger(item.lifetimeTotal) ? 0 : 2,
-                                  maximumFractionDigits: 2,
-                                })}
+                  <div className="mt-4 space-y-4">
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+                        {globalTotals.map((item) => {
+                          const value = isAnnual
+                            ? item.yearlyTotal
+                            : item.monthlyTotal > 0
+                              ? item.monthlyTotal
+                              : item.lifetimeTotal;
+                          const unit = isAnnual
+                            ? t('subOverviewPerYear')
+                            : item.monthlyTotal > 0
+                              ? language === 'zh'
+                                ? '/月'
+                                : '/mo'
+                              : '';
+                          return (
+                            <div key={item.currency} className="flex items-baseline gap-1.5">
+                              <span className="text-xs font-semibold tracking-wider text-fg-2">
+                                {item.currency}
                               </span>
-                            )}
-                          </div>
-                        );
-                      })}
+                              <span className="text-2xl sm:text-[32px] font-bold leading-none tracking-tight tabular-nums text-fg">
+                                <AnimatedNumber
+                                  value={value}
+                                  decimals={Number.isInteger(value) ? 0 : 2}
+                                  durationMs={320}
+                                />
+                              </span>
+                              <span className="text-xs font-medium text-fg-3">
+                                {unit}
+                              </span>
+                              {/* One-time purchases in a currency that also has monthly
+                                  ones would otherwise not show anywhere. */}
+                              {!isAnnual && item.monthlyTotal > 0 && item.lifetimeTotal > 0 && (
+                                <span className="text-xs font-medium tabular-nums text-fg-3">
+                                  {zh ? ' + 一次性 ' : ' + one-time '}
+                                  {item.lifetimeTotal.toLocaleString('en-US', {
+                                    minimumFractionDigits: Number.isInteger(item.lifetimeTotal) ? 0 : 2,
+                                    maximumFractionDigits: 2,
+                                  })}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {nextRenewalItem && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onJumpToBinding(
+                              nextRenewalItem.binding.identityId,
+                              nextRenewalItem.binding.id,
+                            );
+                          }}
+                          className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-opacity hover:opacity-85 ${getUrgencyBadgeClasses(nextRenewalItem.countdown.urgency)}`}
+                        >
+                          <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate max-w-[140px]">
+                            {getBindingDisplayName(nextRenewalItem.binding, language)}
+                          </span>
+                          <span className="shrink-0 opacity-60">·</span>
+                          <span className="shrink-0 tabular-nums">
+                            {formatRenewalRelative(nextRenewalItem.countdown, language, true)}
+                          </span>
+                        </button>
+                      )}
                     </div>
 
-                    <SwissPrecisionDial
-                      ratio={dialReadout.ratio}
-                      primaryLabel={dialReadout.primaryLabel}
-                      secondaryLabel={dialReadout.secondaryLabel}
-                      caption={dialReadout.caption}
-                      size={132}
-                    />
+                    {bankSpendSegments.length > 0 && (
+                      <div
+                        data-testid="overview-bank-spend-bar"
+                        className="space-y-2.5 border-t border-black/[0.06] pt-3.5 dark:border-white/[0.07]"
+                      >
+                        <div
+                          role="group"
+                          aria-label={t('subOverviewByBank')}
+                          className="h-2 w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]"
+                        >
+                          <div className="bar-grow flex h-full w-full gap-[2px]">
+                            {bankSpendSegments.map((seg) => {
+                              const isDimmed = hoveredBankId !== null && hoveredBankId !== seg.id;
+                              return (
+                                <button
+                                  key={seg.id}
+                                  type="button"
+                                  onMouseEnter={() => setHoveredBankId(seg.id)}
+                                  onMouseLeave={() => setHoveredBankId(null)}
+                                  onFocus={() => setHoveredBankId(seg.id)}
+                                  onBlur={() => setHoveredBankId(null)}
+                                  onClick={() => {
+                                    if (!seg.bankId) return;
+                                    onClose();
+                                    onJumpToIdentity(seg.bankId);
+                                  }}
+                                  aria-label={`${seg.name}: ${seg.displayAmount} (${percentLabel(seg)})`}
+                                  title={`${seg.name}: ${seg.displayAmount} (${percentLabel(seg)})`}
+                                  style={{
+                                    width: `${Math.max(4, seg.rawPercent)}%`,
+                                    opacity: isDimmed ? 0.28 : 1,
+                                    backgroundColor: seg.color,
+                                  }}
+                                  className={`h-full first:rounded-l-full last:rounded-r-full transition-[width,opacity] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] focus:outline-none ${
+                                    seg.bankId ? 'cursor-pointer' : 'cursor-default'
+                                  }`}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                          {bankSpendSegments.map((seg) => {
+                            const isDimmed = hoveredBankId !== null && hoveredBankId !== seg.id;
+                            return (
+                              <button
+                                key={seg.id}
+                                type="button"
+                                onMouseEnter={() => setHoveredBankId(seg.id)}
+                                onMouseLeave={() => setHoveredBankId(null)}
+                                onFocus={() => setHoveredBankId(seg.id)}
+                                onBlur={() => setHoveredBankId(null)}
+                                onClick={() => {
+                                  if (!seg.bankId) return;
+                                  onClose();
+                                  onJumpToIdentity(seg.bankId);
+                                }}
+                                style={{ opacity: isDimmed ? 0.42 : 1 }}
+                                className={`inline-flex max-w-full items-center gap-1.5 rounded-md transition-opacity duration-150 ${
+                                  seg.bankId ? 'cursor-pointer' : 'cursor-default'
+                                }`}
+                              >
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: seg.color }}
+                                />
+                                <span className="truncate font-medium text-fg">
+                                  {seg.name}
+                                </span>
+                                <span className="shrink-0 font-semibold tabular-nums text-fg-2">
+                                  {percentLabel(seg)}
+                                </span>
+                                <span className="shrink-0 tabular-nums text-fg-3">
+                                  {seg.displayAmount}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -394,6 +482,9 @@ export function SubscriptionOverviewModal({
                         row.bindingCount === 0
                           ? 0
                           : Math.max(8, Math.round((weight / maxRowWeight) * 100));
+                      const rowId = bank ? bank.id : 'unassigned';
+                      const rowColor = bankColorById.get(rowId);
+                      const isRowActive = hoveredBankId === rowId;
 
                       const rowContent = (
                         <>
@@ -476,11 +567,14 @@ export function SubscriptionOverviewModal({
                             </div>
                           </div>
 
-                          {/* Sleek Hairline Proportion Bar */}
+                          {/* Sleek Hairline Proportion Bar (matched to hero segment color) */}
                           <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
                             <div
-                              className="h-full rounded-full bg-fg transition-[width] duration-300"
-                              style={{ width: `${barPct}%` }}
+                              className="h-full rounded-full transition-[width] duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
+                              style={{
+                                width: `${barPct}%`,
+                                backgroundColor: rowColor ?? 'var(--text-primary)',
+                              }}
                             />
                           </div>
                         </>
@@ -500,7 +594,11 @@ export function SubscriptionOverviewModal({
                               onClose();
                               onJumpToIdentity(bank.id);
                             }}
-                            className="tactile-press group w-full cursor-pointer rounded-2xl border border-black/[0.07] bg-white/80 p-3 text-left transition-colors hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/16 dark:hover:bg-white/[0.06]"
+                            className={`tactile-press group w-full cursor-pointer rounded-2xl border p-3 text-left transition-colors ${
+                              isRowActive
+                                ? 'border-black/22 bg-white dark:border-white/24 dark:bg-white/[0.07]'
+                                : 'border-black/[0.07] bg-white/80 hover:border-black/15 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/16 dark:hover:bg-white/[0.06]'
+                            }`}
                           >
                             {rowContent}
                           </button>
