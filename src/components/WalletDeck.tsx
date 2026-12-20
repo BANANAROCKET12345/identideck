@@ -279,6 +279,37 @@ export function WalletDeck({
     [bindings, activeIdentity, identities],
   );
 
+  // Active card's share of total monthly recurring spend (weighted across currencies for visual % only).
+  // Kept above the empty-wallet early return so hook order never changes on 5 -> 0 or 0 -> 1 transitions.
+  const activeSharePct = useMemo(() => {
+    const globalWeight = activeGlobalTotals.reduce(
+      (sum, item) => sum + item.monthlyTotal * (CURRENCY_WEIGHT_MYR[item.currency] ?? 1),
+      0,
+    );
+    if (globalWeight <= 0) return null;
+    const cardWeight = activeTotals.reduce(
+      (sum, item) => sum + item.monthlyTotal * (CURRENCY_WEIGHT_MYR[item.currency] ?? 1),
+      0,
+    );
+    if (cardWeight <= 0) return null;
+    return Math.min(100, Math.round((cardWeight / globalWeight) * 100));
+  }, [activeGlobalTotals, activeTotals]);
+
+  const cardSpendScopeLabel = useMemo(() => {
+    const isBank = activeIdentity?.type === 'bank';
+    const base = isBank
+      ? language === 'zh'
+        ? '本卡扣款'
+        : 'Billed to card'
+      : language === 'zh'
+        ? '本卡月费'
+        : 'This card';
+    if (activeSharePct === null) return base;
+    return language === 'zh'
+      ? `${base} · 占总支出 ${activeSharePct}%`
+      : `${base} · ${activeSharePct}% of total`;
+  }, [activeIdentity?.type, language, activeSharePct]);
+
   const activeMigrationStats = useMemo(
     () =>
       activeIdentity
@@ -747,35 +778,6 @@ export function WalletDeck({
   const stackHeightPx = backCount * peekStep + 208;
   const auraHex = resolveIdentityAuraHex(activeIdentity);
   const isBankActive = activeIdentity.type === 'bank';
-
-  // Active card's share of total monthly recurring spend (weighted across currencies for visual % only)
-  const activeSharePct = useMemo(() => {
-    const globalWeight = activeGlobalTotals.reduce(
-      (sum, item) => sum + item.monthlyTotal * (CURRENCY_WEIGHT_MYR[item.currency] ?? 1),
-      0,
-    );
-    if (globalWeight <= 0) return null;
-    const cardWeight = activeTotals.reduce(
-      (sum, item) => sum + item.monthlyTotal * (CURRENCY_WEIGHT_MYR[item.currency] ?? 1),
-      0,
-    );
-    if (cardWeight <= 0) return null;
-    return Math.min(100, Math.round((cardWeight / globalWeight) * 100));
-  }, [activeGlobalTotals, activeTotals]);
-
-  const cardSpendScopeLabel = useMemo(() => {
-    const base = isBankActive
-      ? language === 'zh'
-        ? '本卡扣款'
-        : 'Billed to card'
-      : language === 'zh'
-        ? '本卡月费'
-        : 'This card';
-    if (activeSharePct === null) return base;
-    return language === 'zh'
-      ? `${base} · 占总支出 ${activeSharePct}%`
-      : `${base} · ${activeSharePct}% of total`;
-  }, [isBankActive, language, activeSharePct]);
 
   const globalSpendSummaryButton =
     activeGlobalTotals.length > 0 ? (
