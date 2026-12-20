@@ -195,6 +195,19 @@ export function WalletDeck({
     return idx === -1 ? 0 : idx;
   }, [identities, activeIdentity]);
 
+  // Spatial continuity: track card switch direction so the detail panel glides
+  // subtly in the direction of navigation (vertical on desktop stack, horizontal on mobile carousel).
+  const prevActiveIndexRef = useRef(activeIndex);
+  const switchDir =
+    activeIndex === prevActiveIndexRef.current
+      ? 1
+      : activeIndex > prevActiveIndexRef.current
+        ? 1
+        : -1;
+  useEffect(() => {
+    prevActiveIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
   const identityById = useMemo(
     () => new Map(identities.map((c) => [c.id, c])),
     [identities],
@@ -1110,12 +1123,18 @@ export function WalletDeck({
         <div className="min-w-0">
           <motion.section
             key={activeIdentity.id}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={
+              prefersReducedMotion
+                ? false
+                : isDesktop
+                  ? { opacity: 0.01, y: switchDir * 10, scale: 0.994 }
+                  : { opacity: 0.01, x: switchDir * 14, scale: 0.994 }
+            }
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
-                : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }
+                : { duration: 0.28, ease: [0.32, 0.72, 0, 1] }
             }
             className="space-y-3 sm:space-y-4"
           >
@@ -1629,15 +1648,15 @@ export function WalletDeck({
                     <motion.div
                       key={`${activeIdentity.id}:${filterMode}:${binding.id}`}
                       {...flipKeyProps(`${activeIdentity.id}:${filterMode}:${binding.id}`)}
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0.01, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={
                         prefersReducedMotion
                           ? { duration: 0 }
                           : {
-                              duration: 0.2,
-                              ease: [0.22, 1, 0.36, 1],
-                              delay: Math.min(rowIndex, 5) * 0.018,
+                              duration: 0.28,
+                              ease: [0.32, 0.72, 0, 1],
+                              delay: 0.02 + Math.min(rowIndex, 6) * 0.024,
                             }
                       }
                     >

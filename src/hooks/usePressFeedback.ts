@@ -18,16 +18,21 @@ export function usePressFeedback(disabled: boolean) {
     if (disabled || typeof document === 'undefined') return;
     if (typeof Element === 'undefined' || typeof Element.prototype.animate !== 'function') return;
 
-    let pressed: { el: HTMLElement; anim: Animation; depth: number } | null = null;
+    let pressed: { el: HTMLElement; anim: Animation; depth: number; microBounce: boolean } | null = null;
 
     const release = () => {
       if (!pressed) return;
-      const { el, anim, depth } = pressed;
+      const { el, anim, depth, microBounce } = pressed;
       pressed = null;
       anim.cancel();
-      el.animate([{ scale: String(depth) }, { scale: '1' }], {
-        duration: 180,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      // Weighted silk settle: small controls get a barely-perceptible 1.006 tactile lift;
+      // wide cards/rows settle smoothly to 1.0 with zero rubbery wobble.
+      const keyframes = microBounce
+        ? [{ scale: String(depth) }, { scale: '1.006' }, { scale: '1' }]
+        : [{ scale: String(depth) }, { scale: '1' }];
+      el.animate(keyframes, {
+        duration: 260,
+        easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
       });
     };
 
@@ -40,13 +45,14 @@ export function usePressFeedback(disabled: boolean) {
       release();
       // Width is already laid out at this point (no forced layout).
       const width = el.offsetWidth;
-      const depth = width > 320 ? 0.992 : width > 120 ? 0.98 : 0.955;
+      const depth = width > 320 ? 0.992 : width > 120 ? 0.978 : 0.952;
+      const microBounce = width <= 120;
       const anim = el.animate([{ scale: '1' }, { scale: String(depth) }], {
-        duration: 85,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        duration: 90,
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
         fill: 'forwards',
       });
-      pressed = { el, anim, depth };
+      pressed = { el, anim, depth, microBounce };
     };
 
     document.addEventListener('pointerdown', onDown, { passive: true, capture: true });

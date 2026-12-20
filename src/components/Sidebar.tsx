@@ -118,7 +118,7 @@ function SidebarNavContent({
 
     if (!supportsViewTransition && !prefersReducedMotion && prev && prev.key !== activeKey) {
       if (prev.group === selection.group && activePillRef.current) {
-        // Same group FLIP translateY slide (210ms)
+        // Same group FLIP translateY slide — iOS weighted silk curve (fast launch, velvety settle)
         const deltaY = prev.top - currentTop;
         const pillEl = activePillRef.current;
         pillEl.style.transition = 'none';
@@ -128,17 +128,17 @@ function SidebarNavContent({
         requestAnimationFrame(() => {
           if (!activePillRef.current) return;
           activePillRef.current.style.transition =
-            'transform 210ms cubic-bezier(0.22, 1, 0.36, 1)';
+            'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)';
           activePillRef.current.style.transform = 'translate3d(0, 0, 0)';
         });
       } else {
-        // Cross group pure 180ms fade-out ghost + fade-in active pill
+        // Cross group silky 220ms fade-out ghost + fade-in active pill
         setGhostKey(prev.key);
         setIsFallbackCrossFadeIn(true);
         const timer = window.setTimeout(() => {
           setGhostKey(null);
           setIsFallbackCrossFadeIn(false);
-        }, 190);
+        }, 230);
         prevSelectionRef.current = {
           group: selection.group,
           key: activeKey,

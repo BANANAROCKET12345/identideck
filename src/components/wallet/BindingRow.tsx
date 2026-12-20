@@ -231,7 +231,7 @@ export function BindingRow({
                   </span>
                 )}
                 <ChevronDown
-                  className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
+                  className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${
                     isExpanded ? 'rotate-180 text-fg' : ''
                   }`}
                 />
@@ -287,7 +287,7 @@ export function BindingRow({
                 transition={
                   prefersReducedMotion
                     ? { duration: 0 }
-                    : { duration: 0.19, ease: [0.22, 1, 0.36, 1] }
+                    : { duration: 0.26, ease: [0.32, 0.72, 0, 1] }
                 }
                 className="overflow-hidden border-t border-black/[0.05] bg-black/[0.018] dark:border-white/[0.06] dark:bg-white/[0.025]"
               >

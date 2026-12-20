@@ -349,14 +349,22 @@ export function EcosystemAtlasModal({
                         aria-selected={active}
                         data-testid={`atlas-tab-${tab.id}`}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`touch-chip inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-fg/40 ${
+                        className={`touch-chip relative inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-fg/40 ${
                           active
-                            ? 'bg-[#111113] text-white dark:bg-white/[0.16] dark:text-[#FAFAFA] dark:ring-1 dark:ring-inset dark:ring-white/[0.2]'
+                            ? 'text-white dark:text-[#FAFAFA]'
                             : 'bg-black/[0.045] text-fg-2 hover:bg-black/[0.08] hover:text-fg dark:bg-white/[0.05] dark:hover:bg-white/[0.1]'
                         }`}
                       >
-                        <span>{tab.label}</span>
-                        <span className={`tabular-nums ${active ? 'opacity-75' : 'text-fg-3'}`}>
+                        {active && (
+                          <motion.span
+                            layoutId={prefersReducedMotion ? undefined : 'atlas-active-tab'}
+                            aria-hidden="true"
+                            transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.8 }}
+                            className="pointer-events-none absolute inset-0 rounded-full bg-[#111113] dark:bg-white/[0.16] dark:ring-1 dark:ring-inset dark:ring-white/[0.2]"
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                        <span className={`relative z-10 tabular-nums ${active ? 'opacity-75' : 'text-fg-3'}`}>
                           {tab.count}
                         </span>
                       </button>
@@ -367,7 +375,18 @@ export function EcosystemAtlasModal({
             </div>
 
             {/* Scrollable Body */}
-            <div className="thin-scrollbar flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+            <div className="thin-scrollbar flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+              <motion.div
+                key={activeTab}
+                initial={prefersReducedMotion ? false : { opacity: 0.01, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.24, ease: [0.32, 0.72, 0, 1] }
+                }
+                className="space-y-6"
+              >
               {/* Compact Real-Logo Marquee on All tab when not actively searching */}
               {activeTab === 'all' && !q && (
                 <section aria-label={zh ? '原生支持官方图标' : 'Native Official Logos'}>
@@ -725,6 +744,7 @@ export function EcosystemAtlasModal({
                   </div>
                 </section>
               )}
+              </motion.div>
             </div>
 
             {/* Quiet Action Footer */}

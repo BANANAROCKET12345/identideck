@@ -51,7 +51,7 @@ export function SortableStackedCard({
           ? transition
           : prefersReducedMotion
             ? 'none'
-            : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+            : 'transform 340ms cubic-bezier(0.32, 0.72, 0, 1)',
       }}
       className="absolute inset-x-0"
     >
@@ -62,7 +62,7 @@ export function SortableStackedCard({
             : `cursor-pointer rounded-[20px] sm:rounded-[22px] shadow-[0_8px_22px_-10px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_-10px_rgba(0,0,0,0.75)] brightness-[0.9] saturate-[0.55] dark:brightness-[0.7] hover:brightness-100 hover:saturate-100 dark:hover:brightness-100 ${
                 prefersReducedMotion
                   ? ''
-                  : 'transition-[transform,filter] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-2.5'
+                  : 'transition-[transform,filter] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-2.5'
               }`
         }`}
       >
